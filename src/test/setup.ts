@@ -16,5 +16,8 @@ afterEach(() => {
   if (typeof window !== 'undefined') {
     window.localStorage.clear()
     window.sessionStorage.clear()
+    // Picking a theme also stamps it on <html>, which cleanup() leaves alone;
+    // without this the next test would start in the last test's palette.
+    delete document.documentElement.dataset.theme
   }
 })
