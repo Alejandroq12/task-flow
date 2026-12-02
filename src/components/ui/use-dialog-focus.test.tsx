@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -267,6 +267,58 @@ describe('useDialogFocus Tab cycle', () => {
         <button type="button">last</button>
       </TrapDialog>,
     )
+    expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
+  })
+
+  it('skips controls that are not rendered', async () => {
+    const user = userEvent.setup()
+    vi.mocked(HTMLElement.prototype.getClientRects).mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return (this.closest('[hidden]') === null
+        ? [new DOMRect(0, 0, 10, 10)]
+        : []) as unknown as DOMRectList
+    })
+    render(
+      <TrapDialog>
+        <button type="button">first</button>
+        <button type="button">last</button>
+        <div hidden>
+          <button type="button">collapsed</button>
+        </div>
+      </TrapDialog>,
+    )
+    screen.getByRole('button', { name: 'last' }).focus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
+  })
+
+  it('sends focus that escapes to the first control once the last one is gone', async () => {
+    const user = userEvent.setup()
+    function Shrinking() {
+      const [extra, setExtra] = useState(true)
+      return (
+        <>
+          <button type="button">behind</button>
+          <TrapDialog>
+            <button type="button">first</button>
+            {extra && (
+              <button
+                type="button"
+                onClick={() => {
+                  setExtra(false)
+                }}
+              >
+                remove me
+              </button>
+            )}
+          </TrapDialog>
+        </>
+      )
+    }
+    render(<Shrinking />)
+    await user.click(screen.getByRole('button', { name: 'remove me' }))
+    screen.getByRole('button', { name: 'behind' }).focus()
     expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
   })
 
