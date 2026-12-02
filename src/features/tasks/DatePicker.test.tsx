@@ -143,6 +143,46 @@ describe('DatePicker', () => {
   })
 })
 
+describe('DatePicker bounds', () => {
+  it('disables days and quick picks outside min and max', () => {
+    render(<DatePicker value="" min="2026-08-06" max="2026-08-10" onSelect={vi.fn()} />)
+    expect(day('Wednesday, August 5, 2026')).toBeDisabled()
+    expect(day('Thursday, August 6, 2026')).toBeEnabled()
+    expect(day('Monday, August 10, 2026')).toBeEnabled()
+    expect(day('Tuesday, August 11, 2026')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Tomorrow' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Next week' })).toBeDisabled()
+  })
+
+  it('stops paging at months with no selectable day', () => {
+    render(<DatePicker value="" min="2026-08-06" max="2026-09-01" onSelect={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Previous year' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Next year' })).toBeDisabled()
+  })
+
+  it('keeps keyboard focus inside the bounds', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="2026-08-08" min="2026-08-06" max="2026-08-10" onSelect={vi.fn()} />)
+    day('Saturday, August 8, 2026').focus()
+
+    await user.keyboard('{ArrowDown}')
+    expect(day('Monday, August 10, 2026')).toHaveFocus()
+    await user.keyboard('{PageUp}')
+    expect(day('Thursday, August 6, 2026')).toHaveFocus()
+    expect(screen.getByText('Aug 2026')).toBeInTheDocument()
+  })
+
+  it('puts the first selectable day in the Tab order when today is out of range', () => {
+    const { container } = render(<DatePicker value="" min="2026-09-15" onSelect={vi.fn()} />)
+    expect(screen.getByText('Sep 2026')).toBeInTheDocument()
+    const tabbable = container.querySelectorAll('[data-iso][tabindex="0"]')
+    expect(tabbable).toHaveLength(1)
+    expect(tabbable[0]).toBe(day('Tuesday, September 15, 2026'))
+  })
+})
+
 describe('DatePickerDialog', () => {
   it('lays out only the weeks the month touches as a labelled grid', () => {
     render(<DatePickerDialog value="2026-02-10" onCancel={vi.fn()} onConfirm={vi.fn()} />)
@@ -176,6 +216,17 @@ describe('DatePickerDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'OK' }))
     expect(onConfirm).toHaveBeenCalledWith('2026-09-04')
+  })
+
+  it('starts on the nearest allowed day when today is before min', async () => {
+    const user = userEvent.setup()
+    const onConfirm = vi.fn()
+    render(<DatePickerDialog value="" min="2026-09-15" onCancel={vi.fn()} onConfirm={onConfirm} />)
+    expect(screen.getByRole('grid', { name: 'September 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'OK' }))
+    expect(onConfirm).toHaveBeenCalledWith('2026-09-15')
   })
 
   it('leaves the value alone on Cancel', async () => {

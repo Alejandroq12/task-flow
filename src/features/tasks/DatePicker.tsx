@@ -19,16 +19,25 @@ import {
   addDays,
   addMonths,
   calendarWeeks,
+  clampDay,
   formatDayLabel,
+  isDayInRange,
+  monthOverlapsRange,
   parseIsoDay,
   toIsoDay,
+  type DayRange,
 } from '@/lib/date'
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
-function useMonthView(value: string) {
+/**
+ * The month on show, starting on `value`, or on the selectable day nearest to
+ * today when there is none. `canMoveView` says whether paging by `deltaMonths`
+ * reaches a month with any selectable day.
+ */
+function useMonthView(value: string, range: DayRange) {
   const today = new Date()
-  const initial = parseIsoDay(value) ?? today
+  const initial = parseIsoDay(value) ?? parseIsoDay(clampDay(toIsoDay(today), range)) ?? today
   const [viewYear, setViewYear] = useState(initial.getFullYear())
   const [viewMonth, setViewMonth] = useState(initial.getMonth())
 
@@ -41,7 +50,12 @@ function useMonthView(value: string) {
     showMonthOf(new Date(viewYear, viewMonth + deltaMonths, 1))
   }
 
-  return { today, initial, viewYear, viewMonth, moveView, showMonthOf }
+  const canMoveView = (deltaMonths: number) => {
+    const target = new Date(viewYear, viewMonth + deltaMonths, 1)
+    return monthOverlapsRange(target.getFullYear(), target.getMonth(), range)
+  }
+
+  return { today, initial, viewYear, viewMonth, moveView, canMoveView, showMonthOf }
 }
 
 /**
@@ -76,8 +90,8 @@ function dateForKey(date: Date, event: KeyboardEvent): Date | null {
 /**
  * Keyboard support for a grid of day buttons tagged with `data-iso`: arrows move
  * by day/week, Home/End to the week's edges, PageUp/PageDown by month (with
- * Shift, by year). Leaving the visible month pages the view, then focuses the
- * target day once it has rendered.
+ * Shift, by year), never past the ends of `range`. Leaving the visible month
+ * pages the view, then focuses the target day once it has rendered.
  *
  * Spread `gridRef`, `onKeyDown` and `onFocus` on the element wrapping the days
  * and give each day `tabIndex={tabIndexFor(iso)}`. `preferredStops` lists the
@@ -88,17 +102,20 @@ function useDayGrid(
   viewMonth: number,
   showMonthOf: (date: Date) => void,
   preferredStops: string[],
+  range: DayRange,
 ) {
   const gridRef = useRef<HTMLDivElement>(null)
   const pendingFocus = useRef<string | null>(null)
   const [focusedIso, setFocusedIso] = useState<string | null>(null)
 
-  // Roving tab stop: only one day of the visible month is in the Tab order,
-  // preferring the last focused day, then the caller's picks, then the 1st.
+  // Roving tab stop: only one selectable day of the visible month is in the
+  // Tab order, preferring the last focused day, then the caller's picks, then
+  // the first selectable day.
   const monthPrefix = toIsoDay(new Date(viewYear, viewMonth, 1)).slice(0, 8)
   const tabStop =
-    [focusedIso, ...preferredStops].find((iso) => iso?.startsWith(monthPrefix) === true) ??
-    `${monthPrefix}01`
+    [focusedIso, ...preferredStops].find(
+      (iso) => iso?.startsWith(monthPrefix) === true && isDayInRange(iso, range),
+    ) ?? clampDay(`${monthPrefix}01`, range)
 
   useEffect(() => {
     const iso = pendingFocus.current
@@ -111,10 +128,12 @@ function useDayGrid(
     if (!(event.target instanceof HTMLElement)) return
     const from = parseIsoDay(event.target.dataset.iso ?? '')
     if (from === null) return
-    const to = dateForKey(from, event)
-    if (to === null) return
+    const reached = dateForKey(from, event)
+    if (reached === null) return
     event.preventDefault()
-    const iso = toIsoDay(to)
+    const iso = clampDay(toIsoDay(reached), range)
+    const to = parseIsoDay(iso)
+    if (to === null) return
     if (to.getFullYear() === viewYear && to.getMonth() === viewMonth) {
       gridRef.current?.querySelector<HTMLElement>(`[data-iso="${iso}"]`)?.focus()
       return
@@ -147,7 +166,7 @@ const dayTone = (selected: boolean, isToday: boolean, inMonth: boolean) => {
   return inMonth ? 'text-neutral-1' : 'text-neutral-2'
 }
 
-interface DatePickerProps {
+interface DatePickerProps extends DayRange {
   value: string
   onSelect: (iso: string) => void
 }
@@ -157,20 +176,23 @@ function NavButton({
   delta,
   Icon,
   onNav,
+  canNav,
 }: {
   label: string
   delta: number
   Icon: ComponentType<IconProps>
   onNav: (delta: number) => void
+  canNav: (delta: number) => boolean
 }) {
   return (
     <button
       type="button"
       aria-label={label}
+      disabled={!canNav(delta)}
       onClick={() => {
         onNav(delta)
       }}
-      className="flex size-6 items-center justify-center text-neutral-1"
+      className="flex size-6 items-center justify-center text-neutral-1 disabled:opacity-40"
     >
       <Icon className="size-4" />
     </button>
@@ -180,10 +202,12 @@ function NavButton({
 /** Quick-pick buttons, each described by the full day it chooses. */
 function QuickPicks({
   today,
+  range,
   buttonClassName,
   onPick,
 }: {
   today: Date
+  range: DayRange
   buttonClassName: string
   onPick: (date: Date) => void
 }) {
@@ -194,6 +218,7 @@ function QuickPicks({
         key={label}
         type="button"
         title={formatDayLabel(date)}
+        disabled={!isDayInRange(toIsoDay(date), range)}
         onClick={() => {
           onPick(date)
         }}
@@ -208,16 +233,21 @@ function QuickPicks({
 /**
  * Compact desktop calendar. Clicking a day (or a quick pick such as Today)
  * reports it right away through `onSelect`; `value` is a YYYY-MM-DD string or
- * '' for none.
+ * '' for none. Days outside the optional `min`/`max` bounds are disabled.
  */
-export function DatePicker({ value, onSelect }: DatePickerProps) {
-  const { today, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
+export function DatePicker({ value, onSelect, min, max }: DatePickerProps) {
+  const range = { min, max }
+  const { today, viewYear, viewMonth, moveView, canMoveView, showMonthOf } = useMonthView(
+    value,
+    range,
+  )
   const todayIso = toIsoDay(today)
   const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid(
     viewYear,
     viewMonth,
     showMonthOf,
     [value, todayIso],
+    range,
   )
 
   const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', {
@@ -235,8 +265,20 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
     >
       <div className="flex w-full items-center justify-between px-1 py-1.25">
         <div className="flex items-center gap-1">
-          <NavButton label="Previous year" delta={-12} Icon={ChevronsLeftIcon} onNav={moveView} />
-          <NavButton label="Previous month" delta={-1} Icon={ChevronLeftIcon} onNav={moveView} />
+          <NavButton
+            label="Previous year"
+            delta={-12}
+            Icon={ChevronsLeftIcon}
+            onNav={moveView}
+            canNav={canMoveView}
+          />
+          <NavButton
+            label="Previous month"
+            delta={-1}
+            Icon={ChevronLeftIcon}
+            onNav={moveView}
+            canNav={canMoveView}
+          />
         </div>
         <span
           id={monthLabelId}
@@ -246,8 +288,20 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
           {monthLabel}
         </span>
         <div className="flex items-center gap-1">
-          <NavButton label="Next month" delta={1} Icon={ChevronRightIcon} onNav={moveView} />
-          <NavButton label="Next year" delta={12} Icon={ChevronsRightIcon} onNav={moveView} />
+          <NavButton
+            label="Next month"
+            delta={1}
+            Icon={ChevronRightIcon}
+            onNav={moveView}
+            canNav={canMoveView}
+          />
+          <NavButton
+            label="Next year"
+            delta={12}
+            Icon={ChevronsRightIcon}
+            onNav={moveView}
+            canNav={canMoveView}
+          />
         </div>
       </div>
       <div className="h-px w-full bg-neutral-2" />
@@ -288,12 +342,13 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
                     aria-label={formatDayLabel(day)}
                     data-iso={iso}
                     tabIndex={tabIndexFor(iso)}
+                    disabled={!isDayInRange(iso, range)}
                     aria-current={iso === todayIso ? 'date' : undefined}
                     aria-pressed={iso === value}
                     onClick={() => {
                       onSelect(iso)
                     }}
-                    className={`w-6 rounded-xs py-px text-center text-picker ${dayTone(
+                    className={`w-6 rounded-xs py-px text-center text-picker disabled:opacity-40 ${dayTone(
                       iso === value,
                       iso === todayIso,
                       day.getMonth() === viewMonth,
@@ -311,7 +366,8 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
       <div className="flex w-full justify-center gap-4 py-2.25">
         <QuickPicks
           today={today}
-          buttonClassName="text-picker text-primary-3"
+          range={range}
+          buttonClassName="text-picker text-primary-3 disabled:opacity-40"
           onPick={(date) => {
             // Bring the day into view for callers that keep the picker open.
             showMonthOf(date)
@@ -329,7 +385,7 @@ const dialogDayTone = (selected: boolean, isToday: boolean) => {
   return ''
 }
 
-interface DatePickerDialogProps {
+interface DatePickerDialogProps extends DayRange {
   value: string
   onCancel: () => void
   onConfirm: (iso: string) => void
@@ -338,10 +394,14 @@ interface DatePickerDialogProps {
 /**
  * Full-width mobile calendar. Days and quick picks only stage a choice; OK
  * reports it through `onConfirm` and Cancel discards it. Starts on `value`, or
- * today when empty.
+ * today (pulled into the optional `min`/`max` bounds) when empty.
  */
-export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialogProps) {
-  const { today, initial, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
+export function DatePickerDialog({ value, onCancel, onConfirm, min, max }: DatePickerDialogProps) {
+  const range = { min, max }
+  const { today, initial, viewYear, viewMonth, moveView, canMoveView, showMonthOf } = useMonthView(
+    value,
+    range,
+  )
   const [pending, setPending] = useState(toIsoDay(initial))
   const todayIso = toIsoDay(today)
   const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid(
@@ -349,6 +409,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
     viewMonth,
     showMonthOf,
     [pending, todayIso],
+    range,
   )
 
   const pendingDate = parseIsoDay(pending) ?? initial
@@ -377,10 +438,11 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
           <button
             type="button"
             aria-label="Previous month"
+            disabled={!canMoveView(-1)}
             onClick={() => {
               moveView(-1)
             }}
-            className="flex size-10 items-center justify-center text-neutral-1"
+            className="flex size-10 items-center justify-center text-neutral-1 disabled:opacity-40"
           >
             <ChevronThinRightIcon className="size-6 rotate-180" />
           </button>
@@ -394,10 +456,11 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
           <button
             type="button"
             aria-label="Next month"
+            disabled={!canMoveView(1)}
             onClick={() => {
               moveView(1)
             }}
-            className="flex size-10 items-center justify-center text-neutral-1"
+            className="flex size-10 items-center justify-center text-neutral-1 disabled:opacity-40"
           >
             <ChevronThinRightIcon className="size-6" />
           </button>
@@ -436,12 +499,13 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
                       aria-label={formatDayLabel(date)}
                       data-iso={iso}
                       tabIndex={tabIndexFor(iso)}
+                      disabled={!isDayInRange(iso, range)}
                       aria-current={iso === todayIso ? 'date' : undefined}
                       aria-pressed={iso === pending}
                       onClick={() => {
                         setPending(iso)
                       }}
-                      className={`flex h-10 flex-1 items-center justify-center rounded text-body-s leading-6 font-bold text-neutral-1 ${dialogDayTone(
+                      className={`flex h-10 flex-1 items-center justify-center rounded text-body-s leading-6 font-bold text-neutral-1 disabled:opacity-40 ${dialogDayTone(
                         iso === pending,
                         iso === todayIso,
                       )}`}
@@ -457,7 +521,8 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
         <div className="flex w-full justify-center gap-4 pt-2">
           <QuickPicks
             today={today}
-            buttonClassName="rounded-lg p-2 text-body-s leading-6 font-bold text-primary-3"
+            range={range}
+            buttonClassName="rounded-lg p-2 text-body-s leading-6 font-bold text-primary-3 disabled:opacity-40"
             onPick={(date) => {
               showMonthOf(date)
               setPending(toIsoDay(date))

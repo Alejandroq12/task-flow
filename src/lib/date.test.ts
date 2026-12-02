@@ -3,7 +3,10 @@ import {
   addDays,
   addMonths,
   calendarWeeks,
+  clampDay,
   formatDayLabel,
+  isDayInRange,
+  monthOverlapsRange,
   parseIsoDay,
   toIsoDay,
 } from '@/lib/date'
@@ -117,5 +120,57 @@ describe('calendarWeeks', () => {
     const weeks = isoWeeks(calendarWeeks(2026, 1, 6))
     expect(weeks).toHaveLength(6)
     expect(weeks[5]?.[6]).toBe('2026-03-14')
+  })
+})
+
+describe('isDayInRange', () => {
+  const range = { min: '2026-08-06', max: '2026-08-20' }
+
+  it('includes both ends', () => {
+    expect(isDayInRange('2026-08-06', range)).toBe(true)
+    expect(isDayInRange('2026-08-20', range)).toBe(true)
+  })
+
+  it('excludes days outside the range', () => {
+    expect(isDayInRange('2026-08-05', range)).toBe(false)
+    expect(isDayInRange('2026-08-21', range)).toBe(false)
+  })
+
+  it('treats a missing end as open', () => {
+    expect(isDayInRange('1999-01-01', { max: '2026-08-20' })).toBe(true)
+    expect(isDayInRange('2999-01-01', { min: '2026-08-06' })).toBe(true)
+    expect(isDayInRange('2026-08-06', {})).toBe(true)
+  })
+})
+
+describe('clampDay', () => {
+  const range = { min: '2026-08-06', max: '2026-08-20' }
+
+  it('pulls days outside the range to the nearest end', () => {
+    expect(clampDay('2026-07-31', range)).toBe('2026-08-06')
+    expect(clampDay('2026-09-01', range)).toBe('2026-08-20')
+  })
+
+  it('keeps days inside the range', () => {
+    expect(clampDay('2026-08-10', range)).toBe('2026-08-10')
+    expect(clampDay('1999-01-01', {})).toBe('1999-01-01')
+  })
+})
+
+describe('monthOverlapsRange', () => {
+  const range = { min: '2026-08-31', max: '2026-10-01' }
+
+  it('accepts months that share a single day with the range', () => {
+    expect(monthOverlapsRange(2026, 7, range)).toBe(true)
+    expect(monthOverlapsRange(2026, 9, range)).toBe(true)
+  })
+
+  it('rejects months entirely outside the range', () => {
+    expect(monthOverlapsRange(2026, 6, range)).toBe(false)
+    expect(monthOverlapsRange(2026, 10, range)).toBe(false)
+  })
+
+  it('accepts every month of an open range', () => {
+    expect(monthOverlapsRange(1999, 0, {})).toBe(true)
   })
 })

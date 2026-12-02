@@ -59,3 +59,27 @@ export function calendarWeeks(year: number, month: number, weekCount?: number): 
     ),
   )
 }
+
+/** Inclusive YYYY-MM-DD bounds; either end may be left open. */
+export interface DayRange {
+  min?: string
+  max?: string
+}
+
+/** Whether the YYYY-MM-DD `iso` falls inside `range` (days compare as strings). */
+export const isDayInRange = (iso: string, { min, max }: DayRange) =>
+  (min === undefined || iso >= min) && (max === undefined || iso <= max)
+
+/** The day in `range` nearest to the YYYY-MM-DD `iso`. */
+export function clampDay(iso: string, { min, max }: DayRange): string {
+  if (min !== undefined && iso < min) return min
+  if (max !== undefined && iso > max) return max
+  return iso
+}
+
+/** Whether any day of `month` of `year` (0-based) falls inside `range`. */
+export function monthOverlapsRange(year: number, month: number, { min, max }: DayRange): boolean {
+  const first = toIsoDay(new Date(year, month, 1))
+  const last = toIsoDay(new Date(year, month + 1, 0))
+  return (min === undefined || last >= min) && (max === undefined || first <= max)
+}
