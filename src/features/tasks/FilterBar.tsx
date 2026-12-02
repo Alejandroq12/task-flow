@@ -48,11 +48,15 @@ const writeParam = (params: URLSearchParams, key: MenuName, value: string | null
 export function FilterBar() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [openMenu, setOpenMenu] = useState<MenuName | null>(null)
+  // Spoken confirmation of "Clear filters", whose button vanishes as it acts.
+  const [announcement, setAnnouncement] = useState('')
   const rootRef = useRef<HTMLDivElement>(null)
 
   // Filters replace the current history entry so Back leaves the page instead
   // of stepping through every chip click.
   const updateParams = (mutate: (params: URLSearchParams) => void) => {
+    // Any later change makes the last confirmation stale.
+    setAnnouncement('')
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current)
@@ -133,6 +137,7 @@ export function FilterBar() {
       for (const key of FILTER_PARAM_KEYS) params.delete(key)
     })
     setOpenMenu(null)
+    setAnnouncement('Filters cleared')
     // The button removes itself once nothing is filtered; keep keyboard focus
     // in the filter bar instead of letting it fall back to the page.
     rootRef.current?.querySelector<HTMLElement>('button[aria-expanded]')?.focus()
@@ -287,6 +292,12 @@ export function FilterBar() {
           Clear filters ({activeFilters})
         </button>
       )}
+      {/* Focus lands on the Status chip, which says nothing about the other
+          filters. Emptied while a filter is back (say from the header search)
+          so the next clear is announced again. */}
+      <p aria-live="polite" className="sr-only">
+        {activeFilters === 0 ? announcement : ''}
+      </p>
     </div>
   )
 }

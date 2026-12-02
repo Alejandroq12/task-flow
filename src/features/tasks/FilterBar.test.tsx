@@ -355,6 +355,16 @@ describe('FilterBar removing filters', () => {
     expect(chip('Status')).toHaveFocus()
   })
 
+  it('confirms the clear to screen readers until a filter is set again', async () => {
+    const user = renderBar('/?status=TODO&estimate=TWO')
+    await user.click(screen.getByRole('button', { name: 'Clear filters (2)' }))
+    expect(screen.getByText('Filters cleared')).toBeInTheDocument()
+
+    await user.click(chip('Status'))
+    await user.click(within(panel('Status')).getByRole('button', { name: 'Done' }))
+    expect(screen.queryByText('Filters cleared')).not.toBeInTheDocument()
+  })
+
   it('offers Clear filters for a search alone', () => {
     renderBar('/?q=slack')
     expect(screen.getByRole('button', { name: 'Clear filters (1)' })).toBeInTheDocument()
