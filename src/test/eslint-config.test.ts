@@ -85,6 +85,24 @@ describe('eslint.config.js', { timeout: 60_000 }, () => {
     })
   })
 
+  describe('outside src/', () => {
+    it('lets the api/ function import only the generated operations', async () => {
+      const allowed = "export { UsersDocument } from '../../src/graphql/generated/graphql.js'\n"
+      const refused = "export { formatDueDay } from '../../src/lib/date.js'\n"
+      expect(await rulesHit(allowed, 'api/_lib/allowlist.ts')).not.toContain(
+        'no-restricted-imports',
+      )
+      expect(await rulesHit(refused, 'api/_lib/allowlist.ts')).toContain('no-restricted-imports')
+    })
+
+    it('parses public/ scripts as classic scripts, so a module import fails', async () => {
+      const [result] = await eslint.lintText("import { x } from './y.js'\n", {
+        filePath: 'public/theme-init.js',
+      })
+      expect(result?.messages).toContainEqual(expect.objectContaining({ fatal: true }))
+    })
+  })
+
   describe('tests', () => {
     it('may build fixture DOM from HTML', async () => {
       const code = "document.body.innerHTML = '<p>Fixture</p>'\nexport {}\n"
