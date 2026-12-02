@@ -8,7 +8,11 @@ function BoardLane({ column: { status, title, tasks } }: { column: BoardColumn }
   const [expanded, toggle] = useSectionExpanded(status, tasks)
   const contentId = useId()
   return (
-    <section aria-label={title} className="flex w-85 shrink-0 snap-start flex-col gap-4 lg:w-87">
+    // A collapsed column narrows to its heading, giving the others the room.
+    <section
+      aria-label={title}
+      className={`flex shrink-0 snap-start flex-col gap-4 ${expanded ? 'w-85 lg:w-87' : 'w-max'}`}
+    >
       <SectionToggle
         title={title}
         count={tasks.length}
