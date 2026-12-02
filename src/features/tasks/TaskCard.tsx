@@ -57,16 +57,16 @@ export function TaskCard({ task }: { task: ApiTask }) {
         </span>
       </div>
       {task.tags.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <ul aria-label="Tags" className="flex flex-wrap gap-2">
           {task.tags.map((tag) => (
-            <span
+            <li
               key={tag}
               className={`rounded px-4 py-1 text-body-m font-semibold whitespace-nowrap ${tagToneClasses[TAG_META[tag].tone]}`}
             >
               {TAG_META[tag].label}
-            </span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
       <div className="flex items-center">
         <img
