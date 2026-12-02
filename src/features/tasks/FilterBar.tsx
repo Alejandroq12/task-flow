@@ -9,7 +9,7 @@ import { MenuPanel } from '@/features/tasks/MenuPanel'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
 import {
   POINT_ESTIMATES,
-  POINTS,
+  pointsLabel,
   STATUS_COLUMNS,
   TAG_META,
   TASK_TAGS,
@@ -18,9 +18,11 @@ import {
   FILTER_PARAM_KEYS,
   hasActiveFilters,
   parseDueParam,
+  parseEstimateParam,
+  parseStatusParam,
   parseTagsParam,
 } from '@/features/tasks/filter-params'
-import type { PointEstimate, TaskTag } from '@/graphql/generated/graphql'
+import type { TaskTag } from '@/graphql/generated/graphql'
 
 type MenuName = 'status' | 'estimate' | 'tags' | 'due' | 'owner' | null
 
@@ -61,8 +63,8 @@ export function FilterBar() {
     setOpenMenu((current) => (current === menu ? null : menu))
   }
 
-  const status = searchParams.get('status')
-  const estimate = searchParams.get('estimate')
+  const status = parseStatusParam(searchParams)
+  const estimate = parseEstimateParam(searchParams)
   const selectedTags = parseTagsParam(searchParams)
   const due = parseDueParam(searchParams)
   const owner = searchParams.get('owner')
@@ -152,9 +154,7 @@ export function FilterBar() {
           }}
           className={chipClasses(estimate !== null)}
         >
-          {estimate !== null && estimate in POINTS
-            ? `${String(POINTS[estimate as PointEstimate])} Points`
-            : 'Estimate'}
+          {estimate !== null ? pointsLabel(estimate) : 'Estimate'}
         </button>
         {openMenu === 'estimate' && (
           <MenuPanel title="Estimate" className="w-max min-w-31">
@@ -167,7 +167,7 @@ export function FilterBar() {
                 }}
                 className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
               >
-                {String(POINTS[option])} Points
+                {pointsLabel(option)}
               </button>
             ))}
           </MenuPanel>
