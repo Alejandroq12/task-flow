@@ -80,7 +80,9 @@ export function NotificationsBell() {
             className="absolute top-full right-0 z-20 mt-2 flex max-h-[70dvh] w-72 flex-col overflow-y-auto rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large"
           >
             <div className="flex h-8 items-center justify-between px-4">
-              <h2 id={headingId} className="text-body-xl font-semibold text-neutral-2">
+              {/* neutral-1: neutral-2 on this panel is 3.7:1 in the dark theme,
+                  and semibold 20px is not large enough text for that to pass. */}
+              <h2 id={headingId} className="text-body-xl font-semibold text-neutral-1">
                 Notifications
               </h2>
               {notifications.length > 0 && (
