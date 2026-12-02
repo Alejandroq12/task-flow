@@ -1,0 +1,10 @@
+{
+  "name": "Task Flow",
+  "short_name": "Task Flow",
+  "description": "Kanban-style task manager: browse, create, edit, filter, and organize tasks.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#222528",
+  "theme_color": "#222528",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
