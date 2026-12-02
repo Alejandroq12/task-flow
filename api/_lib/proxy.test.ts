@@ -378,7 +378,7 @@ describe('proxyGraphqlRequest', () => {
     })
   })
 
-  it.each([401, 403, 500])('logs an upstream %i reply it relays', async (status) => {
+  it.each([401, 403, 429, 500])('logs an upstream %i reply it relays', async (status) => {
     fetchMock.mockResolvedValue(Response.json({ errors: [{ message: 'nope' }] }, { status }))
     const response = await proxyGraphqlRequest(appRequest(), config)
     expect(response.status).toBe(status)
@@ -389,6 +389,26 @@ describe('proxyGraphqlRequest', () => {
       operation: 'Users',
       status,
     })
+  })
+
+  it.each([429, 503])('relays the Retry-After of an upstream %i', async (status) => {
+    fetchMock.mockResolvedValue(
+      Response.json({ errors: [{ message: 'slow down' }] }, {
+        status,
+        headers: { 'retry-after': '30' },
+      }),
+    )
+    const response = await proxyGraphqlRequest(appRequest(), config)
+    expect(response.status).toBe(status)
+    expect(response.headers.get('retry-after')).toBe('30')
+  })
+
+  it('drops a Retry-After that comes with a successful reply', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ data: { users: [] } }, { headers: { 'retry-after': '30' } }),
+    )
+    const response = await proxyGraphqlRequest(appRequest(), config)
+    expect(response.headers.get('retry-after')).toBeNull()
   })
 
   it('does not log ordinary GraphQL validation errors', async () => {

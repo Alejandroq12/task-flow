@@ -118,12 +118,13 @@ async function forwardToUpstream(
     // A gateway or CDN in front of the API can answer with an HTML error page;
     // relaying it would surface as a cryptic JSON parse error in the client.
     // A bodiless status is just as unusable, whatever its content type says.
+    const { status } = upstream
     const upstreamType = upstream.headers.get('content-type') ?? ''
-    if (!upstreamType.includes('json') || NULL_BODY_STATUSES.has(upstream.status)) {
+    if (!upstreamType.includes('json') || NULL_BODY_STATUSES.has(status)) {
       logEvent('error', 'upstream_unexpected_response', {
         ...requestFields(request),
         operation: operation.name,
-        status: upstream.status,
+        status,
         contentType: upstreamType,
         durationMs: Date.now() - startedAt,
       })
@@ -131,17 +132,18 @@ async function forwardToUpstream(
       // instead of buffering a body nobody will read.
       await upstream.body?.cancel()
       return graphqlError(
-        `The task API returned an unexpected response (HTTP ${String(upstream.status)}).`,
+        `The task API returned an unexpected response (HTTP ${String(status)}).`,
         502,
       )
     }
-    // Relayed as-is, but a rejected token or a failing API needs someone to act,
-    // and nothing else would record it: the client only shows a message.
-    if (upstream.status === 401 || upstream.status === 403 || upstream.status >= 500) {
+    // Relayed as-is, but a rejected token, a throttled one or a failing API
+    // needs someone to act, and nothing else would record it: the client only
+    // shows a message. Every user shares the token, so a 429 locks out everyone.
+    if (status === 401 || status === 403 || status === 429 || status >= 500) {
       logEvent('error', 'upstream_error_status', {
         ...requestFields(request),
         operation: operation.name,
-        status: upstream.status,
+        status,
         durationMs: Date.now() - startedAt,
       })
     }
@@ -150,16 +152,24 @@ async function forwardToUpstream(
       logEvent('error', 'upstream_response_too_large', {
         ...requestFields(request),
         operation: operation.name,
-        status: upstream.status,
+        status,
         durationMs: Date.now() - startedAt,
       })
       return graphqlError('The task API returned a response too large to relay.', 502)
     }
+    // When the API says how long to back off, keep that for the client.
+    const retryAfter = upstream.headers.get('retry-after')
     return new Response(text, {
-      status: upstream.status,
-      // Task data is per-account and changes constantly: never let a CDN or
-      // the browser cache serve a stale or someone else's response.
-      headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+      status,
+      headers: {
+        'content-type': 'application/json',
+        // Task data is per-account and changes constantly: never let a CDN or
+        // the browser cache serve a stale or someone else's response.
+        'cache-control': 'no-store',
+        ...(retryAfter !== null && (status === 429 || status === 503) && {
+          'retry-after': retryAfter,
+        }),
+      },
     })
   } catch (error) {
     if (request.signal.aborted) {
