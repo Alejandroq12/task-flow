@@ -479,6 +479,12 @@ describe('proxyGraphqlRequest', () => {
     })
   })
 
+  it('caps a request id the caller could have sent itself', async () => {
+    const requestId = 'x'.repeat(500)
+    await proxyGraphqlRequest(appRequest('{', { headers: { 'x-vercel-id': requestId } }), config)
+    expect(loggedEvents()[0]?.requestId).toBe('x'.repeat(128))
+  })
+
   it('leaves the request id out when there is none', async () => {
     await proxyGraphqlRequest(appRequest('{'), config)
     expect(loggedEvents()[0]).not.toHaveProperty('requestId')
