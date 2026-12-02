@@ -186,7 +186,7 @@ interface FixtureApi {
  *
  * Any other request (a mutation, a query added later) is rejected with an
  * error naming its operation, rather than answered with data of the wrong
- * shape; stub those in the test, e.g. with `mockResolvedValueOnce`.
+ * shape; stub those in the test with `answerRequest`.
  */
 export function mockApiResponses({
   tasks = makeFixtureTasks(),
