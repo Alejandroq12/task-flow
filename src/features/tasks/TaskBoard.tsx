@@ -14,7 +14,8 @@ export function TaskBoard({ columns }: { columns: BoardColumn[] }) {
           <h2 className="text-body-l font-semibold text-neutral-1">
             {title} ({twoDigits(tasks.length)})
           </h2>
-          <ul className="flex min-h-0 flex-col gap-4 overflow-y-auto">
+          {/* role="list" restores list semantics Safari drops when list-style is none. */}
+          <ul role="list" className="flex min-h-0 flex-col gap-4 overflow-y-auto">
             {tasks.map((task) => (
               <li key={task.id}>
                 <TaskCard task={task} />
