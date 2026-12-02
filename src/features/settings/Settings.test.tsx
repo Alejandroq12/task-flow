@@ -66,7 +66,8 @@ describe('Settings', () => {
   })
 
   it('shows the raw value of a user type it does not know yet', async () => {
-    mockProfile({ type: 'REVIEWER' as ProfileQuery['profile']['type'] })
+    // Cast through string: the generated union does not include it (yet).
+    mockProfile({ type: 'REVIEWER' as string as ProfileQuery['profile']['type'] })
     renderSettings()
     const card = within(await screen.findByRole('region', { name: 'Profile' }))
     expect(card.getByText('REVIEWER')).toBeInTheDocument()
