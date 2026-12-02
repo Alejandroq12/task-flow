@@ -187,6 +187,7 @@ export function TaskForm({
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel}
+        aria-busy={isPending}
         className="relative flex h-full w-full flex-col gap-6 overflow-y-auto bg-neutral-5 p-4 lg:h-auto lg:max-w-148 lg:overflow-visible lg:rounded-lg lg:bg-neutral-3"
       >
         {openMenu !== null && (
