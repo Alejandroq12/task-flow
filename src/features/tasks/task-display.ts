@@ -22,7 +22,7 @@ export const statusTitle = (status: Status) => STATUS_TITLES[status]
  * Splits tasks into one column per status, in board order, sorting each column
  * by its stored position and then by creation time to keep ties stable.
  */
-export function groupTasksByStatus(tasks: ApiTask[]): BoardColumn[] {
+export function groupTasksByStatus(tasks: readonly ApiTask[]): BoardColumn[] {
   return STATUS_COLUMNS.map(({ status, title }) => ({
     status,
     title,
