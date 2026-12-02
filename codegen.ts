@@ -4,7 +4,8 @@ import type { CodegenConfig } from '@graphql-codegen/cli'
 loadEnv({ path: ['.env.local', '.env'], quiet: true })
 
 if (!process.env.API_URL || !process.env.API_TOKEN) {
-  throw new Error('Set API_URL and API_TOKEN in .env.local (see .env.example)')
+  const missing = ['API_URL', 'API_TOKEN'].filter((name) => !process.env[name])
+  throw new Error(`Set ${missing.join(' and ')} in .env.local (see .env.example)`)
 }
 
 if (!URL.canParse(process.env.API_URL)) {
