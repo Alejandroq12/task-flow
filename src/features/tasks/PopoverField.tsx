@@ -12,15 +12,16 @@ const INITIAL_FOCUS = [
 
 const isVisible = (element: HTMLElement) => element.getClientRects().length > 0
 
-/** Focuses the best visible candidate in the popover. */
-function focusInitialOption(panel: HTMLElement) {
+/** Focuses the best visible candidate in the popover and returns it, if any. */
+function focusInitialOption(panel: HTMLElement): HTMLElement | null {
   for (const selector of INITIAL_FOCUS) {
     const target = [...panel.querySelectorAll<HTMLElement>(selector)].find(isVisible)
     if (target !== undefined) {
       target.focus()
-      return
+      return target
     }
   }
+  return null
 }
 
 interface PopoverFieldProps {
@@ -48,6 +49,12 @@ interface PopoverFieldProps {
    * so the field stays identifiable when its visible text is only the value.
    */
   triggerLabel?: string
+  /**
+   * Changes when the popover's options change while it is open, e.g. once
+   * they finish loading. Initial focus is then chosen again, unless the user
+   * has already moved it, so the current choice gets focus once it appears.
+   */
+  contentKey?: unknown
   /** Popover content, rendered only while the field is open. */
   children: ReactNode
 }
@@ -67,21 +74,36 @@ export function PopoverField({
   onFocusLeave,
   trigger,
   triggerLabel,
+  contentKey,
   children,
 }: PopoverFieldProps) {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const wasOpen = useRef(false)
+  /** The option focused when the popover opened, until the user moves on. */
+  const initialFocus = useRef<HTMLElement | null>(null)
   const panelId = useId()
 
   useEffect(() => {
-    if (isOpen && panelRef.current !== null) focusInitialOption(panelRef.current)
+    if (isOpen && panelRef.current !== null) {
+      initialFocus.current = focusInitialOption(panelRef.current)
+    }
     // Closing unmounts the focused option, which drops focus onto <body> and
     // breaks the dialog's focus trap; hand it back to the trigger instead.
     const focusLost = document.activeElement === null || document.activeElement === document.body
     if (!isOpen && wasOpen.current && focusLost) triggerRef.current?.focus()
     wasOpen.current = isOpen
   }, [isOpen])
+
+  useEffect(() => {
+    const panel = panelRef.current
+    if (panel === null) return
+    // Refocus only if focus still sits where opening put it, or was lost
+    // because the focused control (e.g. a Retry button) just unmounted.
+    const active = document.activeElement
+    const untouched = active === initialFocus.current || active === null || active === document.body
+    if (untouched) initialFocus.current = focusInitialOption(panel)
+  }, [contentKey])
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     // A null relatedTarget means focus went nowhere (e.g. a click on the

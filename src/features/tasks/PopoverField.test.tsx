@@ -57,6 +57,30 @@ function ContentField({ children }: { children: ReactNode }) {
   )
 }
 
+/** A field whose options can change while it is open, as when they load. */
+function OptionsField({ options, current }: { options: string[]; current: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <PopoverField
+      className=""
+      triggerClassName=""
+      isOpen={open}
+      onToggle={() => {
+        setOpen((value) => !value)
+      }}
+      contentKey={options.join()}
+      trigger="Field"
+    >
+      <button type="button">None</button>
+      {options.map((option) => (
+        <button key={option} type="button" aria-current={option === current}>
+          {option}
+        </button>
+      ))}
+    </PopoverField>
+  )
+}
+
 describe('PopoverField', () => {
   it('links the trigger to the popover only while it is open', async () => {
     const user = userEvent.setup()
@@ -185,6 +209,41 @@ describe('PopoverField', () => {
       await user.click(screen.getByRole('button', { name: 'Field' }))
 
       expect(screen.getByRole('button', { name: 'Visible' })).toHaveFocus()
+    })
+
+    describe('when the options change while open', () => {
+      it('moves on to the current choice once it appears', async () => {
+        const user = userEvent.setup()
+        const { rerender } = render(<OptionsField options={[]} current="Two" />)
+
+        await user.click(screen.getByRole('button', { name: 'Field' }))
+        expect(screen.getByRole('button', { name: 'None' })).toHaveFocus()
+        rerender(<OptionsField options={['One', 'Two']} current="Two" />)
+
+        expect(screen.getByRole('button', { name: 'Two' })).toHaveFocus()
+      })
+
+      it('leaves focus alone once the user has moved it', async () => {
+        const user = userEvent.setup()
+        const { rerender } = render(<OptionsField options={['One']} current="Two" />)
+
+        await user.click(screen.getByRole('button', { name: 'Field' }))
+        screen.getByRole('button', { name: 'One' }).focus()
+        rerender(<OptionsField options={['One', 'Two']} current="Two" />)
+
+        expect(screen.getByRole('button', { name: 'One' })).toHaveFocus()
+      })
+
+      it('recovers focus from an option that went away', async () => {
+        const user = userEvent.setup()
+        const { rerender } = render(<OptionsField options={['Retry']} current="Two" />)
+
+        await user.click(screen.getByRole('button', { name: 'Field' }))
+        screen.getByRole('button', { name: 'Retry' }).focus()
+        rerender(<OptionsField options={['One', 'Two']} current="Two" />)
+
+        expect(screen.getByRole('button', { name: 'Two' })).toHaveFocus()
+      })
     })
   })
 })
