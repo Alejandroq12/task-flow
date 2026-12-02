@@ -299,6 +299,9 @@ export function FilterBar() {
               </button>
             </div>
           )}
+          {users.data?.users.length === 0 && (
+            <p className="px-4 py-2 text-body-m text-neutral-2">No users found.</p>
+          )}
           {(users.data?.users ?? []).map((user) => (
             <button
               key={user.id}
