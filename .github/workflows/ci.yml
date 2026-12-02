@@ -79,3 +79,19 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # Raw and gzip size of every emitted asset, so a change that bloats the
+      # bundle is visible on the run page without downloading anything.
+      - name: Summarize bundle size
+        run: |
+          {
+            echo '### Bundle size'
+            echo
+            echo '| Asset | Size | Gzip |'
+            echo '| --- | --: | --: |'
+            for file in dist/assets/*; do
+              size=$(stat -c %s "$file")
+              gzip_size=$(gzip -9 -c "$file" | wc -c)
+              echo "| ${file#dist/} | $(numfmt --to=iec-i --suffix=B "$size") | $(numfmt --to=iec-i --suffix=B "$gzip_size") |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
