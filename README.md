@@ -79,18 +79,18 @@ api/            # Vercel serverless function: the guarded /graphql proxy
   _lib/         #   proxy handler shared with the Vite dev/preview servers + tests
 public/         # static files served as-is (favicon, web manifest, pre-paint theme script)
 src/
-  app/          # App shell: router, route-level pages (NotFound, RouteError, lazy-page fallback), document title
+  app/          # App shell: router, route-level pages (NotFound, RouteError, lazy-page fallback and download-failure boundary), document title
   assets/       # bundled images (logo, avatar fallback); readme/ holds README art only
   components/
-    layout/     # Structural components (Layout, Sidebar, Header, notifications bell, shortcuts dialog)
-    ui/         # Shared, reusable UI (error boundary, alerts, toasts, dialog focus)
+    layout/     # Structural components (Layout, Sidebar, Header, notifications bell, shortcuts dialog and keyboard shortcuts)
+    ui/         # Shared, reusable UI (error boundary, alerts, toasts, dialog focus and focus fallback)
   features/     # Feature modules: components/hooks/types owned by one feature
     tasks/      #   dashboard, task cards, task mutations
     settings/   #   user profile page and theme picker
   graphql/
     generated/  # created by `npm run codegen` (do not edit by hand)
   lib/          # cross-cutting setup (GraphQL client, QueryClient, profile query, theme, dates, avatars)
-  test/         # test setup (jest-dom matchers), API fixtures and render helpers
+  test/         # test setup and resets, API fixtures, render, query and matchMedia helpers
 ```
 
 ## Testing
