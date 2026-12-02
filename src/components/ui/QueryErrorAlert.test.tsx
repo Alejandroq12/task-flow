@@ -46,6 +46,26 @@ describe('QueryErrorAlert', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
+  it('hands focus to the surrounding region once a retry succeeds', async () => {
+    const user = userEvent.setup()
+    function Results({ failed }: { failed: boolean }) {
+      return (
+        <section aria-label="Results" tabIndex={-1}>
+          {failed ? (
+            <QueryErrorAlert message="Loading failed." onRetry={vi.fn()} />
+          ) : (
+            <p>Loaded.</p>
+          )}
+        </section>
+      )
+    }
+    const { rerender } = render(<Results failed />)
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus()
+    rerender(<Results failed={false} />)
+    expect(screen.getByRole('region', { name: 'Results' })).toHaveFocus()
+  })
+
   it('keeps focus on the button when a retry starts', async () => {
     const user = userEvent.setup()
     const { rerender } = render(<QueryErrorAlert message="Loading failed." onRetry={vi.fn()} />)
