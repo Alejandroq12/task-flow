@@ -235,6 +235,7 @@ describe('FilterBar owner', () => {
 
   it('names the owner from a shared link once users load', async () => {
     renderBar('/?owner=user-1')
+    expect(chip('Owner: Loading…')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Owner: Jane Doe' })).toBeInTheDocument()
   })
 

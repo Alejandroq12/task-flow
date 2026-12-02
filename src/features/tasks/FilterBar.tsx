@@ -113,8 +113,14 @@ export function FilterBar() {
     enabled: owner !== null || openMenu === 'owner',
   })
   const ownerName = users.data?.users.find((user) => user.id === owner)?.fullName
-  // An owner id from an old link may belong to a user who no longer exists.
-  const ownerLabel = ownerName ?? (owner !== null && users.isSuccess ? 'Unknown owner' : 'Owner')
+  let ownerLabel = 'Owner'
+  if (owner !== null) {
+    if (ownerName !== undefined) ownerLabel = ownerName
+    // An owner id from an old link may belong to a user who no longer exists.
+    else if (users.isSuccess) ownerLabel = 'Unknown owner'
+    // Until users arrive the chip would otherwise read "Owner: Owner".
+    else if (users.isPending) ownerLabel = 'Loading…'
+  }
 
   const toggleTag = (tag: TaskTag) => {
     // Read the tags from the params being written so the toggle is applied to
