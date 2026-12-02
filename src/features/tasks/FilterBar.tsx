@@ -161,6 +161,9 @@ export function FilterBar() {
       className="flex flex-wrap items-center gap-2"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || openMenu === null) return
+        // Mark it handled: this Escape closed a panel, so page-level listeners
+        // (a dialog this bar sits in, say) must not act on it too.
+        event.preventDefault()
         closeMenu()
       }}
     >

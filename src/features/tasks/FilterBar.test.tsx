@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import { FilterBar } from '@/features/tasks/FilterBar'
@@ -375,6 +375,16 @@ describe('FilterBar closing panels', () => {
 
     expect(screen.queryByRole('group', { name: 'Estimate' })).not.toBeInTheDocument()
     expect(chip('Estimate')).toHaveFocus()
+  })
+
+  it('marks the Escape that closes a panel as handled, and leaves others alone', async () => {
+    const user = renderBar()
+    expect(fireEvent.keyDown(chip('Status'), { key: 'Escape' })).toBe(true)
+
+    await user.click(chip('Status'))
+    // fireEvent reports false once a handler called preventDefault.
+    expect(fireEvent.keyDown(openChip('Status'), { key: 'Escape' })).toBe(false)
+    expect(screen.queryByRole('group', { name: 'Status' })).not.toBeInTheDocument()
   })
 
   it('closes when the backdrop is clicked', async () => {
