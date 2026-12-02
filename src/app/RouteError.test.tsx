@@ -1,26 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { RouteError } from '@/app/RouteError'
 
-const failure = new Error('render failed')
-
-function Broken(): never {
-  throw failure
+function Boom(): never {
+  throw new Error('boom')
 }
 
-function renderBrokenRoute() {
-  const router = createMemoryRouter(
-    [{ path: '/', element: <Broken />, errorElement: <RouteError /> }],
-    { initialEntries: ['/'] },
-  )
+function renderRouteThatThrows(element: ReactNode) {
+  const router = createMemoryRouter([{ path: '/', element, errorElement: <RouteError /> }])
   return render(<RouterProvider router={router} />)
 }
 
 let consoleError: MockInstance<typeof console.error>
 
 beforeEach(() => {
-  // React Router and RouteError both log the error; keep test output readable.
+  // React and RouteError both log the caught error; keep test output readable.
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
 
@@ -29,18 +25,35 @@ afterEach(() => {
 })
 
 describe('RouteError', () => {
-  it('announces the failure as an alert', () => {
-    renderBrokenRoute()
+  it('announces a crash and offers both recovery actions', () => {
+    renderRouteThatThrows(<Boom />)
     expect(screen.getByRole('alert')).toHaveTextContent(/something went wrong/i)
-  })
-
-  it('offers a link back to the dashboard', () => {
-    renderBrokenRoute()
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(screen.getByRole('main')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /reload page/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /back to dashboard/i })).toHaveAttribute('href', '/')
   })
 
-  it('logs the original error for debugging', () => {
-    renderBrokenRoute()
-    expect(consoleError).toHaveBeenCalledWith('Route error:', failure)
+  it('logs the error for debugging', () => {
+    renderRouteThatThrows(<Boom />)
+    expect(consoleError).toHaveBeenCalledWith('Route error:', expect.any(Error))
+  })
+
+  it('names the status of a thrown route response', async () => {
+    const router = createMemoryRouter([
+      {
+        path: '/',
+        loader: () => {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router expects thrown Responses
+          throw new Response(null, { status: 404, statusText: 'Not Found' })
+        },
+        element: <p>unreachable</p>,
+        errorElement: <RouteError />,
+      },
+    ])
+    render(<RouterProvider router={router} />)
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '404 Not Found' }),
+    ).toBeInTheDocument()
   })
 })
