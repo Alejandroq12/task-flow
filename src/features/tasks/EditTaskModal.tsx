@@ -14,6 +14,8 @@ export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () =>
     onClose,
   })
 
+  const initialDueDate = task.dueDate.slice(0, 10)
+
   return (
     <TaskForm
       ariaLabel="Edit task"
@@ -27,22 +29,38 @@ export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () =>
         estimate: task.pointEstimate,
         assigneeId: task.assignee?.id ?? null,
         tags: [...task.tags],
-        dueDate: task.dueDate.slice(0, 10),
+        dueDate: initialDueDate,
         status: task.status,
         position: String(task.position),
       }}
       isPending={updateTask.isPending}
       isError={updateTask.isError}
       onSubmit={(values) => {
+        const name = values.name.trim()
+        const position = Number(values.position)
+        const unchanged =
+          name === task.name &&
+          values.estimate === task.pointEstimate &&
+          values.assigneeId === (task.assignee?.id ?? null) &&
+          values.dueDate === initialDueDate &&
+          values.status === task.status &&
+          position === task.position &&
+          values.tags.length === task.tags.length &&
+          values.tags.every((tag) => task.tags.includes(tag))
+        // Nothing to save: close without a request or a misleading "updated" toast.
+        if (unchanged) {
+          onClose()
+          return
+        }
         updateTask.mutate({
           id: task.id,
-          name: values.name.trim(),
+          name,
           pointEstimate: values.estimate,
           dueDate: dueDateToIso(values.dueDate),
           status: values.status,
           tags: values.tags,
           assigneeId: values.assigneeId,
-          position: Number(values.position),
+          position,
         })
       }}
       onClose={onClose}
