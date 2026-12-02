@@ -96,7 +96,14 @@ function rateLimitKey(address: string): string {
   if (tail === undefined ? zeros !== 0 : zeros < 1) return address
   const groups = [...headGroups, ...Array<string>(zeros).fill('0'), ...tailGroups]
   if (groups.some((group) => group.length === 0 || group.length > 4)) return address
-  const network = groups.slice(0, 4).map((group) => parseInt(group, 16).toString(16))
+  const values = groups.map((group) => parseInt(group, 16))
+  // An IPv4-mapped address spelled in hex (`::ffff:cb00:7107`) has an all-zero
+  // /64, which would put every IPv4 client in one bucket: key it by its IPv4.
+  const [, , , , , marker = 0, high = 0, low = 0] = values
+  if (values.slice(0, 5).every((value) => value === 0) && marker === 0xffff) {
+    return [high >> 8, high & 0xff, low >> 8, low & 0xff].join('.')
+  }
+  const network = values.slice(0, 4).map((value) => value.toString(16))
   return `${network.join(':')}::/64`
 }
 

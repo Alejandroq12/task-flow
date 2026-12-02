@@ -155,6 +155,13 @@ describe('clientIp', () => {
     expect(clientIp(request({ 'x-forwarded-for': '::ffff:203.0.113.7' }))).toBe('203.0.113.7')
   })
 
+  it('keys an IPv4-mapped address written in hex by its IPv4 address', () => {
+    expect(clientIp(request({ 'x-forwarded-for': '::ffff:cb00:7107' }))).toBe('203.0.113.7')
+    expect(clientIp(request({ 'x-forwarded-for': '0:0:0:0:0:FFFF:C633:6401' }))).toBe(
+      '198.51.100.1',
+    )
+  })
+
   it.each(['1::2::3', '1:2:3:4:5:6:7', '12345::1', 'not-an-ip'])(
     'uses a value that is not valid IPv6 as it is (%s)',
     (value) => {
