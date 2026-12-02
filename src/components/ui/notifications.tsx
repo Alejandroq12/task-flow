@@ -39,7 +39,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const clearAll = useCallback(() => {
-    setNotifications([])
+    // Keep the same array when already empty so context consumers skip a render.
+    setNotifications((current) => (current.length === 0 ? current : []))
   }, [])
 
   const value = useMemo<NotificationsContextValue>(
