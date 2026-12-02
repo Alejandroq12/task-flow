@@ -1,8 +1,11 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { onlineManager } from '@tanstack/react-query'
 
 const subscribe = (onChange: () => void) => onlineManager.subscribe(onChange)
 const getSnapshot = () => onlineManager.isOnline()
+
+/** How long "You are back online." stays in the live region. */
+export const BACK_ONLINE_MESSAGE_MS = 5000
 
 /**
  * Whether TanStack Query considers the app online. Queries and mutations pause
@@ -22,6 +25,18 @@ export function OfflineBanner() {
   // simply vanishing tells a screen reader user nothing.
   const [wasOffline, setWasOffline] = useState(!isOnline)
   if (!isOnline && !wasOffline) setWasOffline(true)
+
+  // Once said, the message is cleared so a screen reader user browsing the
+  // page later does not come across a stale "back online" line.
+  useEffect(() => {
+    if (!isOnline || !wasOffline) return
+    const timer = setTimeout(() => {
+      setWasOffline(false)
+    }, BACK_ONLINE_MESSAGE_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [isOnline, wasOffline])
 
   return (
     // The live region stays mounted (screen readers often skip a region that

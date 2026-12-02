@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import { onlineManager } from '@tanstack/react-query'
-import { OfflineBanner } from '@/features/tasks/OfflineBanner'
+import { BACK_ONLINE_MESSAGE_MS, OfflineBanner } from '@/features/tasks/OfflineBanner'
 
 afterEach(() => {
   onlineManager.setOnline(true)
+  vi.useRealTimers()
 })
 
 describe('OfflineBanner', () => {
@@ -44,6 +45,44 @@ describe('OfflineBanner', () => {
     expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent(
       'You are back online.',
     )
+  })
+
+  it('clears the back-online message after a few seconds', () => {
+    vi.useFakeTimers()
+    const { container } = render(<OfflineBanner />)
+    act(() => {
+      onlineManager.setOnline(false)
+    })
+    act(() => {
+      onlineManager.setOnline(true)
+    })
+    act(() => {
+      vi.advanceTimersByTime(BACK_ONLINE_MESSAGE_MS - 1)
+    })
+    expect(screen.getByText('You are back online.')).toBeInTheDocument()
+
+    act(() => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(container.querySelector('[aria-live="polite"]')).toBeEmptyDOMElement()
+  })
+
+  it('keeps the offline notice when the connection drops again before the message clears', () => {
+    vi.useFakeTimers()
+    render(<OfflineBanner />)
+    act(() => {
+      onlineManager.setOnline(false)
+    })
+    act(() => {
+      onlineManager.setOnline(true)
+    })
+    act(() => {
+      onlineManager.setOnline(false)
+    })
+    act(() => {
+      vi.advanceTimersByTime(BACK_ONLINE_MESSAGE_MS)
+    })
+    expect(screen.getByText('You are offline.')).toBeInTheDocument()
   })
 
   it('shows straight away when mounted offline', () => {
