@@ -9,9 +9,9 @@ export function RouteError() {
   const error = useRouteError()
   // Responses thrown by the router (e.g. a 404 from a loader) carry a status
   // worth naming; anything else is an unexpected crash.
-  const title = isRouteErrorResponse(error)
-    ? `${error.status} ${error.statusText}`.trim()
-    : 'Something went wrong.'
+  const isResponse = isRouteErrorResponse(error)
+  const title = isResponse ? `${error.status} ${error.statusText}`.trim() : 'Something went wrong.'
+  const cause = isResponse ? 'This page could not be loaded.' : 'The page hit an unexpected error.'
 
   useEffect(() => {
     console.error('Route error:', error)
@@ -23,8 +23,7 @@ export function RouteError() {
         <div role="alert" className="flex flex-col gap-4">
           <h1 className="text-body-xl font-semibold text-neutral-1">{title}</h1>
           <p className="text-body-m text-neutral-2">
-            The page hit an unexpected error. Reloading often fixes it; otherwise head back to
-            the dashboard.
+            {cause} Reloading often fixes it; otherwise head back to the dashboard.
           </p>
         </div>
         {import.meta.env.DEV && error instanceof Error && (
