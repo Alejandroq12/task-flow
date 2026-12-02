@@ -19,6 +19,24 @@ const MENU_ITEMS: MenuItem[] = [
   { dialog: 'delete', label: 'Delete', Icon: TrashIcon },
 ]
 
+/**
+ * Type-ahead: index of the next item after `current` whose label starts with
+ * the typed character, wrapping around, or -1 when the key is not a letter or
+ * digit or no item matches.
+ */
+function typeAheadIndex(event: KeyboardEvent, items: HTMLElement[], current: number): number {
+  if (event.ctrlKey || event.metaKey || event.altKey || !/^[\p{L}\p{N}]$/u.test(event.key)) {
+    return -1
+  }
+  const char = event.key.toLocaleLowerCase()
+  for (let step = 1; step <= items.length; step++) {
+    const index = (current + step) % items.length
+    const label = items[index]?.textContent?.trim().toLocaleLowerCase() ?? ''
+    if (label.startsWith(char)) return index
+  }
+  return -1
+}
+
 export function TaskActions({ task }: { task: ApiTask }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [dialog, setDialog] = useState<DialogName | null>(null)
@@ -58,7 +76,7 @@ export function TaskActions({ task }: { task: ApiTask }) {
       Home: 0,
       End: last,
     }
-    const target = items[next[event.key] ?? -1]
+    const target = items[next[event.key] ?? typeAheadIndex(event, items, current)]
     if (target === undefined) return
     event.preventDefault()
     target.focus()
