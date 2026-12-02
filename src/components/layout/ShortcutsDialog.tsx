@@ -1,17 +1,20 @@
-import { useId } from 'react'
+import { Fragment, useId } from 'react'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import { GO_TO_SHORTCUTS } from '@/components/layout/use-go-to-shortcuts'
 
-/** Every page-wide key the app responds to, in the order the dialog lists them. */
-const SHORTCUTS: { key: string; description: string }[] = [
-  { key: '/', description: 'Focus search' },
-  { key: 'N', description: 'Add a task (Dashboard and My Task)' },
+/**
+ * Every page-wide shortcut, in the order the dialog lists them. `keys` holds
+ * one key, or the keys of a sequence pressed one after the other.
+ */
+const SHORTCUTS: { keys: readonly string[]; description: string }[] = [
+  { keys: ['/'], description: 'Focus search' },
+  { keys: ['N'], description: 'Add a task (Dashboard and My Task)' },
   ...GO_TO_SHORTCUTS.map(({ key, page }) => ({
-    key: `G ${key.toUpperCase()}`,
+    keys: ['G', key.toUpperCase()],
     description: `Go to ${page}`,
   })),
-  { key: '?', description: 'Show keyboard shortcuts' },
-  { key: 'Esc', description: 'Close a dialog, menu or panel' },
+  { keys: ['?'], description: 'Show keyboard shortcuts' },
+  { keys: ['Esc'], description: 'Close a dialog, menu or panel' },
 ]
 
 /** Modal list of the app's keyboard shortcuts, opened with `?`. */
@@ -44,20 +47,32 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
           Keyboard shortcuts
         </h2>
         <dl className="flex flex-col gap-3">
-          {SHORTCUTS.map(({ key, description }) => (
-            <div key={key} className="flex items-center justify-between gap-4">
-              <dt>
-                <kbd className="inline-flex min-w-8 justify-center rounded border border-neutral-2 bg-neutral-4 px-2 text-body-m font-semibold text-neutral-1">
-                  {key}
-                </kbd>
+          {SHORTCUTS.map(({ keys, description }) => (
+            <div key={keys.join(' ')} className="flex items-center justify-between gap-4">
+              {/* A keycap per key, with "then" between the keys of a sequence,
+                  so G then D does not read as one key or a chord. */}
+              <dt className="flex shrink-0 items-center gap-1.5">
+                {keys.map((key, index) => (
+                  // Static list: the position identifies each key.
+                  <Fragment key={index}>
+                    {/* The spaces leave flex layout alone but keep the text
+                        "G then D" rather than "GthenD" for assistive tech. */}
+                    {index > 0 && (
+                      <>
+                        {' '}
+                        <span className="text-body-s text-neutral-1">then</span>{' '}
+                      </>
+                    )}
+                    <kbd className="inline-flex min-w-8 justify-center rounded border border-neutral-2 bg-neutral-4 px-2 text-body-m font-semibold text-neutral-1">
+                      {key}
+                    </kbd>
+                  </Fragment>
+                ))}
               </dt>
               <dd className="text-right text-body-m text-neutral-1">{description}</dd>
             </div>
           ))}
         </dl>
-        <p className="text-body-s text-neutral-1">
-          For two-key shortcuts such as G D, press the keys one after the other.
-        </p>
         <div className="flex justify-end">
           <button
             autoFocus

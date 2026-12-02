@@ -16,13 +16,18 @@ function renderDialog(onClose = vi.fn()) {
 describe('ShortcutsDialog', () => {
   it('lists every shortcut as a key paired with what it does', () => {
     const { dialog } = renderDialog()
-    const keys = [...dialog.querySelectorAll('kbd')].map((key) => key.textContent)
-    expect(keys).toEqual(['/', 'N', 'G D', 'G M', 'G S', '?', 'Esc'])
-
     // A description list, so each key is read out with its description.
     const terms = within(dialog).getAllByRole('term')
     const definitions = within(dialog).getAllByRole('definition')
-    expect(terms.map((term) => term.textContent)).toEqual(keys)
+    expect(terms.map((term) => term.textContent)).toEqual([
+      '/',
+      'N',
+      'G then D',
+      'G then M',
+      'G then S',
+      '?',
+      'Esc',
+    ])
     expect(definitions.map((definition) => definition.textContent)).toEqual([
       'Focus search',
       'Add a task (Dashboard and My Task)',
@@ -32,6 +37,14 @@ describe('ShortcutsDialog', () => {
       'Show keyboard shortcuts',
       'Close a dialog, menu or panel',
     ])
+  })
+
+  it('gives each key of a sequence its own keycap', () => {
+    const { dialog } = renderDialog()
+    const term = within(dialog).getByText('Go to Dashboard').previousElementSibling
+    expect(term).not.toBeNull()
+    const keys = [...(term?.querySelectorAll('kbd') ?? [])].map((key) => key.textContent)
+    expect(keys).toEqual(['G', 'D'])
   })
 
   it('is modal and starts on the Close button', () => {
