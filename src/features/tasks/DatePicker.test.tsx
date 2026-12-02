@@ -1,0 +1,103 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-08-06T12:00:00'))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+const day = (name: string) => screen.getByRole('button', { name })
+
+describe('DatePicker', () => {
+  it('labels days in full and marks the selected day and today', () => {
+    render(<DatePicker value="2026-08-10" onSelect={vi.fn()} />)
+    expect(day('Monday, August 10, 2026')).toHaveAttribute('aria-pressed', 'true')
+    expect(day('Thursday, August 6, 2026')).toHaveAttribute('aria-current', 'date')
+    expect(day('Thursday, August 6, 2026')).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('reports the clicked day', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    render(<DatePicker value="" onSelect={onSelect} />)
+    await user.click(day('Wednesday, August 12, 2026'))
+    expect(onSelect).toHaveBeenCalledWith('2026-08-12')
+  })
+
+  it('keeps only the selected day in the Tab order', () => {
+    const { container } = render(<DatePicker value="2026-08-10" onSelect={vi.fn()} />)
+    const tabbable = container.querySelectorAll('[data-iso][tabindex="0"]')
+    expect(tabbable).toHaveLength(1)
+    expect(tabbable[0]).toBe(day('Monday, August 10, 2026'))
+  })
+
+  it('moves between days with the arrow keys', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="2026-08-10" onSelect={vi.fn()} />)
+    day('Monday, August 10, 2026').focus()
+
+    await user.keyboard('{ArrowRight}')
+    expect(day('Tuesday, August 11, 2026')).toHaveFocus()
+
+    await user.keyboard('{ArrowDown}')
+    expect(day('Tuesday, August 18, 2026')).toHaveFocus()
+
+    await user.keyboard('{Home}')
+    expect(day('Sunday, August 16, 2026')).toHaveFocus()
+  })
+
+  it('pages to the next month and keeps focus on the target day', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="2026-08-10" onSelect={vi.fn()} />)
+    day('Monday, August 10, 2026').focus()
+
+    await user.keyboard('{PageDown}')
+    expect(screen.getByText('Sep 2026')).toBeInTheDocument()
+    expect(day('Thursday, September 10, 2026')).toHaveFocus()
+  })
+
+  it('clamps month paging to the end of shorter months', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="2026-01-31" onSelect={vi.fn()} />)
+    day('Saturday, January 31, 2026').focus()
+
+    await user.keyboard('{PageDown}')
+    expect(day('Saturday, February 28, 2026')).toHaveFocus()
+  })
+
+  it('opens on the current month when the value is malformed', () => {
+    render(<DatePicker value="not-a-date" onSelect={vi.fn()} />)
+    expect(screen.getByText('Aug 2026')).toBeInTheDocument()
+  })
+})
+
+describe('DatePickerDialog', () => {
+  it('confirms the day picked before pressing OK', async () => {
+    const user = userEvent.setup()
+    const onConfirm = vi.fn()
+    render(<DatePickerDialog value="2026-08-10" onCancel={vi.fn()} onConfirm={onConfirm} />)
+
+    await user.click(day('Wednesday, August 12, 2026'))
+    expect(onConfirm).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'OK' }))
+    expect(onConfirm).toHaveBeenCalledWith('2026-08-12')
+  })
+
+  it('leaves the value alone on Cancel', async () => {
+    const user = userEvent.setup()
+    const onCancel = vi.fn()
+    const onConfirm = vi.fn()
+    render(<DatePickerDialog value="2026-08-10" onCancel={onCancel} onConfirm={onConfirm} />)
+
+    await user.click(day('Wednesday, August 12, 2026'))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+})
