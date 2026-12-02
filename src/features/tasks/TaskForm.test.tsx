@@ -707,6 +707,27 @@ describe('TaskForm', () => {
       expect(onClose).not.toHaveBeenCalled()
     })
 
+    it('peels back a menu, then the discard question, then closes', async () => {
+      const { onClose, user } = renderForm()
+
+      await user.type(screen.getByRole('textbox', { name: 'Task name' }), 'Draft')
+      await user.keyboard('{Escape}')
+      // The question waits inline, so a menu can still be opened meanwhile.
+      await user.click(screen.getByRole('button', { name: 'Estimate' }))
+
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('group', { name: 'Estimate' })).not.toBeInTheDocument()
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+
+      await user.keyboard('{Escape}')
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Discard' }))
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
     it('keeps only one menu open at a time', async () => {
       const { user } = renderForm()
 
