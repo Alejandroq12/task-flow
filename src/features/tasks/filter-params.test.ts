@@ -40,6 +40,18 @@ describe('parseTagsParam', () => {
   it('drops unknown, padded-out and duplicated tags', () => {
     expect(parseTagsParam(params('tags=REACT,%20IOS,NOPE,REACT,'))).toEqual(['REACT', 'IOS'])
   })
+
+  it('keeps the order the URL lists them in', () => {
+    expect(parseTagsParam(params('tags=RAILS,IOS,NODE_JS'))).toEqual(['RAILS', 'IOS', 'NODE_JS'])
+  })
+
+  it('matches tag names case-sensitively', () => {
+    expect(parseTagsParam(params('tags=react,Ios'))).toEqual([])
+  })
+
+  it('returns an empty list for separators only', () => {
+    expect(parseTagsParam(params('tags=,,%20,'))).toEqual([])
+  })
 })
 
 describe('parseOwnerParam', () => {
