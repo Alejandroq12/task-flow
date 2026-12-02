@@ -1,4 +1,17 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
+
+/** Options flagged as the current choice, preferred as the initial focus target. */
+const SELECTED_OPTION = '[aria-pressed="true"], [aria-current="true"], [aria-current="date"]'
+
+const isVisible = (element: HTMLElement) => element.getClientRects().length > 0
+
+/** Focuses the selected option in the popover, falling back to its first button. */
+function focusInitialOption(panel: HTMLElement) {
+  const visible = (selector: string) =>
+    [...panel.querySelectorAll<HTMLElement>(selector)].find(isVisible)
+  const target = visible(SELECTED_OPTION) ?? visible('button:not(:disabled)')
+  target?.focus()
+}
 
 interface PopoverFieldProps {
   /** Tailwind order/layout classes for the wrapper that anchors the popover. */
@@ -28,6 +41,12 @@ export function PopoverField({
   trigger,
   children,
 }: PopoverFieldProps) {
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (isOpen && panelRef.current !== null) focusInitialOption(panelRef.current)
+  }, [isOpen])
+
   return (
     <div className={`relative ${className}`}>
       <button
@@ -39,7 +58,7 @@ export function PopoverField({
       >
         {trigger}
       </button>
-      {isOpen && children}
+      {isOpen && <div ref={panelRef}>{children}</div>}
     </div>
   )
 }
