@@ -11,8 +11,8 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
   const queryClient = useQueryClient()
   const deleteTask = useTaskMutation({
     mutationFn: (input: DeleteTaskInput) => graphqlClient.request(DeleteTaskDocument, { input }),
-    successMessage: 'Task deleted.',
-    errorMessage: 'The task could not be deleted.',
+    successMessage: `Task “${task.name}” deleted.`,
+    errorMessage: `The task “${task.name}” could not be deleted.`,
     onClose,
     // Drop the card from every cached list right away instead of leaving it
     // on the board until the refetch lands.

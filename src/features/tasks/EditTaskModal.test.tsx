@@ -150,7 +150,7 @@ describe('EditTaskModal', () => {
     await vi.waitFor(() => {
       expect(onClose).toHaveBeenCalledOnce()
     })
-    expect(notify).toHaveBeenCalledWith('Task updated.', 'success')
+    expect(notify).toHaveBeenCalledWith('Task “Slack v2” updated.', 'success')
     const cached = queryClient.getQueryData<TasksQuery>(taskKeys.list({}))
     const saved = cached?.tasks.find((t) => t.id === 'task-1')
     expect(saved?.name).toBe('Slack v2')
@@ -169,7 +169,7 @@ describe('EditTaskModal', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The task could not be updated. Check your connection and try again.',
     )
-    expect(notify).toHaveBeenCalledWith('The task could not be updated.', 'error')
+    expect(notify).toHaveBeenCalledWith('The task “Slack v2” could not be updated.', 'error')
     expect(onClose).not.toHaveBeenCalled()
     const cached = queryClient.getQueryData<TasksQuery>(taskKeys.list({}))
     expect(cached?.tasks.find((t) => t.id === 'task-1')?.name).toBe('Slack')

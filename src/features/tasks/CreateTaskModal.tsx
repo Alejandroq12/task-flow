@@ -9,8 +9,8 @@ import type { CreateTaskInput } from '@/graphql/generated/graphql'
 export function CreateTaskModal({ onClose }: { onClose: () => void }) {
   const createTask = useTaskMutation({
     mutationFn: (input: CreateTaskInput) => graphqlClient.request(CreateTaskDocument, { input }),
-    successMessage: 'Task created.',
-    errorMessage: 'The task could not be created.',
+    successMessage: ({ name }) => `Task “${name}” created.`,
+    errorMessage: ({ name }) => `The task “${name}” could not be created.`,
     onClose,
     onSuccess: (data) => {
       requestScrollToTask(data.createTask.id)

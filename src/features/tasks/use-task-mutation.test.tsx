@@ -109,4 +109,42 @@ describe('useTaskMutation', () => {
     expect(notify).toHaveBeenCalledWith('Saved.', 'success')
     expect(onClose).toHaveBeenCalledOnce()
   })
+
+  it('builds the messages from the input when given functions', async () => {
+    const queryClient = new QueryClient()
+    const notify = vi.fn()
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <NotificationsContext.Provider
+          value={{ notify, notifications: [], markAllRead: vi.fn(), clearAll: vi.fn() }}
+        >
+          {children}
+        </NotificationsContext.Provider>
+      </QueryClientProvider>
+    )
+    const { result } = renderHook(
+      () =>
+        useTaskMutation({
+          mutationFn: (name: string) =>
+            name === 'Broken' ? Promise.reject(new Error('nope')) : Promise.resolve(name),
+          successMessage: (name) => `Saved ${name}.`,
+          errorMessage: (name) => `Could not save ${name}.`,
+          onClose: vi.fn(),
+        }),
+      { wrapper },
+    )
+
+    act(() => {
+      result.current.mutate('Slack')
+    })
+    await waitFor(() => {
+      expect(notify).toHaveBeenCalledWith('Saved Slack.', 'success')
+    })
+    act(() => {
+      result.current.mutate('Broken')
+    })
+    await waitFor(() => {
+      expect(notify).toHaveBeenCalledWith('Could not save Broken.', 'error')
+    })
+  })
 })

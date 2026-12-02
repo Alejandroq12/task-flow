@@ -16,8 +16,9 @@ export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () =>
   const queryClient = useQueryClient()
   const updateTask = useTaskMutation({
     mutationFn: (input: UpdateTaskInput) => graphqlClient.request(UpdateTaskDocument, { input }),
-    successMessage: 'Task updated.',
-    errorMessage: 'The task could not be updated.',
+    // Named after the title being saved, which may differ from the old one.
+    successMessage: ({ name }) => `Task “${name ?? task.name}” updated.`,
+    errorMessage: ({ name }) => `The task “${name ?? task.name}” could not be updated.`,
     onClose,
     // Show the saved values right away; otherwise the card keeps its old
     // values for a moment after the dialog closes, as if the edit was lost.

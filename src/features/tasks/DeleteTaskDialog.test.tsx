@@ -86,7 +86,7 @@ describe('DeleteTaskDialog', () => {
     await vi.waitFor(() => {
       expect(onClose).toHaveBeenCalledOnce()
     })
-    expect(notify).toHaveBeenCalledWith('Task deleted.', 'success')
+    expect(notify).toHaveBeenCalledWith('Task “Slack” deleted.', 'success')
     expect(cachedIds(queryClient)).toEqual([['task-2', 'task-3', 'task-4'], []])
   })
 
@@ -96,7 +96,7 @@ describe('DeleteTaskDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be deleted/i)
-    expect(notify).toHaveBeenCalledWith('The task could not be deleted.', 'error')
+    expect(notify).toHaveBeenCalledWith('The task “Slack” could not be deleted.', 'error')
     expect(onClose).not.toHaveBeenCalled()
     expect(cachedIds(queryClient)).toEqual([['task-1', 'task-2', 'task-3', 'task-4'], ['task-1']])
   })

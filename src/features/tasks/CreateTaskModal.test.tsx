@@ -94,7 +94,7 @@ describe('CreateTaskModal', () => {
     await vi.waitFor(() => {
       expect(onClose).toHaveBeenCalledOnce()
     })
-    expect(notify).toHaveBeenCalledWith('Task created.', 'success')
+    expect(notify).toHaveBeenCalledWith('Task “Write tests” created.', 'success')
     expect(invalidate).toHaveBeenCalledWith({ queryKey: taskKeys.all })
     expect(consumeScrollRequest('task-new')).toBe(true)
   })
@@ -107,7 +107,7 @@ describe('CreateTaskModal', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The task could not be created. Check your connection and try again.',
     )
-    expect(notify).toHaveBeenCalledWith('The task could not be created.', 'error')
+    expect(notify).toHaveBeenCalledWith('The task “Write tests” could not be created.', 'error')
     expect(onClose).not.toHaveBeenCalled()
     // The values survive, so the user can simply try again.
     expect(screen.getByRole('textbox', { name: 'Task name' })).toHaveValue('  Write tests ')

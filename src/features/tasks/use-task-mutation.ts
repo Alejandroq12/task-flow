@@ -2,18 +2,27 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNotify } from '@/components/ui/notifications-context'
 import { taskKeys } from '@/features/tasks/queries'
 
+/**
+ * A notification text, or a function building it from the mutation input so
+ * the message can name the task (the bell history has no other context).
+ */
+export type TaskMutationMessage<TInput> = string | ((input: TInput) => string)
+
 export interface TaskMutationOptions<TData, TInput> {
   /** Sends the GraphQL mutation for one task. */
   mutationFn: (input: TInput) => Promise<TData>
   /** Toast shown when the mutation succeeds. */
-  successMessage: string
+  successMessage: TaskMutationMessage<TInput>
   /** Bell notification on failure (errors never toast); the caller renders any inline error. */
-  errorMessage: string
+  errorMessage: TaskMutationMessage<TInput>
   /** Closes the modal or dialog that triggered the mutation. */
   onClose: () => void
   /** Runs after a success, before the form closes. */
   onSuccess?: (data: TData) => void
 }
+
+const messageFor = <TInput>(message: TaskMutationMessage<TInput>, input: TInput) =>
+  typeof message === 'function' ? message(input) : message
 
 /**
  * Shared success/error handling for the create, update and delete task
@@ -32,13 +41,13 @@ export function useTaskMutation<TData, TInput>({
 
   return useMutation({
     mutationFn,
-    onSuccess: (data) => {
+    onSuccess: (data, input) => {
       onSuccess?.(data)
-      notify(successMessage, 'success')
+      notify(messageFor(successMessage, input), 'success')
       onClose()
     },
-    onError: () => {
-      notify(errorMessage, 'error')
+    onError: (_error, input) => {
+      notify(messageFor(errorMessage, input), 'error')
     },
     // Refetch after a failure too: a request that timed out or lost its
     // response may still have been applied, and the board must not hide it.
