@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TasksView } from '@/features/tasks/TasksView'
 import { makeFixtureTasks, tasksRequestMock } from '@/test/fixtures'
 import type { TaskSort } from '@/features/tasks/sort-tasks'
@@ -14,6 +14,10 @@ vi.mock('@/lib/graphql-client', () => ({
 beforeEach(() => {
   tasksRequestMock().mockReset()
   tasksRequestMock().mockResolvedValue({ tasks: makeFixtureTasks() })
+})
+
+afterEach(() => {
+  onlineManager.setOnline(true)
 })
 
 function renderView(input: FilterTaskInput) {
@@ -63,6 +67,13 @@ describe('TasksView', () => {
     tasksRequestMock().mockImplementation(() => new Promise(() => undefined))
     renderView({})
     expect(screen.getByRole('status')).toHaveTextContent(/loading tasks/i)
+  })
+
+  it('says the first load is waiting for the connection while offline', () => {
+    onlineManager.setOnline(false)
+    renderView({})
+    expect(screen.getByRole('status')).toHaveTextContent(/waiting for a connection/i)
+    expect(tasksRequestMock()).not.toHaveBeenCalled()
   })
 
   it('groups the tasks into one board column per status', async () => {

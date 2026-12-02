@@ -9,12 +9,18 @@ import { sortTasks, type TaskSort } from '@/features/tasks/sort-tasks'
 import type { BoardLayout } from '@/components/layout/view-layout'
 import type { FilterTaskInput } from '@/graphql/generated/graphql'
 
+interface TasksSkeletonProps {
+  layout: BoardLayout
+  /** The load is paused until the connection returns (see `fetchStatus`). */
+  paused?: boolean
+}
+
 /** Placeholder board or list shown while tasks (or what they depend on) load. */
-export function TasksSkeleton({ layout }: { layout: BoardLayout }) {
+export function TasksSkeleton({ layout, paused = false }: TasksSkeletonProps) {
   return (
     <>
       <p role="status" className="sr-only">
-        Loading tasks…
+        {paused ? 'Waiting for a connection to load tasks…' : 'Loading tasks…'}
       </p>
       {layout === 'grid' ? (
         <div aria-hidden="true" className="flex min-h-0 flex-1 gap-4 overflow-x-auto lg:gap-8">
@@ -61,6 +67,7 @@ export function TasksView({
     isError,
     isFetching,
     isPlaceholderData,
+    fetchStatus,
     refetch,
   } = useQuery({
     ...tasksQueryOptions(input),
@@ -84,7 +91,7 @@ export function TasksView({
     [tasks, sort],
   )
 
-  if (isPending) return <TasksSkeleton layout={layout} />
+  if (isPending) return <TasksSkeleton layout={layout} paused={fetchStatus === 'paused'} />
 
   const retry = () => {
     void refetch()
