@@ -1,2 +1,7 @@
 # Every report goes through the form, so it arrives with steps and a browser.
 blank_issues_enabled: false
+contact_links:
+  # Shown beside the forms, so a security problem is not filed in public.
+  - name: Report a security vulnerability
+    url: https://github.com/Alejandroq12/task-flow/security/advisories/new
+    about: Report it privately; see SECURITY.md for what is in scope.
