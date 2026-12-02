@@ -177,10 +177,11 @@ export function FilterBar() {
           }}
           onClick={closeMenu}
           // Below lg the due-date picker is a centred modal: dim the page behind it
-          // like the app's other dialogs and lift the backdrop over the board's
-          // positioned elements (z-5 stays under the picker's z-10).
+          // like the app's other dialogs and lift the backdrop over the board and
+          // the floating Add task button (z-20), which could otherwise cover the
+          // picker's OK button on a short screen. z-25 stays under its z-30.
           className={`fixed inset-0 cursor-default ${
-            openMenu === 'due' ? 'z-5 bg-neutral-5/75 lg:z-0 lg:bg-transparent' : 'z-0'
+            openMenu === 'due' ? 'z-25 bg-neutral-5/75 lg:z-0 lg:bg-transparent' : 'z-0'
           }`}
         />
       )}
@@ -253,7 +254,7 @@ export function FilterBar() {
             }}
           />
         </div>
-        <div className="fixed inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center px-4 lg:hidden">
+        <div className="fixed inset-x-0 top-1/2 z-30 flex -translate-y-1/2 justify-center px-4 lg:hidden">
           <DatePickerDialog
             value={due ?? ''}
             onCancel={closeMenu}
