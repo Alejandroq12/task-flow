@@ -59,6 +59,38 @@ describe('isSameOriginRequest', () => {
     },
   )
 
+  it.each([
+    'taskflow.example#x',
+    'taskflow.example\\evil.example',
+    'taskflow.example, evil.example',
+  ])('rejects a malformed Host header (%s)', (host) => {
+    const req = request({ origin: 'https://taskflow.example', host })
+    expect(isSameOriginRequest(req)).toBe(false)
+  })
+
+  it('rejects an empty Host header instead of falling back to the URL', () => {
+    const req = request({ origin: 'https://taskflow.example', host: '' })
+    expect(isSameOriginRequest(req)).toBe(false)
+  })
+
+  it('does not treat a trailing-dot Host as the same site', () => {
+    const req = request({ origin: 'https://taskflow.example', host: 'taskflow.example.' })
+    expect(isSameOriginRequest(req)).toBe(false)
+  })
+
+  it('matches an IPv6 literal host', () => {
+    const req = request(
+      { origin: 'http://[::1]:5173', host: '[::1]:5173' },
+      'http://[::1]:5173/graphql',
+    )
+    expect(isSameOriginRequest(req)).toBe(true)
+  })
+
+  it('rejects a subdomain of the app host', () => {
+    const req = request({ origin: 'https://evil.taskflow.example', host: 'taskflow.example' })
+    expect(isSameOriginRequest(req)).toBe(false)
+  })
+
   it('rejects origins with a scheme the app is never served over', () => {
     const req = request({ origin: 'ftp://taskflow.example', host: 'taskflow.example' })
     expect(isSameOriginRequest(req)).toBe(false)
