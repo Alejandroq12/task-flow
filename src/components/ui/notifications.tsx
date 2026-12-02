@@ -12,6 +12,7 @@ const MAX_HISTORY = 10
 /** How many toasts may be stacked at once; the oldest makes way for a new one. */
 const MAX_TOASTS = 3
 
+/** Holds notification history and renders the toast stack; mount once near the root. */
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<AppNotification[]>([])
   const [toasts, setToasts] = useState<AppNotification[]>([])

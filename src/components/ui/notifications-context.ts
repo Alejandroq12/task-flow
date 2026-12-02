@@ -28,10 +28,16 @@ function useNotificationsContext(): NotificationsContextValue {
   return value
 }
 
+/**
+ * Returns `notify(message, tone)`. Every call is kept in the bell's history;
+ * `'success'` also shows a transient toast, while `'error'` is expected to be
+ * explained inline by the caller (e.g. an alert in the dialog that failed).
+ */
 export function useNotify(): Notify {
   return useNotificationsContext().notify
 }
 
+/** History for the bell: newest first, capped, with read/clear actions. */
 export function useNotifications(): Pick<
   NotificationsContextValue,
   'notifications' | 'markAllRead' | 'clearAll'
