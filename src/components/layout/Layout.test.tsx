@@ -345,9 +345,9 @@ describe('Layout shortcuts dialog', () => {
   it('lets ? be typed into the search field', async () => {
     const user = userEvent.setup()
     renderLayout()
-    await user.type(screen.getByRole('textbox', { name: /^search$/i }), 'why?')
+    await user.type(screen.getByRole('textbox', { name: 'Search tasks' }), 'why?')
 
     expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).not.toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: /^search$/i })).toHaveValue('why?')
+    expect(screen.getByRole('textbox', { name: 'Search tasks' })).toHaveValue('why?')
   })
 })

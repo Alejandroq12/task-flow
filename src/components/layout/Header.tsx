@@ -175,7 +175,8 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
           ref={searchInputRef}
           id="header-search"
           type="text"
-          aria-label="Search"
+          // Names what is searched: from Settings, too, the query searches tasks.
+          aria-label="Search tasks"
           aria-keyshortcuts="/"
           placeholder="Search"
           enterKeyHint="search"

@@ -55,7 +55,7 @@ function renderHeader(path = '/', onOpenSidebar = vi.fn()) {
   return router
 }
 
-const searchField = () => screen.getByRole('textbox', { name: /^search$/i })
+const searchField = () => screen.getByRole('textbox', { name: 'Search tasks' })
 const urlSearch = () => screen.getByTestId('search').textContent
 
 describe('Header search', () => {
