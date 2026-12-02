@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Component, type ReactElement, type ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
-import { useViewLayout, type ViewLayoutContext } from '@/components/layout/view-layout'
+import {
+  BOARD_LAYOUT_STORAGE_KEY,
+  readStoredLayout,
+  storeLayout,
+  useViewLayout,
+  type ViewLayoutContext,
+} from '@/components/layout/view-layout'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -63,5 +69,35 @@ describe('useViewLayout', () => {
       </CatchError>,
     )
     expect(screen.getByRole('alert')).toHaveTextContent(/requires a route rendered inside Layout/)
+  })
+})
+
+describe('stored board layout', () => {
+  it('defaults to grid when nothing is saved', () => {
+    expect(readStoredLayout()).toBe('grid')
+  })
+
+  it('reads back a saved choice', () => {
+    storeLayout('list')
+    expect(window.localStorage.getItem(BOARD_LAYOUT_STORAGE_KEY)).toBe('list')
+    expect(readStoredLayout()).toBe('list')
+  })
+
+  it('ignores a saved value that is not a layout', () => {
+    window.localStorage.setItem(BOARD_LAYOUT_STORAGE_KEY, 'table')
+    expect(readStoredLayout()).toBe('grid')
+  })
+
+  it('falls back to grid and keeps working when storage is blocked', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    expect(() => {
+      storeLayout('list')
+    }).not.toThrow()
+    expect(readStoredLayout()).toBe('grid')
   })
 })

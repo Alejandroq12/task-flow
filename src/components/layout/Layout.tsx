@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { Sidebar } from '@/components/layout/Sidebar'
@@ -6,7 +6,12 @@ import { Header } from '@/components/layout/Header'
 import { ShortcutsDialog } from '@/components/layout/ShortcutsDialog'
 import { shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
 import { DESKTOP_MEDIA_QUERY } from '@/components/layout/breakpoints'
-import type { BoardLayout, ViewLayoutContext } from '@/components/layout/view-layout'
+import {
+  readStoredLayout,
+  storeLayout,
+  type BoardLayout,
+  type ViewLayoutContext,
+} from '@/components/layout/view-layout'
 
 /** Key that opens the keyboard shortcuts dialog from anywhere on the page. */
 const SHORTCUTS_KEY = '?'
@@ -14,11 +19,18 @@ const SHORTCUTS_KEY = '?'
 export function Layout() {
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [layout, setLayout] = useState<BoardLayout>('grid')
+  const [layout, setLayoutState] = useState<BoardLayout>(readStoredLayout)
+  const setLayout = useCallback((next: BoardLayout) => {
+    setLayoutState(next)
+    storeLayout(next)
+  }, [])
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   // Stable unless the layout changes, so opening the drawer or the shortcuts
   // dialog does not re-render every page that reads the outlet context.
-  const outletContext = useMemo<ViewLayoutContext>(() => ({ layout, setLayout }), [layout])
+  const outletContext = useMemo<ViewLayoutContext>(
+    () => ({ layout, setLayout }),
+    [layout, setLayout],
+  )
   const mainRef = useRef<HTMLElement>(null)
   const routeAnnouncerRef = useRef<HTMLParagraphElement>(null)
   const announcedPathRef = useRef<string | null>(location.pathname)

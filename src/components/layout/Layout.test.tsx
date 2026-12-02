@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEffect } from 'react'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Layout } from '@/components/layout/Layout'
+import { useViewLayout } from '@/components/layout/view-layout'
 import { NotificationsProvider } from '@/components/ui/notifications'
 import { makeFixtureProfile, tasksRequestMock } from '@/test/fixtures'
 
@@ -34,6 +35,21 @@ function TitledPage({ title }: { title: string }) {
 /** Names the tab once the test calls this, like a lazy page after its code loads. */
 let nameLatePage: () => void = () => undefined
 
+/** Shows the shared grid/list choice and switches it to list. */
+function LayoutProbe() {
+  const { layout, setLayout } = useViewLayout()
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setLayout('list')
+      }}
+    >
+      layout: {layout}
+    </button>
+  )
+}
+
 function LateTitledPage() {
   useEffect(() => {
     nameLatePage = () => {
@@ -43,7 +59,7 @@ function LateTitledPage() {
   return null
 }
 
-function renderLayout() {
+function renderLayout(path = '/') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter(
     [
@@ -54,10 +70,11 @@ function renderLayout() {
           { index: true, element: <h1>Page</h1> },
           { path: 'other', element: <TitledPage title="Other page" /> },
           { path: 'late', element: <LateTitledPage /> },
+          { path: 'probe', element: <LayoutProbe /> },
         ],
       },
     ],
-    { initialEntries: ['/'] },
+    { initialEntries: [path] },
   )
   render(
     <QueryClientProvider client={queryClient}>
@@ -207,6 +224,20 @@ describe('Layout', () => {
       media.enterDesktop()
     })
     expect(trigger()).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
+describe('Layout board layout choice', () => {
+  it('starts in grid and remembers a switch to list across reloads', async () => {
+    const user = userEvent.setup()
+    renderLayout('/probe')
+    await user.click(screen.getByRole('button', { name: 'layout: grid' }))
+    expect(screen.getByRole('button', { name: 'layout: list' })).toBeInTheDocument()
+
+    // A fresh mount, as after a reload.
+    cleanup()
+    renderLayout('/probe')
+    expect(screen.getByRole('button', { name: 'layout: list' })).toBeInTheDocument()
   })
 })
 
