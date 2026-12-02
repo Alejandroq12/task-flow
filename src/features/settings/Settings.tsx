@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
 import { useProfile } from '@/lib/profile'
@@ -63,6 +63,21 @@ function ProfileField({ label, children, muted = false }: ProfileFieldProps) {
   )
 }
 
+/** The user's avatar, falling back to the bundled placeholder if `src` fails to load. */
+function ProfileAvatar({ src }: { src: string }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  return (
+    <img
+      className="size-16 shrink-0 rounded-full"
+      src={failedSrc === src ? avatarUrl : src}
+      alt=""
+      onError={() => {
+        if (src !== avatarUrl) setFailedSrc(src)
+      }}
+    />
+  )
+}
+
 function ProfileCard({ user }: { user: ProfileQuery['profile'] }) {
   return (
     <section
@@ -70,7 +85,7 @@ function ProfileCard({ user }: { user: ProfileQuery['profile'] }) {
       className="flex max-w-2xl flex-col gap-6 rounded-lg bg-neutral-4 p-6"
     >
       <div className="flex items-center gap-4">
-        <img className="size-16 rounded-full" src={avatarSrc(user.avatar) ?? avatarUrl} alt="" />
+        <ProfileAvatar src={avatarSrc(user.avatar) ?? avatarUrl} />
         <div className="min-w-0">
           <h2 className="truncate text-body-xl font-semibold text-neutral-1">{user.fullName}</h2>
           <p className="truncate text-body-m text-neutral-2">{user.email}</p>
