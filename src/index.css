@@ -154,6 +154,9 @@
 
     --color-secondary-4: #386f25;
     --color-tertiary-4: #7f5b10;
+
+    /* #458fff is 2.7:1 on the light page, under the 3:1 a focus ring needs. */
+    --color-sg-focused: #2f6fd6;
   }
 
   /* primary-4 is also a solid fill (buttons, the date picker header) whose
