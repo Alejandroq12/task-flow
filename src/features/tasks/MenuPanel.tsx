@@ -42,7 +42,7 @@ function typeaheadChar(key: string, searching: boolean): string | null {
  * repeated, moves on to the next option starting with it.
  */
 function matchIndex(query: string, options: HTMLElement[], current: number): number | null {
-  const chars = [...query]
+  const chars = Array.from(new Intl.Segmenter().segment(query), ({ segment }) => segment)
   const repeated = chars.every((char) => char === chars[0])
   const prefix = repeated ? (chars[0] ?? '') : query
   const start = current < 0 ? 0 : current + (repeated ? 1 : 0)

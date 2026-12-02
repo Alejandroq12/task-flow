@@ -67,7 +67,7 @@ function typeAheadIndex(event: KeyboardEvent, items: HTMLElement[], current: num
   const char = event.key.toLocaleLowerCase()
   for (let step = 1; step <= items.length; step++) {
     const index = (current + step) % items.length
-    const label = items[index]?.textContent?.trim().toLocaleLowerCase() ?? ''
+    const label = items[index]?.textContent.trim().toLocaleLowerCase() ?? ''
     if (label.startsWith(char)) return index
   }
   return -1
