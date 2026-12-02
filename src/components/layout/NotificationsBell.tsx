@@ -73,11 +73,14 @@ export function NotificationsBell() {
             onClick={closeAndRefocus}
             className="fixed inset-0 z-10 cursor-default"
           />
+          {/* Focusable by click only, so clicking its text moves focus here
+              rather than to <body>, which onBlur above would take as leaving. */}
           <div
             id={panelId}
             role="region"
             aria-labelledby={headingId}
-            className="absolute top-full right-0 z-20 mt-2 flex max-h-[70dvh] w-72 flex-col overflow-y-auto rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large"
+            tabIndex={-1}
+            className="absolute top-full right-0 z-20 mt-2 flex max-h-[70dvh] w-72 flex-col overflow-y-auto rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large focus:outline-none"
           >
             <div className="flex h-8 items-center justify-between px-4">
               {/* neutral-1: neutral-2 on this panel is 3.7:1 in the dark theme,

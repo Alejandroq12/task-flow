@@ -142,6 +142,17 @@ describe('NotificationsBell panel dismissal', () => {
     expect(panel()).toBeInTheDocument()
   })
 
+  it('stays open when text inside the panel is clicked', async () => {
+    const user = userEvent.setup()
+    const bell = renderBell()
+    await user.click(screen.getByRole('button', { name: 'emit' }))
+    await user.click(bell)
+    await user.click(screen.getByText('Task deleted.'))
+
+    expect(panel()).toBeInTheDocument()
+    expect(bell).toHaveAttribute('aria-expanded', 'true')
+  })
+
   it('closes from the backdrop and keeps focus on the bell', async () => {
     const user = userEvent.setup()
     const bell = renderBell()
