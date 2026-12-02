@@ -35,10 +35,9 @@ describe('TaskBoard', () => {
 
   it('lists the cards of a column in display order', () => {
     renderBoard()
-    const list = within(column('In Progress')).getByRole('list')
-    const names = within(list)
-      .getAllByRole('heading', { level: 3 })
-      .map((heading) => heading.textContent)
+    const names = within(column('In Progress'))
+      .getAllByRole('article')
+      .map((card) => within(card).getByRole('heading', { level: 3 }).textContent)
     expect(names).toEqual(['Tesla', 'Samsung'])
   })
 
@@ -53,9 +52,11 @@ describe('TaskBoard', () => {
     const user = userEvent.setup()
     renderBoard()
     const button = toggle('In Progress')
-    const list = within(column('In Progress')).getByRole('list')
     expect(button).toHaveAttribute('aria-expanded', 'true')
-    expect(button).toHaveAttribute('aria-controls', list.id)
+    // Each card holds its own tag list, so find the column's list through the toggle.
+    const controlled = document.getElementById(button.getAttribute('aria-controls') ?? '')
+    expect(controlled?.tagName).toBe('UL')
+    expect(controlled).toContainElement(screen.getByRole('heading', { name: 'Tesla' }))
 
     await user.click(button)
     expect(button).toHaveAttribute('aria-expanded', 'false')
