@@ -100,7 +100,9 @@ jobs:
             echo '| --- | --: | --: |'
             total=0
             total_gzip=0
-            for file in dist/assets/*; do
+            # Largest first, where a regression is most likely to show. Vite's
+            # hashed file names hold no spaces, so splitting ls output is safe.
+            for file in $(ls -S dist/assets/*); do
               size=$(stat -c %s "$file")
               gzip_size=$(gzip -9 -c "$file" | wc -c)
               total=$((total + size))
