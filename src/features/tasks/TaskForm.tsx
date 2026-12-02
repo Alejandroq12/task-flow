@@ -111,6 +111,9 @@ export function TaskForm({
   })
 
   const selectedAssignee = users.data?.users.find((user) => user.id === assigneeId)
+  const assigneeOptions = (users.data?.users ?? []).toSorted((a, b) =>
+    a.fullName.localeCompare(b.fullName),
+  )
   // Placeholder for an assignee we cannot show yet, so an assigned task never
   // looks unassigned while users load or after that request fails.
   const assigneePlaceholder =
@@ -395,7 +398,7 @@ export function TaskForm({
               {users.isSuccess && users.data.users.length === 0 && (
                 <p className="px-4 py-2 text-body-m text-neutral-2">No users to assign yet.</p>
               )}
-              {(users.data?.users ?? []).map((user) => (
+              {assigneeOptions.map((user) => (
                 <button
                   key={user.id}
                   type="button"
