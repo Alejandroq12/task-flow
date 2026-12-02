@@ -1,0 +1,38 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { isSameOriginRequest } from './origin.js'
+
+function request(headers: Record<string, string>, url = 'https://taskflow.example/graphql') {
+  return new Request(url, { method: 'POST', headers })
+}
+
+describe('isSameOriginRequest', () => {
+  it('accepts an Origin matching the Host header', () => {
+    const req = request({ origin: 'https://taskflow.example', host: 'taskflow.example' })
+    expect(isSameOriginRequest(req)).toBe(true)
+  })
+
+  it('compares ports too', () => {
+    const req = request({ origin: 'http://localhost:3000', host: 'localhost:5173' })
+    expect(isSameOriginRequest(req)).toBe(false)
+  })
+
+  it('falls back to the request URL when Host is absent', () => {
+    const req = request({ origin: 'https://taskflow.example' })
+    expect(isSameOriginRequest(req)).toBe(true)
+  })
+
+  it('rejects another site', () => {
+    const req = request({ origin: 'https://evil.example', host: 'taskflow.example' })
+    expect(isSameOriginRequest(req)).toBe(false)
+  })
+
+  it('rejects requests without an Origin header', () => {
+    expect(isSameOriginRequest(request({ host: 'taskflow.example' }))).toBe(false)
+  })
+
+  it('rejects an opaque "null" origin', () => {
+    const req = request({ origin: 'null', host: 'taskflow.example' })
+    expect(isSameOriginRequest(req)).toBe(false)
+  })
+})
