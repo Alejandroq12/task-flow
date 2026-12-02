@@ -7,7 +7,7 @@ export interface TaskMutationOptions<TData, TInput> {
   mutationFn: (input: TInput) => Promise<TData>
   /** Toast shown when the mutation succeeds. */
   successMessage: string
-  /** Toast shown when the mutation fails; the caller renders any inline error. */
+  /** Bell notification on failure (errors never toast); the caller renders any inline error. */
   errorMessage: string
   /** Closes the modal or dialog that triggered the mutation. */
   onClose: () => void
