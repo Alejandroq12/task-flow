@@ -338,6 +338,19 @@ describe('TaskForm', () => {
     expect(name).not.toHaveAttribute('aria-describedby')
   })
 
+  it('takes the user to a field from its issue in the list', async () => {
+    const { user } = renderForm()
+    const submit = submitButton()
+    if (submit === undefined) throw new Error('submit button missing')
+
+    await user.click(submit)
+    await user.click(
+      within(screen.getByRole('alert')).getByRole('button', { name: 'A due date is required.' }),
+    )
+
+    expect(screen.getByRole('button', { name: 'Due Date' })).toHaveFocus()
+  })
+
   it('submits with Enter from the position input', async () => {
     const { onSubmit, user } = renderForm({
       showPosition: true,

@@ -80,6 +80,9 @@ export function TaskForm({
   const fieldIdPrefix = useId()
   const fieldId = (field: TaskFormField) => `${fieldIdPrefix}-${field}`
   const titleId = fieldId('name')
+  const focusField = (field: TaskFormField) => {
+    document.getElementById(fieldId(field))?.focus()
+  }
 
   /** Setter for one draft value, e.g. `setField('estimate')`. */
   const setField =
@@ -171,7 +174,7 @@ export function TaskForm({
       setShowValidation(true)
       // Take the user straight to the first field to fix, in form order.
       const [firstIssue] = issues
-      if (firstIssue !== undefined) document.getElementById(fieldId(firstIssue.field))?.focus()
+      if (firstIssue !== undefined) focusField(firstIssue.field)
       return
     }
     const active = document.activeElement
@@ -327,6 +330,7 @@ export function TaskForm({
               issues={showMissing ? issues : []}
               errorMessage={errorMessage}
               messageId={messageId}
+              onSelectIssue={focusField}
             />
           )}
           {confirmingDiscard ? (
