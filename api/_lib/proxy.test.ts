@@ -56,7 +56,10 @@ describe('proxyGraphqlRequest', () => {
     const [url, init] = fetchMock.mock.lastCall ?? [undefined, undefined]
     expect(url).toBe(config.apiUrl)
     expect(new Headers(init?.headers).get('authorization')).toBe('Bearer secret-token')
-    expect(JSON.parse(String(init?.body))).toEqual({ query: usersQuery })
+    // Re-serialized from the validated fields: `extensions` is dropped.
+    const forwarded = init?.body
+    expect(typeof forwarded).toBe('string')
+    expect(JSON.parse(forwarded as string) as unknown).toEqual({ query: usersQuery })
   })
 
   it('relays upstream GraphQL errors with their status', async () => {
