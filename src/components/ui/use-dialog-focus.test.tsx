@@ -344,6 +344,22 @@ describe('useDialogFocus Tab cycle', () => {
     expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
   })
 
+  it('skips controls inside an inert subtree', async () => {
+    const user = userEvent.setup()
+    render(
+      <TrapDialog>
+        <button type="button">first</button>
+        <button type="button">last</button>
+        <div inert>
+          <button type="button">frozen</button>
+        </div>
+      </TrapDialog>,
+    )
+    screen.getByRole('button', { name: 'last' }).focus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
+  })
+
   it('sends focus that escapes to the first control once the last one is gone', async () => {
     const user = userEvent.setup()
     function Shrinking() {

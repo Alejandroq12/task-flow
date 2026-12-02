@@ -14,7 +14,8 @@ function isRadio(el: HTMLElement): el is HTMLInputElement {
  * covers controls inside a disabled `<fieldset>`; any negative tabindex takes
  * an element out of the sequence; elements without boxes (hidden, display:
  * none) or that are invisible (visibility: hidden, e.g. a panel collapsed
- * with `invisible`) are skipped. A named radio group is a single stop, as in
+ * with `invisible`) are skipped, as is anything in an `inert` subtree, which
+ * the browser will not focus at all. A named radio group is a single stop, as in
  * the browser: its checked radio, or its first one while none is checked.
  */
 function tabbables(container: HTMLElement): HTMLElement[] {
@@ -22,6 +23,7 @@ function tabbables(container: HTMLElement): HTMLElement[] {
     (el) =>
       el.tabIndex >= 0 &&
       !el.matches(':disabled') &&
+      el.closest('[inert]') === null &&
       el.getClientRects().length > 0 &&
       !['hidden', 'collapse'].includes(getComputedStyle(el).visibility),
   )
