@@ -195,15 +195,24 @@ export default defineConfig(
   {
     // A focused test passes locally while silently skipping the rest of the
     // file; Vitest only refuses `.only` when CI is set, so catch it in lint.
+    // A `.skip` passes CI just as quietly and is easy to forget; a test that
+    // cannot run yet belongs in `it.todo`, which reports itself in every run.
     files: ['**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-properties': [
         'error',
-        ...['describe', 'it', 'test'].map((object) => ({
-          object,
-          property: 'only',
-          message: 'Remove .only before committing; it skips every other test in the file.',
-        })),
+        ...['describe', 'it', 'test'].flatMap((object) => [
+          {
+            object,
+            property: 'only',
+            message: 'Remove .only before committing; it skips every other test in the file.',
+          },
+          {
+            object,
+            property: 'skip',
+            message: 'Fix or delete the test, or turn it into it.todo; .skip hides it from CI.',
+          },
+        ]),
       ],
     },
   },
