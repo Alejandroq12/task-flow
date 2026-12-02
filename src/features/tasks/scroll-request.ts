@@ -1,3 +1,5 @@
+import { useEffect, type RefObject } from 'react'
+
 /**
  * Hands a "scroll to this task" request from the create flow to the card that
  * renders the new task. The create modal closes before the refetched board
@@ -30,4 +32,16 @@ export function consumeScrollRequest(id: string): boolean {
   const fresh = isFresh(pending)
   pending = null
   return fresh
+}
+
+/**
+ * Scrolls the card or row in `ref` to the middle of its scroll container when
+ * it renders the task the create flow asked to reveal; does nothing otherwise.
+ */
+export function useScrollToRequestedTask(id: string, ref: RefObject<Element | null>): void {
+  useEffect(() => {
+    if (consumeScrollRequest(id)) {
+      ref.current?.scrollIntoView({ block: 'center', inline: 'nearest' })
+    }
+  }, [id, ref])
 }

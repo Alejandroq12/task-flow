@@ -1,7 +1,7 @@
-import { memo, useEffect, useRef } from 'react'
+import { memo, useRef } from 'react'
 import { SectionToggle } from '@/features/tasks/SectionToggle'
 import { TaskActions } from '@/features/tasks/TaskActions'
-import { consumeScrollRequest } from '@/features/tasks/scroll-request'
+import { useScrollToRequestedTask } from '@/features/tasks/scroll-request'
 import { useSectionExpanded } from '@/features/tasks/section-collapse'
 import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
 import { useToday } from '@/features/tasks/use-today'
@@ -73,12 +73,7 @@ const TaskRow = memo(function TaskRow({ task, index, today }: TaskRowProps) {
   const otherTagLabels = otherTags.map((tag) => TAG_META[tag].label).join(', ')
   const rowRef = useRef<HTMLDivElement>(null)
 
-  // Bring a just-created task into view once its row renders, as the board does.
-  useEffect(() => {
-    if (consumeScrollRequest(task.id)) {
-      rowRef.current?.scrollIntoView({ block: 'center', inline: 'nearest' })
-    }
-  }, [task.id])
+  useScrollToRequestedTask(task.id, rowRef)
 
   return (
     <div ref={rowRef} role="row" className="flex">

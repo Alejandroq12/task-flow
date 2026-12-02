@@ -1,4 +1,4 @@
-import { memo, useEffect, useId, useRef } from 'react'
+import { memo, useId, useRef } from 'react'
 import { AlarmIcon } from '@/features/tasks/icons'
 import {
   dueHint,
@@ -10,7 +10,7 @@ import {
 } from '@/features/tasks/task-display'
 import { TaskActions } from '@/features/tasks/TaskActions'
 import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
-import { consumeScrollRequest } from '@/features/tasks/scroll-request'
+import { useScrollToRequestedTask } from '@/features/tasks/scroll-request'
 import { useToday } from '@/features/tasks/use-today'
 import type { ApiTask } from '@/features/tasks/types'
 
@@ -31,12 +31,7 @@ export const TaskCard = memo(function TaskCard({ task }: { task: ApiTask }) {
   const cardRef = useRef<HTMLElement>(null)
   const headingId = useId()
 
-  // Bring a just-created task into view once its card renders.
-  useEffect(() => {
-    if (consumeScrollRequest(task.id)) {
-      cardRef.current?.scrollIntoView({ block: 'center' })
-    }
-  }, [task.id])
+  useScrollToRequestedTask(task.id, cardRef)
 
   return (
     // Named by its heading, so moving between articles announces the task.
