@@ -22,7 +22,11 @@ export function NotificationsBell() {
     <div
       className="relative"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') setOpen(false)
+        if (event.key === 'Escape' && open) {
+          setOpen(false)
+          // Focus may be inside the panel, which is about to unmount.
+          toggleRef.current?.focus()
+        }
       }}
       onBlur={(event) => {
         // Tabbing past the bell should not leave the panel hanging open.
