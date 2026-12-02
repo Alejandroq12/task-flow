@@ -1,0 +1,131 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { onlineManager } from '@tanstack/react-query'
+import { NotificationsContext } from '@/components/ui/notifications-context'
+import { DeleteTaskDialog } from '@/features/tasks/DeleteTaskDialog'
+import { DeleteTaskDocument, taskKeys } from '@/features/tasks/queries'
+import { makeFixtureTasks, tasksRequestMock } from '@/test/fixtures'
+import { createQueryWrapper } from '@/test/query'
+import type { ApiTask } from '@/features/tasks/types'
+import type { TasksQuery } from '@/graphql/generated/graphql'
+
+vi.mock('@/lib/graphql-client', () => ({
+  graphqlClient: { request: vi.fn() },
+}))
+
+function fixtureTask(): ApiTask {
+  const [task] = makeFixtureTasks()
+  if (task === undefined) throw new Error('fixture task missing')
+  return task
+}
+
+beforeEach(() => {
+  tasksRequestMock().mockReset()
+  tasksRequestMock().mockResolvedValue({ deleteTask: { id: 'task-1' } })
+})
+
+afterEach(() => {
+  onlineManager.setOnline(true)
+})
+
+function renderDialog() {
+  const { queryClient, wrapper } = createQueryWrapper()
+  queryClient.setQueryData<TasksQuery>(taskKeys.list({}), { tasks: makeFixtureTasks() })
+  queryClient.setQueryData<TasksQuery>(taskKeys.list({ status: 'BACKLOG' }), {
+    tasks: makeFixtureTasks().filter((task) => task.status === 'BACKLOG'),
+  })
+  const notify = vi.fn()
+  const onClose = vi.fn()
+  render(
+    <NotificationsContext.Provider
+      value={{ notify, notifications: [], markAllRead: vi.fn(), clearAll: vi.fn() }}
+    >
+      <DeleteTaskDialog task={fixtureTask()} onClose={onClose} />
+    </NotificationsContext.Provider>,
+    { wrapper },
+  )
+  return { queryClient, notify, onClose, user: userEvent.setup() }
+}
+
+const cachedIds = (queryClient: ReturnType<typeof renderDialog>['queryClient']) =>
+  queryClient
+    .getQueriesData<TasksQuery>({ queryKey: taskKeys.all })
+    .map(([, data]) => data?.tasks.map((task) => task.id))
+
+describe('DeleteTaskDialog', () => {
+  it('asks which task to delete, with Go back focused', () => {
+    renderDialog()
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete task' })
+    expect(dialog).toHaveAccessibleDescription(/“Slack” will be removed permanently/)
+    // The safe choice gets focus, so a stray Enter does not delete anything.
+    expect(screen.getByRole('button', { name: 'Go back' })).toHaveFocus()
+  })
+
+  it('closes without deleting when the user goes back', async () => {
+    const { onClose, user } = renderDialog()
+    await user.click(screen.getByRole('button', { name: 'Go back' }))
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(tasksRequestMock()).not.toHaveBeenCalled()
+  })
+
+  it('closes without deleting on Escape', async () => {
+    const { onClose, user } = renderDialog()
+    await user.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(tasksRequestMock()).not.toHaveBeenCalled()
+  })
+
+  it('deletes the task and drops it from every cached list', async () => {
+    const { queryClient, notify, onClose, user } = renderDialog()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    expect(tasksRequestMock()).toHaveBeenCalledWith(DeleteTaskDocument, {
+      input: { id: 'task-1' },
+    })
+    await vi.waitFor(() => {
+      expect(onClose).toHaveBeenCalledOnce()
+    })
+    expect(notify).toHaveBeenCalledWith('Task deleted.', 'success')
+    expect(cachedIds(queryClient)).toEqual([['task-2', 'task-3', 'task-4'], []])
+  })
+
+  it('stays open with an inline error when the delete fails', async () => {
+    tasksRequestMock().mockRejectedValue(new Error('network down'))
+    const { queryClient, notify, onClose, user } = renderDialog()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be deleted/i)
+    expect(notify).toHaveBeenCalledWith('The task could not be deleted.', 'error')
+    expect(onClose).not.toHaveBeenCalled()
+    expect(cachedIds(queryClient)).toEqual([['task-1', 'task-2', 'task-3', 'task-4'], ['task-1']])
+  })
+
+  it('ignores repeat clicks and dismissal while deleting', async () => {
+    tasksRequestMock().mockImplementation(() => new Promise(() => undefined))
+    const { onClose, user } = renderDialog()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    const pending = screen.getByRole('button', { name: 'Deleting…' })
+    expect(pending).toHaveAttribute('aria-disabled', 'true')
+    // Still focusable, so focus stays inside the dialog.
+    expect(pending).toHaveFocus()
+    await user.click(pending)
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Go back' }))
+
+    expect(tasksRequestMock()).toHaveBeenCalledOnce()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('says the delete is waiting for the connection while offline', async () => {
+    onlineManager.setOnline(false)
+    const { user } = renderDialog()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    expect(
+      await screen.findByRole('button', { name: 'Waiting for connection…' }),
+    ).toBeInTheDocument()
+    expect(tasksRequestMock()).not.toHaveBeenCalled()
+  })
+})
