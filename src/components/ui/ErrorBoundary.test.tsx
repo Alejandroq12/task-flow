@@ -171,6 +171,36 @@ describe('ErrorBoundary', () => {
     expect(screen.getByText(/Error: boom/)).toBeInTheDocument()
   })
 
+  it('shows a thrown value that is not an Error in development builds', async () => {
+    const user = userEvent.setup()
+    function ThrowsString(): never {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- the case under test
+      throw 'plain string'
+    }
+    render(
+      <ErrorBoundary>
+        <ThrowsString />
+      </ErrorBoundary>,
+    )
+    await user.click(screen.getByText('Error details (development only)'))
+    expect(screen.getByText('plain string')).toBeInTheDocument()
+  })
+
+  it('still renders the fallback for a thrown value String() cannot convert', () => {
+    function ThrowsBareObject(): never {
+      // No prototype, so no toString for String() to call.
+      const bare: unknown = Object.create(null)
+      throw bare
+    }
+    render(
+      <ErrorBoundary>
+        <ThrowsBareObject />
+      </ErrorBoundary>,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong.')
+    expect(screen.getByText('[object Object]')).toBeInTheDocument()
+  })
+
   it('keeps what was thrown out of production builds', () => {
     vi.stubEnv('DEV', false)
     render(

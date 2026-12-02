@@ -2,6 +2,20 @@ import { Component, createRef, type ReactNode } from 'react'
 import { ALERT_ACTION_CLASS, ALERT_PANEL_CLASS } from '@/components/ui/alert-styles'
 import { focusableAncestor } from '@/components/ui/focus-fallback'
 
+/**
+ * Text for the development-only details: an Error's stack, or whatever else
+ * was thrown (a string, a rejected value). String() itself throws on some
+ * values, such as an object without a prototype, and the fallback must not.
+ */
+function describeThrown(thrown: unknown): string {
+  if (thrown instanceof Error) return thrown.stack ?? thrown.message
+  try {
+    return String(thrown)
+  } catch {
+    return Object.prototype.toString.call(thrown)
+  }
+}
+
 interface ErrorBoundaryState {
   hasError: boolean
   /** What was thrown, shown in development builds only. */
@@ -63,11 +77,11 @@ export class ErrorBoundary extends Component<
         this.props.fallback ?? (
           <div role="alert" className={ALERT_PANEL_CLASS}>
             <p>Something went wrong.</p>
-            {import.meta.env.DEV && this.state.error instanceof Error && (
+            {import.meta.env.DEV && (
               <details className="w-full text-body-s">
                 <summary className="cursor-pointer">Error details (development only)</summary>
                 <pre className="mt-2 overflow-x-auto rounded bg-neutral-4 p-4 whitespace-pre-wrap text-neutral-1">
-                  {this.state.error.stack ?? this.state.error.message}
+                  {describeThrown(this.state.error)}
                 </pre>
               </details>
             )}
