@@ -18,8 +18,9 @@ export interface ViewLayoutContext {
  * fails loudly instead of rendering with an undefined layout.
  */
 export function useViewLayout(): ViewLayoutContext {
-  const context = useOutletContext<ViewLayoutContext | null>()
-  if (context === null) {
+  // null outside any <Outlet>; undefined under an <Outlet> that passes no context.
+  const context = useOutletContext<ViewLayoutContext | null | undefined>()
+  if (context == null) {
     throw new Error('useViewLayout requires a route rendered inside Layout — check the router')
   }
   return context
