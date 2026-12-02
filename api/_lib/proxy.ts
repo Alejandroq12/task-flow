@@ -20,6 +20,10 @@ const UPSTREAM_TIMEOUT_MS = 8_000
 // under 2 KiB; anything far beyond that is not coming from the app.
 const MAX_BODY_BYTES = 16 * 1024
 
+// Statuses whose responses cannot carry a body: `new Response(text, { status })`
+// throws for them, so they must never reach the relay step.
+const NULL_BODY_STATUSES = new Set([204, 205, 304])
+
 export interface GraphqlProxyConfig {
   /** Absolute URL of the real GraphQL API. */
   apiUrl: string | undefined
@@ -108,8 +112,9 @@ async function forwardToUpstream(
     })
     // A gateway or CDN in front of the API can answer with an HTML error page;
     // relaying it would surface as a cryptic JSON parse error in the client.
+    // A bodiless status is just as unusable, whatever its content type says.
     const upstreamType = upstream.headers.get('content-type') ?? ''
-    if (!upstreamType.includes('json')) {
+    if (!upstreamType.includes('json') || NULL_BODY_STATUSES.has(upstream.status)) {
       logEvent('error', 'upstream_unexpected_response', {
         ...requestFields(request),
         operation: operation.name,

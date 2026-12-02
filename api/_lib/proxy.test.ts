@@ -286,6 +286,19 @@ describe('proxyGraphqlRequest', () => {
     expect(await errorMessage(response)).toMatch(/HTTP 503/)
   })
 
+  it.each([204, 205, 304])(
+    'answers 502 for a bodiless upstream %i even when it claims JSON',
+    async (status) => {
+      fetchMock.mockResolvedValue(
+        new Response(null, { status, headers: { 'content-type': 'application/json' } }),
+      )
+      const response = await proxyGraphqlRequest(appRequest(), config)
+      expect(response.status).toBe(502)
+      expect(await errorMessage(response)).toMatch(`HTTP ${String(status)}`)
+      expect(loggedEvents()[0]).toMatchObject({ event: 'upstream_unexpected_response', status })
+    },
+  )
+
   it('logs why a request was rejected', async () => {
     const request = appRequest(undefined, { headers: { origin: 'https://evil.example' } })
     await proxyGraphqlRequest(request, config)
