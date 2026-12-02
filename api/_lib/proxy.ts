@@ -17,6 +17,15 @@ export interface GraphqlProxyConfig {
   apiUrl: string | undefined
   /** Bearer token attached server-side; never sent to the browser. */
   apiToken: string | undefined
+  /**
+   * Accept `http://localhost` / `http://127.0.0.1` upstreams, for local mock
+   * servers during development. Never enable it for a deployed proxy.
+   */
+  allowInsecureLocalhost?: boolean
+}
+
+function isLocalhost(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1'
 }
 
 /**
@@ -25,7 +34,7 @@ export interface GraphqlProxyConfig {
  */
 export async function proxyGraphqlRequest(
   request: Request,
-  { apiUrl, apiToken }: GraphqlProxyConfig,
+  { apiUrl, apiToken, allowInsecureLocalhost = false }: GraphqlProxyConfig,
 ): Promise<Response> {
   // Vercel only routes POST to this handler, but the dev server passes every
   // method through, so check here to behave the same in both.
@@ -33,16 +42,19 @@ export async function proxyGraphqlRequest(
     return graphqlError('Only POST is supported.', 405, { allow: 'POST' })
   }
   // Empty strings count as missing: Vercel lets you save a variable with no value.
+  // Messages name both places the variables live: .env.local for the dev
+  // server, the Vercel project settings for the deployed function.
   if (!apiUrl || !apiToken) {
     return graphqlError(
-      'Missing API_URL / API_TOKEN — set them in the Vercel project environment.',
+      'Missing API_URL / API_TOKEN — set them in .env.local or the Vercel project settings.',
       500,
     )
   }
   if (!URL.canParse(apiUrl)) {
-    return graphqlError('API_URL is not a valid absolute URL — check the Vercel environment.', 500)
+    return graphqlError('API_URL is not a valid absolute URL — check the server environment.', 500)
   }
-  if (new URL(apiUrl).protocol !== 'https:') {
+  const { protocol, hostname } = new URL(apiUrl)
+  if (protocol !== 'https:' && !(allowInsecureLocalhost && isLocalhost(hostname))) {
     return graphqlError(
       'API_URL must use https — the Bearer token must never travel over plaintext.',
       500,
