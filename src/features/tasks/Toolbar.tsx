@@ -38,7 +38,7 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
             className="flex flex-1 flex-col"
           >
             <span
-              className={`w-full pt-3 pb-2 text-center text-body-s ${layout === tab.value ? 'text-primary-4' : 'text-neutral-2'}`}
+              className={`w-full pt-3 pb-2 text-center text-body-s ${layout === tab.value ? 'text-primary-3' : 'text-neutral-2'}`}
             >
               {tab.label}
             </span>
