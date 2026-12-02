@@ -487,4 +487,16 @@ describe('TaskForm', () => {
       expect(screen.queryByRole('button', { name: /^Status:/ })).not.toBeInTheDocument()
     })
   })
+
+  it('submits with Ctrl+Enter while a picker trigger has focus', async () => {
+    const { onSubmit, user } = renderForm({
+      initialValues: { ...emptyValues, name: 'Slack', estimate: 'TWO', dueDate: '2026-08-10' },
+    })
+    screen.getByRole('button', { name: 'Label' }).focus()
+
+    await user.keyboard('{Control>}{Enter}{/Control}')
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('group', { name: 'Tag Title' })).not.toBeInTheDocument()
+  })
 })

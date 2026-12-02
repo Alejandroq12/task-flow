@@ -177,6 +177,14 @@ export function TaskForm({
             event.preventDefault()
             submit()
           }}
+          onKeyDown={(event) => {
+            // Ctrl/Cmd+Enter saves from anywhere, e.g. while a picker trigger has
+            // focus and a plain Enter would open it instead.
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault()
+              submit()
+            }
+          }}
           className="contents"
         >
           {openMenu !== null && (
@@ -201,6 +209,7 @@ export function TaskForm({
             <button
               type="submit"
               disabled={submitDisabled}
+              aria-keyshortcuts="Control+Enter Meta+Enter"
               className="rounded-lg p-2 text-body-m text-neutral-1 disabled:text-neutral-2"
             >
               {submitText}
@@ -333,6 +342,7 @@ export function TaskForm({
               <button
                 type="submit"
                 disabled={submitDisabled}
+                aria-keyshortcuts="Control+Enter Meta+Enter"
                 className="rounded-lg bg-primary-4 p-2 text-body-m text-neutral-1 disabled:bg-primary-2"
               >
                 {submitText}
