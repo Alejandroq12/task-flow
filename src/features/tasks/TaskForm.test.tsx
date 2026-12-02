@@ -362,6 +362,46 @@ describe('TaskForm', () => {
       expect(onClose).toHaveBeenCalledTimes(1)
     })
 
+    it('closes from the backdrop and the close button alike', async () => {
+      const { onClose, user } = renderForm()
+      // The backdrop (desktop) comes first, then the header button (mobile).
+      const [backdrop, closeButton] = screen.getAllByRole('button', { name: 'Close dialog' })
+      if (backdrop === undefined || closeButton === undefined) {
+        throw new Error('close controls missing')
+      }
+
+      await user.click(backdrop)
+      await user.click(closeButton)
+
+      expect(onClose).toHaveBeenCalledTimes(2)
+    })
+
+    it('asks before a backdrop click throws away edits', async () => {
+      const { onClose, user } = renderForm()
+
+      await user.type(screen.getByRole('textbox', { name: 'Task name' }), 'Draft')
+      const [backdrop] = screen.getAllByRole('button', { name: 'Close dialog' })
+      if (backdrop === undefined) throw new Error('backdrop missing')
+      await user.click(backdrop)
+
+      expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('answers the prompt by saving with Ctrl+Enter', async () => {
+      const { onClose, onSubmit, user } = renderForm({
+        initialValues: { ...emptyValues, estimate: 'TWO', dueDate: '2026-08-10' },
+      })
+
+      await user.type(screen.getByRole('textbox', { name: 'Task name' }), 'Draft')
+      await user.keyboard('{Escape}')
+      await user.keyboard('{Control>}{Enter}{/Control}')
+
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: 'Draft' }))
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
     it('cannot be closed while saving', async () => {
       const { onClose, user } = renderForm({ isPending: true })
 
