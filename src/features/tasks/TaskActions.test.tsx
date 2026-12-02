@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TaskActions } from '@/features/tasks/TaskActions'
 import { makeFixtureTasks } from '@/test/fixtures'
@@ -169,5 +169,62 @@ describe('TaskActions dialogs', () => {
 
     expect(screen.getByRole('alertdialog', { name: 'Delete Slack' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Edit Slack' })).not.toBeInTheDocument()
+  })
+})
+
+/** Renders the task's options in one of two columns, as the board does after a status change. */
+function Columns({ column }: { column: 'first' | 'second' }) {
+  return (
+    <>
+      <section aria-label="First">{column === 'first' && <TaskActions task={task} />}</section>
+      <section aria-label="Second">{column === 'second' && <TaskActions task={task} />}</section>
+      <button type="button">Elsewhere</button>
+    </>
+  )
+}
+
+const optionsIn = (column: string) =>
+  within(screen.getByRole('region', { name: column })).getByRole('button', {
+    name: 'Task options for Slack',
+  })
+
+describe('TaskActions when its task moves', () => {
+  it('keeps focus on the options button as it moves to another column', () => {
+    const { rerender } = render(<Columns column="first" />)
+    optionsIn('First').focus()
+
+    rerender(<Columns column="second" />)
+    expect(optionsIn('Second')).toHaveFocus()
+  })
+
+  it('hands focus over when the move closes an open dialog', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<Columns column="first" />)
+    await user.click(optionsIn('First'))
+    await user.click(menuItem('Edit'))
+
+    rerender(<Columns column="second" />)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(optionsIn('Second')).toHaveFocus()
+  })
+
+  it('leaves focus alone when it was elsewhere', () => {
+    const { rerender } = render(<Columns column="first" />)
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' })
+    elsewhere.focus()
+
+    rerender(<Columns column="second" />)
+    expect(elsewhere).toHaveFocus()
+  })
+
+  it('does not steal focus when the task comes back later', async () => {
+    const { rerender } = render(<Columns column="first" />)
+    optionsIn('First').focus()
+    // The task disappears (deleted or filtered out), then returns on a later render.
+    rerender(<section aria-label="Empty" />)
+    await Promise.resolve()
+
+    rerender(<Columns column="second" />)
+    expect(optionsIn('Second')).not.toHaveFocus()
   })
 })

@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type ComponentType, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type KeyboardEvent,
+} from 'react'
 import { createPortal } from 'react-dom'
 import type { IconProps } from '@/components/ui/icons'
 import { DotsIcon, EditIcon, TrashIcon } from '@/features/tasks/icons'
@@ -18,6 +26,14 @@ const MENU_ITEMS: MenuItem[] = [
   { dialog: 'edit', label: 'Edit', Icon: EditIcon },
   { dialog: 'delete', label: 'Delete', Icon: TrashIcon },
 ]
+
+/**
+ * The task whose options button should take focus as it mounts. Moving a task
+ * to another column or list group (an edit of its status) remounts its card
+ * there, which would drop keyboard focus to <body>; the old button leaves its
+ * task id here as it unmounts and the new one picks it up in the same commit.
+ */
+let focusHandoff: string | null = null
 
 /**
  * Type-ahead: index of the next item after `current` whose label starts with
@@ -47,6 +63,32 @@ export function TaskActions({ task }: { task: ApiTask }) {
   const initialFocusRef = useRef<'first' | 'last'>('first')
   const triggerId = useId()
   const menuId = useId()
+  const wrapperRef = useRef<HTMLDivElement>(null)
+  const dialogOpenRef = useRef(false)
+
+  useEffect(() => {
+    dialogOpenRef.current = dialog !== null
+  }, [dialog])
+
+  // Layout effects: the cleanup must run while the old button is still in the
+  // document (and focused), and the new button must take focus before paint.
+  useLayoutEffect(() => {
+    if (focusHandoff === task.id) {
+      focusHandoff = null
+      triggerRef.current?.focus()
+    }
+    const wrapper = wrapperRef.current
+    return () => {
+      if (!dialogOpenRef.current && !wrapper?.contains(document.activeElement)) return
+      const id = task.id
+      focusHandoff = id
+      // Unclaimed by the end of this commit (the task was deleted or filtered
+      // out): drop it so a later mount of the task does not steal focus.
+      queueMicrotask(() => {
+        if (focusHandoff === id) focusHandoff = null
+      })
+    }
+  }, [task.id])
 
   // WAI-ARIA menu button pattern: opening the menu moves focus into it.
   useEffect(() => {
@@ -94,6 +136,7 @@ export function TaskActions({ task }: { task: ApiTask }) {
 
   return (
     <div
+      ref={wrapperRef}
       className="relative shrink-0"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !menuOpen) return
