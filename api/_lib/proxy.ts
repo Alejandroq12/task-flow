@@ -97,6 +97,11 @@ async function forwardToUpstream(
         ...(graphqlRequest.variables && { variables: graphqlRequest.variables }),
         ...(operation.name !== undefined && { operationName: operation.name }),
       }),
+      // API_URL must point at the API itself. A redirect means it is out of
+      // date or misconfigured: following one turns the POST into a GET on
+      // 301/302 (a baffling upstream error) or replays the token-bearing
+      // request to a host nobody configured. Fail loudly instead.
+      redirect: 'error',
       // Also stop when the browser goes away (tab closed, query cancelled):
       // nobody is left to read the answer, so don't keep the function busy.
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
