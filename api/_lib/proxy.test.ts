@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { print } from 'graphql'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { UsersDocument } from '../../src/graphql/generated/graphql.js'
 import { proxyGraphqlRequest, type GraphqlProxyConfig } from './proxy.js'
 
@@ -9,6 +9,15 @@ const config: GraphqlProxyConfig = {
   apiToken: 'secret-token',
 }
 const usersQuery = print(UsersDocument)
+
+let warnSpy: MockInstance<typeof console.warn>
+let errorSpy: MockInstance<typeof console.error>
+
+/** Every structured log line the proxy wrote, parsed. */
+function loggedEvents(): Record<string, unknown>[] {
+  const calls = [...warnSpy.mock.calls, ...errorSpy.mock.calls]
+  return calls.map((args) => JSON.parse(String(args[0])) as Record<string, unknown>)
+}
 
 function appRequest(
   body: unknown = { query: usersQuery },
@@ -35,8 +44,9 @@ const fetchMock = vi.fn<typeof fetch>()
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
-  // Upstream failures are logged on purpose; keep the test output clean.
-  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  // Rejections and upstream failures are logged on purpose; keep the test output clean.
+  warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
   fetchMock.mockResolvedValue(Response.json({ data: { users: [] } }))
 })
 
@@ -159,5 +169,54 @@ describe('proxyGraphqlRequest', () => {
     const response = await proxyGraphqlRequest(appRequest(), config)
     expect(response.status).toBe(502)
     expect(await errorMessage(response)).toMatch(/HTTP 503/)
+  })
+
+  it('logs why a request was rejected', async () => {
+    const request = appRequest(undefined, { headers: { origin: 'https://evil.example' } })
+    await proxyGraphqlRequest(request, config)
+    expect(loggedEvents()).toHaveLength(1)
+    expect(loggedEvents()[0]).toMatchObject({
+      level: 'warn',
+      event: 'request_rejected',
+      reason: 'cross_origin',
+      status: 403,
+    })
+  })
+
+  it('logs a misconfigured server as an error', async () => {
+    await proxyGraphqlRequest(appRequest(), { ...config, apiToken: undefined })
+    expect(errorSpy).toHaveBeenCalledTimes(1)
+    expect(loggedEvents()[0]).toMatchObject({
+      level: 'error',
+      reason: 'missing_config',
+      status: 500,
+    })
+  })
+
+  it('logs upstream failures with their cause and duration', async () => {
+    fetchMock.mockRejectedValue(new TypeError('fetch failed'))
+    await proxyGraphqlRequest(appRequest(), config)
+    expect(loggedEvents()).toHaveLength(1)
+    expect(loggedEvents()[0]).toMatchObject({
+      level: 'error',
+      event: 'upstream_failed',
+      timedOut: false,
+      durationMs: expect.any(Number) as unknown,
+      error: { name: 'TypeError', message: 'fetch failed' },
+    })
+  })
+
+  it('logs a non-JSON upstream response with its status', async () => {
+    fetchMock.mockResolvedValue(new Response('<html></html>', { status: 503 }))
+    await proxyGraphqlRequest(appRequest(), config)
+    expect(loggedEvents()[0]).toMatchObject({ event: 'upstream_unexpected_response', status: 503 })
+  })
+
+  it('never writes the API token to the logs', async () => {
+    fetchMock.mockRejectedValue(new TypeError('fetch failed'))
+    await proxyGraphqlRequest(appRequest(), config)
+    await proxyGraphqlRequest(appRequest('{'), config)
+    const output = JSON.stringify(loggedEvents())
+    expect(output).not.toContain('secret-token')
   })
 })

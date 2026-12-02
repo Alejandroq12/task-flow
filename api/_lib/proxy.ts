@@ -1,5 +1,6 @@
 import { isAllowedQuery } from './allowlist.js'
 import { graphqlError } from './graphql-error.js'
+import { logEvent } from './log.js'
 import { isSameOriginRequest } from './origin.js'
 import { readBodyWithLimit } from './read-body.js'
 import { parseGraphqlRequestBody } from './request-body.js'
@@ -33,6 +34,21 @@ export function isLocalhost(hostname: string): boolean {
 }
 
 /**
+ * Answers a request the proxy refuses, logging why. Server-side problems
+ * (5xx) are errors someone must fix; client-side ones (4xx) are warnings,
+ * since probes and stale tabs trigger them routinely.
+ */
+function reject(
+  status: number,
+  reason: string,
+  message: string,
+  headers?: ConstructorParameters<typeof Headers>[0],
+): Response {
+  logEvent(status >= 500 ? 'error' : 'warn', 'request_rejected', { reason, status })
+  return graphqlError(message, status, headers)
+}
+
+/**
  * Forwards a GraphQL request to the real API with the Bearer token attached.
  *
  * Shared by the Vercel function and the Vite dev/preview servers, so every
@@ -47,29 +63,35 @@ export async function proxyGraphqlRequest(
   // Vercel only routes POST to this handler, but the dev server passes every
   // method through, so check here to behave the same in both.
   if (request.method !== 'POST') {
-    return graphqlError('Only POST is supported.', 405, { allow: 'POST' })
+    return reject(405, 'method_not_allowed', 'Only POST is supported.', { allow: 'POST' })
   }
   // Empty strings count as missing: Vercel lets you save a variable with no value.
   // Messages name both places the variables live: .env.local for the dev
   // server, the Vercel project settings for the deployed function.
   if (!apiUrl || !apiToken) {
-    return graphqlError(
-      'Missing API_URL / API_TOKEN — set them in .env.local or the Vercel project settings.',
+    return reject(
       500,
+      'missing_config',
+      'Missing API_URL / API_TOKEN — set them in .env.local or the Vercel project settings.',
     )
   }
   if (!URL.canParse(apiUrl)) {
-    return graphqlError('API_URL is not a valid absolute URL — check the server environment.', 500)
+    return reject(
+      500,
+      'invalid_api_url',
+      'API_URL is not a valid absolute URL — check the server environment.',
+    )
   }
   const { protocol, hostname } = new URL(apiUrl)
   if (protocol !== 'https:' && !(allowInsecureLocalhost && isLocalhost(hostname))) {
-    return graphqlError(
-      'API_URL must use https — the Bearer token must never travel over plaintext.',
+    return reject(
       500,
+      'insecure_api_url',
+      'API_URL must use https — the Bearer token must never travel over plaintext.',
     )
   }
   if (!isSameOriginRequest(request)) {
-    return graphqlError('Cross-origin requests are not allowed.', 403)
+    return reject(403, 'cross_origin', 'Cross-origin requests are not allowed.')
   }
   // Forms and other "simple" cross-site requests cannot send application/json
   // without a CORS preflight, which this endpoint never grants.
@@ -77,24 +99,25 @@ export async function proxyGraphqlRequest(
   // but look-alikes such as `application/json-seq` are not JSON.
   const mediaType = (request.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase()
   if (mediaType !== 'application/json') {
-    return graphqlError('Content-Type must be application/json.', 415)
+    return reject(415, 'unsupported_media_type', 'Content-Type must be application/json.')
   }
   const declaredLength = Number(request.headers.get('content-length') ?? 0)
   if (declaredLength > MAX_BODY_BYTES) {
-    return graphqlError('Request body is too large.', 413)
+    return reject(413, 'body_too_large', 'Request body is too large.')
   }
   // Content-Length can be absent (chunked encoding) or lie, so cap the real size too.
   const body = await readBodyWithLimit(request, MAX_BODY_BYTES)
   if (body === null) {
-    return graphqlError('Request body is too large.', 413)
+    return reject(413, 'body_too_large', 'Request body is too large.')
   }
   const graphqlRequest = parseGraphqlRequestBody(body)
   if (graphqlRequest === null) {
-    return graphqlError('Expected a JSON body of the form { query, variables }.', 400)
+    return reject(400, 'malformed_body', 'Expected a JSON body of the form { query, variables }.')
   }
   if (!isAllowedQuery(graphqlRequest.query)) {
-    return graphqlError('This operation is not allowed through the proxy.', 403)
+    return reject(403, 'operation_not_allowed', 'This operation is not allowed through the proxy.')
   }
+  const startedAt = Date.now()
   try {
     const upstream = await fetch(apiUrl, {
       method: 'POST',
@@ -111,6 +134,11 @@ export async function proxyGraphqlRequest(
     // relaying it would surface as a cryptic JSON parse error in the client.
     const upstreamType = upstream.headers.get('content-type') ?? ''
     if (!upstreamType.includes('json')) {
+      logEvent('error', 'upstream_unexpected_response', {
+        status: upstream.status,
+        contentType: upstreamType,
+        durationMs: Date.now() - startedAt,
+      })
       return graphqlError(
         `The task API returned an unexpected response (HTTP ${String(upstream.status)}).`,
         502,
@@ -127,7 +155,7 @@ export async function proxyGraphqlRequest(
     // relay, so answer in GraphQL shape for the client to surface the message.
     const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
     // The client only sees a generic message; keep the cause in the server logs.
-    console.error('[graphql-proxy] upstream request failed:', error)
+    logEvent('error', 'upstream_failed', { timedOut, durationMs: Date.now() - startedAt, error })
     return graphqlError(
       timedOut
         ? 'The task API did not respond in time. Please try again.'
