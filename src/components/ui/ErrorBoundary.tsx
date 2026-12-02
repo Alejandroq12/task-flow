@@ -2,6 +2,12 @@ import { Component, createRef, type ReactNode } from 'react'
 import { ALERT_ACTION_CLASS, ALERT_PANEL_CLASS } from '@/components/ui/alert-styles'
 import { focusableAncestor } from '@/components/ui/focus-fallback'
 
+interface ErrorBoundaryState {
+  hasError: boolean
+  /** What was thrown, shown in development builds only. */
+  error: unknown
+}
+
 /**
  * Catches render errors below it and shows a fallback instead of a blank
  * screen. React itself already logs every caught error (with its component
@@ -9,17 +15,17 @@ import { focusableAncestor } from '@/components/ui/focus-fallback'
  */
 export class ErrorBoundary extends Component<
   { children: ReactNode; fallback?: ReactNode },
-  { hasError: boolean }
+  ErrorBoundaryState
 > {
-  state = { hasError: false }
-  static getDerivedStateFromError() {
-    return { hasError: true }
+  state: ErrorBoundaryState = { hasError: false, error: null }
+  static getDerivedStateFromError(error: unknown) {
+    return { hasError: true, error }
   }
   private retryRef = createRef<HTMLButtonElement>()
   componentDidMount() {
     this.recoverFocus()
   }
-  componentDidUpdate(_prevProps: unknown, prevState: { hasError: boolean }) {
+  componentDidUpdate(_prevProps: unknown, prevState: ErrorBoundaryState) {
     if (!prevState.hasError) this.recoverFocus()
     else if (!this.state.hasError) this.focusAfterReset()
   }
@@ -49,7 +55,7 @@ export class ErrorBoundary extends Component<
   private reset = () => {
     const retry = this.retryRef.current
     this.resetFocusTarget = retry === null ? null : focusableAncestor(retry)
-    this.setState({ hasError: false })
+    this.setState({ hasError: false, error: null })
   }
   render() {
     if (this.state.hasError) {
@@ -57,6 +63,14 @@ export class ErrorBoundary extends Component<
         this.props.fallback ?? (
           <div role="alert" className={ALERT_PANEL_CLASS}>
             <p>Something went wrong.</p>
+            {import.meta.env.DEV && this.state.error instanceof Error && (
+              <details className="w-full text-body-s">
+                <summary className="cursor-pointer">Error details (development only)</summary>
+                <pre className="mt-2 overflow-x-auto rounded bg-neutral-4 p-4 whitespace-pre-wrap text-neutral-1">
+                  {this.state.error.stack ?? this.state.error.message}
+                </pre>
+              </details>
+            )}
             <div className="flex flex-wrap gap-2">
               <button
                 ref={this.retryRef}

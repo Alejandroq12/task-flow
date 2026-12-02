@@ -160,6 +160,29 @@ describe('ErrorBoundary', () => {
     expect(outside).toHaveFocus()
   })
 
+  it('shows what was thrown in development builds', async () => {
+    const user = userEvent.setup()
+    render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
+    )
+    await user.click(screen.getByText('Error details (development only)'))
+    expect(screen.getByText(/Error: boom/)).toBeInTheDocument()
+  })
+
+  it('keeps what was thrown out of production builds', () => {
+    vi.stubEnv('DEV', false)
+    render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
+    )
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByText('Error details (development only)')).not.toBeInTheDocument()
+    expect(screen.queryByText(/boom/)).not.toBeInTheDocument()
+  })
+
   it('renders a custom fallback when given', () => {
     render(
       <ErrorBoundary fallback={<p>custom fallback</p>}>
