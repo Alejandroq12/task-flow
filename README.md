@@ -150,6 +150,9 @@ I'd also add optimistic updates: today every mutation waits for the server befor
 - **Dialogs behave like dialogs.** The create/edit form and the delete confirmation are `aria-modal` dialogs that keep Tab inside themselves, close on Escape, and hand focus back to the control that opened them (`use-dialog-focus.ts`).
 - **Status changes are announced.** Success toasts sit in a polite live region, and the bell's label carries the unread count. While a new filter loads, the previous results are marked `aria-busy`.
 - **Visual shorthand has a text equivalent.** Column counts read as "3 tasks" rather than "(03)", due-date chips are prefixed with "Due" for screen readers, and the active sidebar item is exposed with `aria-current="page"`.
+- **Every page can be skipped to and is announced.** The first Tab stop is a "Skip to main content" link, the header search is a `search` landmark, and after a client-side navigation the new page's title is read out, as a full page load would be. Each page sets its own tab title.
+- **Widgets follow the ARIA patterns.** Menus and pickers move focus with the arrow keys and type-ahead, the date picker is a labelled grid with a single Tab stop, and the mobile drawer is a modal dialog while open (see [Keyboard Shortcuts](#keyboard-shortcuts)).
+- **Forms explain themselves.** A blocked submit marks the invalid fields with `aria-invalid` and moves focus to the first one, and a failed save is reported in an inline alert inside the dialog.
 - **Reduced motion is respected.** With `prefers-reduced-motion: reduce`, a global rule shortens every animation and transition to near-zero, so card entrances and the loading fade happen instantly.
 
 ## Keyboard Shortcuts
