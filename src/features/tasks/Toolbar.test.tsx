@@ -1,0 +1,127 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
+import { Toolbar } from '@/features/tasks/Toolbar'
+import type { BoardLayout } from '@/components/layout/view-layout'
+
+// The real modal needs the API, the query client and notifications; the
+// toolbar only decides when it is open, so a stand-in dialog is enough here.
+vi.mock('@/features/tasks/CreateTaskModal', () => ({
+  CreateTaskModal: ({ onClose }: { onClose: () => void }) => (
+    <div role="dialog" aria-modal="true" aria-label="Create task">
+      <button type="button" onClick={onClose}>
+        Cancel
+      </button>
+    </div>
+  ),
+}))
+
+function renderToolbar(layout: BoardLayout = 'grid', extra: ReactNode = null) {
+  const onLayoutChange = vi.fn<(layout: BoardLayout) => void>()
+  render(
+    <>
+      <Toolbar layout={layout} onLayoutChange={onLayoutChange} />
+      {extra}
+    </>,
+  )
+  return { onLayoutChange, user: userEvent.setup() }
+}
+
+// jsdom applies no Tailwind, so both the mobile and the desktop controls render.
+const layoutGroups = () => screen.getAllByRole('group', { name: 'Layout' })
+
+describe('Toolbar layout switch', () => {
+  it('marks the current layout as pressed on the mobile tabs', () => {
+    renderToolbar('list')
+    const [mobile] = layoutGroups()
+    if (mobile === undefined) throw new Error('mobile layout tabs not rendered')
+    expect(within(mobile).getByRole('button', { name: 'Task' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(mobile).getByRole('button', { name: 'Dashboard' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
+
+  it('marks the current layout as pressed on the desktop toggles', () => {
+    renderToolbar('grid')
+    expect(screen.getByRole('button', { name: 'Grid view' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(screen.getByRole('button', { name: 'List view' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
+
+  it('reports the layout picked on either control', async () => {
+    const { onLayoutChange, user } = renderToolbar('grid')
+    await user.click(screen.getByRole('button', { name: 'List view' }))
+    await user.click(screen.getByRole('button', { name: 'Dashboard' }))
+    expect(onLayoutChange.mock.calls).toEqual([['list'], ['grid']])
+  })
+})
+
+describe('Toolbar add task', () => {
+  it('opens and closes the create dialog from the add buttons', async () => {
+    const { user } = renderToolbar()
+    const addButtons = screen.getAllByRole('button', { name: 'Add task' })
+    expect(addButtons).toHaveLength(2)
+
+    for (const button of addButtons) {
+      expect(button).toHaveAttribute('aria-haspopup', 'dialog')
+      await user.click(button)
+      const dialog = screen.getByRole('dialog', { name: 'Create task' })
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    }
+  })
+
+  it('advertises the N shortcut on the add buttons', () => {
+    renderToolbar()
+    for (const button of screen.getAllByRole('button', { name: 'Add task' })) {
+      expect(button).toHaveAttribute('aria-keyshortcuts', 'N')
+    }
+  })
+
+  it('opens the create dialog when N is pressed', async () => {
+    const { user } = renderToolbar()
+    await user.keyboard('n')
+    expect(screen.getByRole('dialog', { name: 'Create task' })).toBeInTheDocument()
+  })
+
+  it('accepts an upper-case N', async () => {
+    const { user } = renderToolbar()
+    await user.keyboard('N')
+    expect(screen.getByRole('dialog', { name: 'Create task' })).toBeInTheDocument()
+  })
+
+  it('ignores N while typing in a field', async () => {
+    const { user } = renderToolbar('grid', <input aria-label="Notes" />)
+    await user.type(screen.getByRole('textbox', { name: 'Notes' }), 'n')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveValue('n')
+  })
+
+  it('ignores N combined with a modifier key', async () => {
+    const { user } = renderToolbar()
+    await user.keyboard('{Control>}n{/Control}')
+    await user.keyboard('{Meta>}n{/Meta}')
+    await user.keyboard('{Alt>}n{/Alt}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('ignores N while another modal dialog is open', async () => {
+    const { user } = renderToolbar(
+      'grid',
+      <div role="dialog" aria-modal="true" aria-label="Edit task" />,
+    )
+    await user.keyboard('n')
+    expect(screen.queryByRole('dialog', { name: 'Create task' })).not.toBeInTheDocument()
+  })
+
+})
