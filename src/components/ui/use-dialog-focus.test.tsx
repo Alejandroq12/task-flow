@@ -114,6 +114,20 @@ describe('useDialogFocus', () => {
     expect(newer).toHaveFocus()
   })
 
+  it('lets Escape close only the newest of two open dialogs', () => {
+    const older = vi.fn()
+    const newer = vi.fn()
+    render(
+      <>
+        <Dialog onEscape={older} />
+        <Dialog onEscape={newer} />
+      </>,
+    )
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(newer).toHaveBeenCalledTimes(1)
+    expect(older).not.toHaveBeenCalled()
+  })
+
   it('stops listening for Escape after unmount', () => {
     const onEscape = vi.fn()
     const { unmount } = render(<Dialog onEscape={onEscape} />)

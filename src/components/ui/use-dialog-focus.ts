@@ -23,7 +23,8 @@ const openDialogs: HTMLElement[] = []
 /**
  * Modal keyboard behaviour for a dialog rendered while mounted.
  *
- * - Calls `onEscape` when Escape is pressed anywhere in the window.
+ * - Calls `onEscape` when Escape is pressed anywhere in the window, unless
+ *   during IME composition or while a dialog opened later is still mounted.
  * - `trapFocus` (attach as the container's `onKeyDown`) cycles Tab within
  *   `containerRef`.
  * - Focus that lands outside the container any other way (a click on the page
@@ -93,8 +94,11 @@ export function useDialogFocus(onEscape: () => void) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      // Escape during IME composition cancels the composition, not the dialog.
-      if (event.key === 'Escape' && !event.isComposing) onEscapeRef.current()
+      if (event.key !== 'Escape' || event.isComposing) return
+      // With dialogs stacked, one Escape closes only the one on top.
+      const container = containerRef.current
+      if (container !== null && openDialogs.at(-1) !== container) return
+      onEscapeRef.current()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
