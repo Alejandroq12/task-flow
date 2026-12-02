@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { routes } from '@/app/router'
 import { NotificationsProvider } from '@/components/ui/notifications'
 import {
@@ -13,6 +13,7 @@ import {
 } from '@/test/fixtures'
 import { UsersDocument } from '@/features/tasks/queries'
 import { ProfileDocument } from '@/lib/profile'
+import { createTestQueryClient } from '@/test/query'
 
 vi.mock('@/lib/graphql-client', () => ({
   graphqlClient: { request: vi.fn() },
@@ -33,12 +34,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-// Fresh QueryClient per test: no cache leaks between tests, no retries
-// slowing failure cases down.
 function renderAt(path: string) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
+  const queryClient = createTestQueryClient()
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   return render(
     <QueryClientProvider client={queryClient}>
