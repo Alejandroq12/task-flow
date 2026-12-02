@@ -158,7 +158,9 @@ export function PopoverField({
           if (!disabled) onToggle()
         }}
         onKeyDown={enterWithArrow}
-        className={triggerClassName}
+        // Dimmed with a busy cursor while disabled, like other controls
+        // waiting on a request.
+        className={`${triggerClassName} aria-disabled:cursor-wait aria-disabled:opacity-60`}
       >
         {trigger}
       </button>
