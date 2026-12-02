@@ -191,9 +191,7 @@ export function TaskForm({
             type="button"
             aria-label="Close menu"
             tabIndex={-1}
-            onClick={() => {
-              setOpenMenu(null)
-            }}
+            onClick={closeMenu}
             className="fixed inset-0 z-0 cursor-default"
           />
         )}
@@ -500,9 +498,7 @@ export function TaskForm({
             <div className="fixed inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center px-4 lg:hidden">
               <DatePickerDialog
                 value={dueDate}
-                onCancel={() => {
-                  setOpenMenu(null)
-                }}
+                onCancel={closeMenu}
                 onConfirm={(iso) => {
                   setDueDate(iso)
                   setOpenMenu(null)
