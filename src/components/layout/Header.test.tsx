@@ -1,0 +1,130 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Header } from '@/components/layout/Header'
+import { NotificationsProvider } from '@/components/ui/notifications'
+import { makeFixtureProfile, tasksRequestMock } from '@/test/fixtures'
+
+vi.mock('@/lib/graphql-client', () => ({
+  graphqlClient: { request: vi.fn() },
+}))
+
+beforeEach(() => {
+  tasksRequestMock().mockReset()
+  tasksRequestMock().mockResolvedValue({ profile: makeFixtureProfile() })
+})
+
+function LocationProbe() {
+  return <output data-testid="search">{useLocation().search}</output>
+}
+
+function renderHeader(path = '/') {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/',
+        element: (
+          <>
+            <Header sidebarOpen={false} onOpenSidebar={vi.fn()} />
+            <LocationProbe />
+          </>
+        ),
+      },
+    ],
+    { initialEntries: [path] },
+  )
+  render(
+    <QueryClientProvider client={queryClient}>
+      <NotificationsProvider>
+        <RouterProvider router={router} />
+      </NotificationsProvider>
+    </QueryClientProvider>,
+  )
+  return router
+}
+
+const searchField = () => screen.getByRole('textbox', { name: /^search$/i })
+const urlSearch = () => screen.getByTestId('search').textContent
+
+describe('Header search', () => {
+  it('opens the collapsed mobile field from the toggle and focuses it', async () => {
+    const user = userEvent.setup()
+    renderHeader()
+    const toggle = screen.getByRole('button', { name: /open search/i })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(searchField()).toHaveClass('hidden')
+
+    await user.click(toggle)
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(searchField()).not.toHaveClass('hidden')
+    expect(searchField()).toHaveFocus()
+  })
+
+  it('collapses on Escape and returns focus to the toggle', async () => {
+    const user = userEvent.setup()
+    renderHeader()
+    await user.click(screen.getByRole('button', { name: /open search/i }))
+    await user.keyboard('{Escape}')
+
+    const toggle = screen.getByRole('button', { name: /open search/i })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveFocus()
+  })
+
+  it('starts expanded with the current query when ?q= is set', () => {
+    renderHeader('/?q=slack')
+    expect(searchField()).toHaveValue('slack')
+    expect(screen.getByRole('button', { name: /close search/i })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+  })
+
+  it('writes the trimmed query to the URL after typing pauses', async () => {
+    const user = userEvent.setup()
+    renderHeader()
+    await user.type(searchField(), '  slack ')
+    await waitFor(() => {
+      expect(urlSearch()).toBe('?q=slack')
+    })
+    expect(searchField()).toHaveValue('  slack ')
+  })
+
+  it('applies the query immediately on Enter', async () => {
+    const user = userEvent.setup()
+    renderHeader()
+    await user.type(searchField(), 'slack{Enter}')
+    expect(urlSearch()).toBe('?q=slack')
+  })
+
+  it('clears the field and the URL from the clear button', async () => {
+    const user = userEvent.setup()
+    renderHeader('/?q=slack&status=TODO')
+    await user.click(screen.getByRole('button', { name: /clear search/i }))
+    expect(searchField()).toHaveValue('')
+    expect(searchField()).toHaveFocus()
+    expect(urlSearch()).toBe('?status=TODO')
+    expect(screen.queryByRole('button', { name: /clear search/i })).not.toBeInTheDocument()
+  })
+
+  it('adopts external URL changes to ?q=', async () => {
+    const router = renderHeader('/?q=slack')
+    await act(async () => {
+      await router.navigate('/?q=twitter')
+    })
+    expect(searchField()).toHaveValue('twitter')
+  })
+
+  it('flags an active filter on the collapsed toggle', async () => {
+    const user = userEvent.setup()
+    renderHeader('/?q=slack')
+    await user.click(screen.getByRole('button', { name: /close search/i }))
+    expect(screen.getByRole('button', { name: /open search/i })).toHaveAccessibleName(
+      'Open search (filtering by “slack”)',
+    )
+  })
+})
