@@ -102,6 +102,7 @@ No test talks to the network. Tests replace the GraphQL client with `vi.mock('@/
 - `fixtures.ts`: `mockApiResponses()` answers the profile, users and tasks queries with fixture data (dated relative to today, so due-date colors stay meaningful), and `requestVariables(document)` returns what each request for a document was sent, e.g. the filter input of every tasks query.
 - `render.ts`: `renderWithProviders(ui, options)` mounts a page inside the same providers as `main.tsx` (a fresh QueryClient, notifications and an in-memory router, plus the grid/list context when asked for) and returns a `user-event` instance with the router and client.
 - `query.ts`: `createTestQueryClient()` and `createQueryWrapper()` for hook tests, with retries off so failure cases settle at once.
+- `setup.ts` (loaded before every test file): registers the jest-dom matchers and, after each test, unmounts what it rendered and empties local and session storage, so no test inherits another's saved theme or collapsed columns.
 
 `npm run test:coverage` prints V8 coverage per file. CI runs the suite that way, adds the totals to the run summary and uploads the browsable HTML report as the `coverage-report` artifact.
 
