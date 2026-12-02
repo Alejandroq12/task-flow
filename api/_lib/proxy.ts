@@ -124,6 +124,11 @@ async function forwardToUpstream(
       method: 'POST',
       headers: {
         'content-type': 'application/json',
+        // Ask for what the proxy relays. Without it fetch sends `*/*`, and a
+        // GraphQL-over-HTTP server may pick `graphql-response+json`, which
+        // changes the status codes of failed requests from what the client
+        // was built against.
+        accept: 'application/json',
         authorization: `Bearer ${apiToken}`,
       },
       // Re-serialize instead of relaying the raw text, so only the validated

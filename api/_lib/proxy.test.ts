@@ -86,6 +86,12 @@ describe('proxyGraphqlRequest', () => {
     })
   })
 
+  it('asks the upstream for plain JSON', async () => {
+    await proxyGraphqlRequest(appRequest(), config)
+    const init = fetchMock.mock.lastCall?.[1]
+    expect(new Headers(init?.headers).get('accept')).toBe('application/json')
+  })
+
   it('forwards the allowlisted document and name, not what the caller sent', async () => {
     const compact = usersQuery.replace(/\s+/g, ' ')
     await proxyGraphqlRequest(
