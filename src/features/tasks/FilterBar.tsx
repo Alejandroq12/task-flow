@@ -46,6 +46,8 @@ const formatDay = (day: string) => {
 }
 
 interface FilterChipProps {
+  /** Filter name, announced before the selected value so it keeps its context. */
+  name: string
   /** Visible chip text: the selected value, or the filter name when unset. */
   label: string
   active: boolean
@@ -57,7 +59,7 @@ interface FilterChipProps {
   children: ReactNode
 }
 
-function FilterChip({ label, active, popup, expanded, onToggle, children }: FilterChipProps) {
+function FilterChip({ name, label, active, popup, expanded, onToggle, children }: FilterChipProps) {
   const panelId = useId()
   return (
     <div className="relative">
@@ -69,6 +71,7 @@ function FilterChip({ label, active, popup, expanded, onToggle, children }: Filt
         onClick={onToggle}
         className={chipClasses(active)}
       >
+        {active && <span className="sr-only">{name}: </span>}
         {label}
       </button>
       {/* A static wrapper: absolutely positioned panels still anchor to the chip. */}
@@ -158,6 +161,7 @@ export function FilterBar() {
         />
       )}
       <FilterChip
+        name="Status"
         label={STATUS_COLUMNS.find((column) => column.status === status)?.title ?? 'Status'}
         active={status !== null}
         expanded={openMenu === 'status'}
@@ -182,6 +186,7 @@ export function FilterBar() {
         </MenuPanel>
       </FilterChip>
       <FilterChip
+        name="Estimate"
         label={estimate !== null ? pointsLabel(estimate) : 'Estimate'}
         active={estimate !== null}
         expanded={openMenu === 'estimate'}
@@ -206,6 +211,7 @@ export function FilterBar() {
         </MenuPanel>
       </FilterChip>
       <FilterChip
+        name="Tags"
         label={
           selectedTags.length > 0
             ? selectedTags.map((tag) => TAG_META[tag].label).join(', ')
@@ -234,6 +240,7 @@ export function FilterBar() {
         </MenuPanel>
       </FilterChip>
       <FilterChip
+        name="Due date"
         label={due !== null ? formatDay(due) : 'Due date'}
         active={due !== null}
         popup="dialog"
@@ -263,6 +270,7 @@ export function FilterBar() {
         </div>
       </FilterChip>
       <FilterChip
+        name="Owner"
         label={ownerName ?? 'Owner'}
         active={owner !== null}
         expanded={openMenu === 'owner'}
