@@ -102,8 +102,10 @@ function Toast({ toast, paused, onDismiss, onClose }: ToastProps) {
     }
   }, [toast.id, paused, onDismiss])
 
+  // Slides in from its @starting-style; the global reduced-motion rule makes
+  // the transition instant.
   return (
-    <div className="pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-4 rounded-lg border-l-4 border-secondary-4 bg-neutral-3 py-2 pr-2 pl-4 text-body-m text-neutral-1 shadow-drop-large">
+    <div className="pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-4 rounded-lg border-l-4 border-secondary-4 bg-neutral-3 py-2 pr-2 pl-4 text-body-m text-neutral-1 shadow-drop-large transition-[opacity,translate] duration-200 ease-out starting:translate-y-2 starting:opacity-0">
       <p id={messageId} className="min-w-0 break-words">
         {toast.message}
       </p>
