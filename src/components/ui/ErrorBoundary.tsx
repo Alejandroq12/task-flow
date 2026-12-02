@@ -1,4 +1,5 @@
-import { Component, createRef, type ReactNode } from 'react'
+import { Component, createRef, type ReactNode, type RefObject } from 'react'
+import { useDocumentTitle } from '@/app/use-document-title'
 import { ALERT_ACTION_CLASS, ALERT_PANEL_CLASS } from '@/components/ui/alert-styles'
 import { focusableAncestor } from '@/components/ui/focus-fallback'
 
@@ -14,6 +15,45 @@ function describeThrown(thrown: unknown): string {
   } catch {
     return Object.prototype.toString.call(thrown)
   }
+}
+
+interface DefaultFallbackProps {
+  error: unknown
+  retryRef: RefObject<HTMLButtonElement | null>
+  onRetry: () => void
+}
+
+function DefaultFallback({ error, retryRef, onRetry }: DefaultFallbackProps) {
+  // The page that crashed can no longer name the tab. This also gives the
+  // layout's route announcer, which waits for a page title, something to read.
+  useDocumentTitle('Something went wrong')
+  return (
+    <div role="alert" className={ALERT_PANEL_CLASS}>
+      <p>Something went wrong.</p>
+      {import.meta.env.DEV && (
+        <details className="w-full text-body-s">
+          <summary className="cursor-pointer">Error details (development only)</summary>
+          <pre className="mt-2 overflow-x-auto rounded bg-neutral-4 p-4 whitespace-pre-wrap text-neutral-1">
+            {describeThrown(error)}
+          </pre>
+        </details>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button ref={retryRef} type="button" onClick={onRetry} className={ALERT_ACTION_CLASS}>
+          Try again
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            window.location.reload()
+          }}
+          className="rounded px-4 py-1 font-semibold text-primary-1 underline"
+        >
+          Reload page
+        </button>
+      </div>
+    </div>
+  )
 }
 
 interface ErrorBoundaryState {
@@ -75,36 +115,7 @@ export class ErrorBoundary extends Component<
     if (this.state.hasError) {
       return (
         this.props.fallback ?? (
-          <div role="alert" className={ALERT_PANEL_CLASS}>
-            <p>Something went wrong.</p>
-            {import.meta.env.DEV && (
-              <details className="w-full text-body-s">
-                <summary className="cursor-pointer">Error details (development only)</summary>
-                <pre className="mt-2 overflow-x-auto rounded bg-neutral-4 p-4 whitespace-pre-wrap text-neutral-1">
-                  {describeThrown(this.state.error)}
-                </pre>
-              </details>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <button
-                ref={this.retryRef}
-                type="button"
-                onClick={this.reset}
-                className={ALERT_ACTION_CLASS}
-              >
-                Try again
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.reload()
-                }}
-                className="rounded px-4 py-1 font-semibold text-primary-1 underline"
-              >
-                Reload page
-              </button>
-            </div>
-          </div>
+          <DefaultFallback error={this.state.error} retryRef={this.retryRef} onRetry={this.reset} />
         )
       )
     }

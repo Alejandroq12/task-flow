@@ -38,6 +38,25 @@ describe('ErrorBoundary', () => {
     expect(screen.getByRole('button', { name: 'Reload page' })).toBeInTheDocument()
   })
 
+  it('names the tab after the failure until the children recover', async () => {
+    const user = userEvent.setup()
+    document.title = 'Task Flow'
+    let shouldThrow = true
+    function Flaky() {
+      if (shouldThrow) throw new Error('flaky')
+      return <p>recovered</p>
+    }
+    render(
+      <ErrorBoundary>
+        <Flaky />
+      </ErrorBoundary>,
+    )
+    expect(document.title).toBe('Something went wrong · Task Flow')
+    shouldThrow = false
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(document.title).toBe('Task Flow')
+  })
+
   it('renders the children again on Try again', async () => {
     const user = userEvent.setup()
     let shouldThrow = true
