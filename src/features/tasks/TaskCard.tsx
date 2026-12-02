@@ -15,7 +15,9 @@ import { useToday } from '@/features/tasks/use-today'
 import type { ApiTask } from '@/features/tasks/types'
 
 const toneChip: Record<DueTone, string> = {
-  primary: 'bg-primary-4/10 text-primary-4',
+  // primary-3, as in the list view: primary-4 text on its own tint is only
+  // about 3.2:1 in the dark theme.
+  primary: 'bg-primary-4/10 text-primary-3',
   tertiary: 'bg-tertiary-4/10 text-tertiary-4',
   secondary: 'bg-secondary-4/10 text-secondary-4',
 }
