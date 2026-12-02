@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { loadErrorHint, tasksQueryOptions } from '@/features/tasks/queries'
 import { TaskBoard } from '@/features/tasks/TaskBoard'
@@ -90,6 +90,15 @@ export function TasksView({
   // makes the query re-run the owner filter and deep-compare its result each
   // time, even when only the fetch status changed.
   const options = useMemo(() => tasksQueryOptions(input), [input])
+  // Counts filter changes so the match count below is re-announced even when
+  // a new filter (answered from the cache) matches as many tasks as the last:
+  // a live region whose text is unchanged says nothing.
+  const [countedInput, setCountedInput] = useState(input)
+  const [filterChanges, setFilterChanges] = useState(0)
+  if (input !== countedInput) {
+    setCountedInput(input)
+    setFilterChanges((count) => count + 1)
+  }
   const {
     data: tasks,
     error,
@@ -176,7 +185,9 @@ export function TasksView({
           nothing is said while the old results are still standing in. */}
       <p aria-live="polite" aria-atomic="true" className="sr-only">
         {filtered && !isPlaceholderData && tasks.length > 0
-          ? `${String(tasks.length)} ${tasks.length === 1 ? 'task matches' : 'tasks match'} your filters.`
+          ? // The trailing no-break space on every other filter change makes
+            // an otherwise identical text count as new.
+            `${String(tasks.length)} ${tasks.length === 1 ? 'task matches' : 'tasks match'} your filters.${filterChanges % 2 === 1 ? '\u00A0' : ''}`
           : ''}
       </p>
       {isError && (

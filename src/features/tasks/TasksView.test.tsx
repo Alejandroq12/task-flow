@@ -221,6 +221,31 @@ describe('TasksView', () => {
     })
   })
 
+  it('announces the count again when another filter matches as many tasks', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const view = (input: FilterTaskInput) => (
+      <QueryClientProvider client={queryClient}>
+        <TasksView input={input} filtered />
+      </QueryClientProvider>
+    )
+    const { container, rerender } = render(view({ status: 'TODO' }))
+    const announcer = container.querySelector('[aria-live="polite"]')
+    await vi.waitFor(() => {
+      expect(announcer).toHaveTextContent('4 tasks match your filters.')
+    })
+    rerender(view({ status: 'DONE' }))
+    await vi.waitFor(() => {
+      expect(announcer).toHaveTextContent('4 tasks match your filters.')
+    })
+    const said = announcer?.textContent
+
+    // Back to a filter already in the cache: same count, shown at once.
+    rerender(view({ status: 'TODO' }))
+
+    expect(announcer).toHaveTextContent('4 tasks match your filters.')
+    expect(announcer?.textContent).not.toBe(said)
+  })
+
   describe('focus when the last task leaves', () => {
     function renderOneTask() {
       const [task] = makeFixtureTasks()
