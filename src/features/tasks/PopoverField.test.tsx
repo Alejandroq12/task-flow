@@ -131,6 +131,20 @@ describe('PopoverField', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('leaves arrow chords with a modifier key alone', async () => {
+    const user = userEvent.setup()
+    render(<Field />)
+    const trigger = screen.getByRole('button', { name: 'Estimate: 2 Points' })
+    trigger.focus()
+
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await user.keyboard('{Shift>}{ArrowUp}{/Shift}')
+    await user.keyboard('{Control>}{ArrowDown}{/Control}')
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).toHaveFocus()
+  })
+
   it('closes when focus moves to a control outside the field', async () => {
     const user = userEvent.setup()
     render(<Field />)
