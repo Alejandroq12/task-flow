@@ -89,7 +89,7 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
         }}
         className={`${mobileSearchOpen ? 'block' : 'hidden'} min-w-0 flex-1 bg-transparent text-body-m text-neutral-1 placeholder:text-neutral-2 lg:block`}
       />
-      <div className="ml-auto flex shrink-0 items-center gap-3 lg:hidden">
+      <div className="ml-auto flex shrink-0 items-center gap-3 lg:gap-6">
         <button
           ref={searchToggleRef}
           type="button"
@@ -97,15 +97,12 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
           aria-expanded={mobileSearchOpen}
           aria-controls="header-search"
           onClick={mobileSearchOpen ? closeMobileSearch : openMobileSearch}
-          className="flex size-8 items-center justify-center text-neutral-2"
+          className="flex size-8 items-center justify-center text-neutral-2 lg:hidden"
         >
           <SearchIcon className="size-6" />
         </button>
         <NotificationsBell />
-      </div>
-      <div className="hidden shrink-0 items-center gap-6 lg:flex">
-        <NotificationsBell />
-        <Link to="/settings" aria-label="Settings" className="rounded-full">
+        <Link to="/settings" aria-label="Settings" className="hidden rounded-full lg:block">
           <img className="size-10 rounded-full" src={avatarUrl} alt="" />
         </Link>
       </div>
