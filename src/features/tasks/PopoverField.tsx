@@ -27,6 +27,11 @@ interface PopoverFieldProps {
   onToggle: () => void
   /** Content rendered inside the trigger button. */
   trigger: ReactNode
+  /**
+   * Accessible name for the trigger once it shows a value, e.g. "Status: Done",
+   * so the field stays identifiable when its visible text is only the value.
+   */
+  triggerLabel?: string
   /** Popover content, rendered only while the field is open. */
   children: ReactNode
 }
@@ -42,6 +47,7 @@ export function PopoverField({
   isOpen,
   onToggle,
   trigger,
+  triggerLabel,
   children,
 }: PopoverFieldProps) {
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -63,6 +69,7 @@ export function PopoverField({
       <button
         ref={triggerRef}
         type="button"
+        aria-label={triggerLabel}
         aria-haspopup={haspopup}
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}

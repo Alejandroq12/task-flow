@@ -199,6 +199,7 @@ export function TaskForm({
         <div className="flex flex-col items-stretch gap-4 lg:flex-row lg:flex-wrap lg:items-center">
           <PopoverField
             className="order-1"
+            triggerLabel={estimate === null ? undefined : `Estimate: ${pointsLabel(estimate)}`}
             isOpen={openMenu === 'estimate'}
             onToggle={() => {
               toggleMenu('estimate')
@@ -235,6 +236,11 @@ export function TaskForm({
           </PopoverField>
           <PopoverField
             className="order-2 lg:order-3"
+            triggerLabel={
+              tags.length === 0
+                ? undefined
+                : `Labels: ${tags.map((tag) => TAG_META[tag].label).join(', ')}`
+            }
             isOpen={openMenu === 'label'}
             onToggle={() => {
               toggleMenu('label')
@@ -285,6 +291,9 @@ export function TaskForm({
           </PopoverField>
           <PopoverField
             className="order-3 lg:order-2"
+            triggerLabel={
+              selectedAssignee === undefined ? undefined : `Assignee: ${selectedAssignee.fullName}`
+            }
             isOpen={openMenu === 'assignee'}
             onToggle={() => {
               toggleMenu('assignee')
@@ -372,6 +381,7 @@ export function TaskForm({
           {showStatus && (
             <PopoverField
               className="order-5"
+              triggerLabel={`Status: ${statusTitle}`}
               isOpen={openMenu === 'status'}
               onToggle={() => {
                 toggleMenu('status')
@@ -418,6 +428,7 @@ export function TaskForm({
           <PopoverField
             className="order-4"
             haspopup="dialog"
+            triggerLabel={dueDate === '' ? undefined : `Due date: ${formatDue(dueDate)}`}
             isOpen={openMenu === 'date'}
             onToggle={() => {
               toggleMenu('date')
