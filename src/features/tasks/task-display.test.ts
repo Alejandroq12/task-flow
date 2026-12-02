@@ -7,6 +7,7 @@ import {
   POINT_ESTIMATES,
   POINTS,
   pointsLabel,
+  statusTitle,
   TAG_META,
   tagToneClasses,
   TASK_TAGS,
@@ -58,6 +59,16 @@ describe('groupTasksByStatus input', () => {
     const tasks = [task({ id: 'b', position: 2 }), task({ id: 'a', position: 1 })]
     groupTasksByStatus(tasks)
     expect(tasks.map((item) => item.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('statusTitle', () => {
+  it('matches the board column titles', () => {
+    expect(statusTitle('IN_PROGRESS')).toBe('In Progress')
+    expect(statusTitle('TODO')).toBe('To Do')
+    for (const column of groupTasksByStatus([])) {
+      expect(statusTitle(column.status)).toBe(column.title)
+    }
   })
 })
 
@@ -154,6 +165,22 @@ describe('dueInfo', () => {
 
   it('marks older dates as overdue', () => {
     expect(dueInfo(at(1))).toEqual({ label: '1 AUGUST, 2026', overdue: true, tone: 'primary' })
+  })
+
+  it('compares against an explicit reference time instead of the clock', () => {
+    const now = new Date(2026, 7, 10, 9, 0)
+    expect(dueInfo(at(9), now)).toEqual({ label: 'YESTERDAY', overdue: true, tone: 'primary' })
+    expect(dueInfo(at(10), now).label).toBe('TODAY')
+  })
+
+  it('counts whole days across a daylight-saving change', () => {
+    // Late March and late October cross a DST switch in many timezones; the
+    // day count must stay exact either way.
+    const now = new Date(2026, 2, 27, 12, 0)
+    expect(dueInfo(new Date(2026, 2, 30, 12, 0).toISOString(), now).tone).toBe('secondary')
+    expect(dueInfo(new Date(2026, 2, 29, 12, 0).toISOString(), now).tone).toBe('tertiary')
+    const autumn = new Date(2026, 9, 26, 12, 0)
+    expect(dueInfo(new Date(2026, 9, 25, 12, 0).toISOString(), autumn).label).toBe('YESTERDAY')
   })
 
   it('falls back for malformed timestamps', () => {
