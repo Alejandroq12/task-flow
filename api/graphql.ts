@@ -15,6 +15,9 @@ export async function POST(request: Request): Promise<Response> {
       500,
     )
   }
+  if (!URL.canParse(apiUrl)) {
+    return graphqlError('API_URL is not a valid absolute URL — check the Vercel environment.', 500)
+  }
   if (new URL(apiUrl).protocol !== 'https:') {
     return graphqlError(
       'API_URL must use https — the Bearer token must never travel over plaintext.',
