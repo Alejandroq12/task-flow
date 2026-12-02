@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router'
 import logoUrl from '@/assets/logos/ravn-logomark-white.svg'
 import { GridIcon, ListIcon, UserIcon } from '@/components/ui/icons'
@@ -14,6 +15,20 @@ interface SidebarProps {
 }
 
 export function Sidebar({ open, onClose }: SidebarProps) {
+  const asideRef = useRef<HTMLElement>(null)
+
+  // Move focus into the drawer when it opens and hand it back to whatever
+  // opened it (the header trigger) when it closes, so keyboard and screen
+  // reader users are not left behind the backdrop.
+  useEffect(() => {
+    if (!open) return
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    asideRef.current?.querySelector<HTMLElement>('a[href]')?.focus()
+    return () => {
+      opener?.focus()
+    }
+  }, [open])
+
   return (
     <>
       {open && (
@@ -25,6 +40,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         />
       )}
       <aside
+        ref={asideRef}
         id="app-sidebar"
         className={`${open ? 'visible translate-x-0' : 'invisible -translate-x-full'} fixed inset-y-0 left-0 z-40 w-77.5 overflow-hidden bg-neutral-4 transition-[transform,visibility] lg:visible lg:static lg:z-auto lg:h-full lg:w-58 lg:shrink-0 lg:translate-x-0 lg:rounded-3xl`}
       >
