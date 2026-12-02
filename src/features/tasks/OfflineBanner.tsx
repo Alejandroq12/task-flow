@@ -1,19 +1,8 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { onlineManager } from '@tanstack/react-query'
-
-const subscribe = (onChange: () => void) => onlineManager.subscribe(onChange)
-const getSnapshot = () => onlineManager.isOnline()
+import { useEffect, useState } from 'react'
+import { useIsOnline } from '@/features/tasks/use-is-online'
 
 /** How long "You are back online." stays in the live region. */
 export const BACK_ONLINE_MESSAGE_MS = 5000
-
-/**
- * Whether TanStack Query considers the app online. Queries and mutations pause
- * while it is false and resume on their own once the connection returns.
- */
-export function useIsOnline(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot)
-}
 
 /**
  * Explains, while the connection is down, why the board stops refreshing and
