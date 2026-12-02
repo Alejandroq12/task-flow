@@ -48,6 +48,7 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
         aria-modal="true"
         aria-label="Delete task"
         aria-describedby={descriptionId}
+        aria-busy={isPending}
         className="relative flex w-90 flex-col gap-6 bg-neutral-3 p-6 shadow-depth-4"
       >
         <p id={descriptionId} className="w-full text-body-m text-neutral-1">

@@ -106,6 +106,10 @@ describe('DeleteTaskDialog', () => {
     const { onClose, user } = renderDialog()
     await user.click(screen.getByRole('button', { name: 'Delete' }))
 
+    expect(screen.getByRole('alertdialog', { name: 'Delete task' })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    )
     const pending = screen.getByRole('button', { name: 'Deleting…' })
     expect(pending).toHaveAttribute('aria-disabled', 'true')
     // Still focusable, so focus stays inside the dialog.
