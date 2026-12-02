@@ -159,4 +159,16 @@ describe('TaskForm', () => {
     expect(buttons).toHaveLength(2)
     for (const button of buttons) expect(button).toBeDisabled()
   })
+
+  it('keeps showing the save error while a field is edited after a failed save', async () => {
+    const { user } = renderForm({
+      isError: true,
+      initialValues: { ...emptyValues, name: 'Slack', estimate: 'TWO', dueDate: '2026-08-10' },
+    })
+
+    await user.clear(screen.getByRole('textbox', { name: 'Task name' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('The task could not be created.')
+    expect(screen.queryByText('A task title is required.')).not.toBeInTheDocument()
+  })
 })

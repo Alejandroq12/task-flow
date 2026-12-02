@@ -152,6 +152,9 @@ export function TaskForm({
     positionValid ? null : `Position must be a whole number from ${POSITION_RANGE}.`,
   ].filter((message): message is string => message !== null)
   const canSubmit = missing.length === 0
+  // Problems are listed only once a submit has asked for them, so a title
+  // cleared after a failed save keeps showing the save error, not the checklist.
+  const showMissing = showValidation && !canSubmit
   const invalidProps = (invalid: boolean) =>
     showValidation && invalid ? { 'aria-invalid': true, 'aria-describedby': errorId } : {}
   // Both submit buttons (mobile header and desktop footer) share this state so
@@ -525,20 +528,20 @@ export function TaskForm({
             </label>
           )}
         </div>
-        {(isError || (showValidation && !canSubmit)) && (
+        {(isError || showMissing) && (
           <div
             id={errorId}
             role="alert"
             className="w-full rounded bg-primary-4/10 px-4 py-2 text-body-m text-primary-4"
           >
-            {canSubmit ? (
-              errorMessage
-            ) : (
+            {showMissing ? (
               <ul className="space-y-1">
                 {missing.map((message) => (
                   <li key={message}>{message}</li>
                 ))}
               </ul>
+            ) : (
+              errorMessage
             )}
           </div>
         )}
