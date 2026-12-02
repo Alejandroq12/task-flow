@@ -262,6 +262,17 @@ describe('DatePicker bounds', () => {
     expect(screen.getByText('Aug 2026')).toBeInTheDocument()
   })
 
+  it('opens on the nearest allowed month when the value is out of range', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="2026-01-10" min="2026-08-01" onSelect={vi.fn()} />)
+    expect(screen.getByText('Aug 2026')).toBeInTheDocument()
+
+    const next = screen.getByRole('button', { name: 'Next month' })
+    expect(next).toHaveAttribute('aria-disabled', 'false')
+    await user.click(next)
+    expect(screen.getByText('Sep 2026')).toBeInTheDocument()
+  })
+
   it('puts the first selectable day in the Tab order when today is out of range', () => {
     const { container } = render(<DatePicker value="" min="2026-09-15" onSelect={vi.fn()} />)
     expect(screen.getByText('Sep 2026')).toBeInTheDocument()
@@ -318,6 +329,24 @@ describe('DatePickerDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'OK' }))
     expect(onConfirm).toHaveBeenCalledWith('2026-09-15')
+  })
+
+  it('stages the nearest allowed day when the value is out of range', async () => {
+    const user = userEvent.setup()
+    const onConfirm = vi.fn()
+    render(
+      <DatePickerDialog
+        value="2026-12-24"
+        max="2026-10-31"
+        onCancel={vi.fn()}
+        onConfirm={onConfirm}
+      />,
+    )
+    expect(screen.getByRole('grid', { name: 'October 2026' })).toBeInTheDocument()
+    expect(day('Saturday, October 31, 2026')).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(screen.getByRole('button', { name: 'OK' }))
+    expect(onConfirm).toHaveBeenCalledWith('2026-10-31')
   })
 
   it('shows the staged day in the headline', async () => {

@@ -11,13 +11,16 @@ import {
 } from '@/lib/date'
 
 /**
- * The month on show, starting on `value`, or on the selectable day nearest to
- * today when there is none. `canMoveView` says whether paging by `deltaMonths`
- * reaches a month with any selectable day; `moveView` ignores pages that don't.
+ * The month on show, starting on the selectable day nearest to `value`, or to
+ * today when there is none. A value outside `range` is pulled inside it, since
+ * paging only reaches months with a selectable day and could never leave a
+ * month outside the range. `canMoveView` says whether paging by `deltaMonths`
+ * reaches such a month; `moveView` ignores pages that don't.
  */
 export function useMonthView(value: string, range: DayRange) {
   const today = new Date()
-  const initial = parseIsoDay(value) ?? parseIsoDay(clampDay(toIsoDay(today), range)) ?? today
+  const start = parseIsoDay(value) === null ? toIsoDay(today) : value
+  const initial = parseIsoDay(clampDay(start, range)) ?? today
   const [viewYear, setViewYear] = useState(initial.getFullYear())
   const [viewMonth, setViewMonth] = useState(initial.getMonth())
 
