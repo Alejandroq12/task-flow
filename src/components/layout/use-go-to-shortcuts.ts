@@ -38,8 +38,10 @@ export function useGoToShortcuts() {
       if (event.key === 'Shift' || shouldIgnoreShortcut(event) || isInOpenPanel(event.target)) {
         return
       }
-      // Lower-cased so Shift or Caps Lock do not break the sequence.
-      const key = event.key.toLowerCase()
+      // Lower-cased so Shift or Caps Lock do not break the sequence. Browser
+      // autofill fires keydown events with no `key` at all, despite the DOM
+      // types; they count as some other key instead of throwing here.
+      const key = (event.key as string | undefined)?.toLowerCase() ?? ''
       if (armed) {
         disarm()
         const target = GO_TO_SHORTCUTS.find((shortcut) => shortcut.key === key)

@@ -107,6 +107,18 @@ describe('useGoToShortcuts', () => {
     }
   })
 
+  it('treats a keydown with no key, as autofill sends, as some other key', async () => {
+    const user = userEvent.setup()
+    renderShell()
+    await user.keyboard('g')
+    // A bare Event, like autofill's: no key, no modifier flags.
+    act(() => {
+      window.dispatchEvent(new Event('keydown'))
+    })
+    await user.keyboard('s')
+    expect(path().textContent).toBe('/my-task')
+  })
+
   it('ignores the sequence with a modifier held', async () => {
     const user = userEvent.setup()
     renderShell()
