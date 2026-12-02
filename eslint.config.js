@@ -84,6 +84,39 @@ export default defineConfig(
     rules: { 'no-restricted-imports': restrictImports() },
   },
   {
+    // lib.dom declares these window properties as globals, so a local that was
+    // never declared (or is out of scope) still typechecks: a bare `status`
+    // reads window.status, a string, not the task's status. Write `window.x`
+    // when the browser global is really meant.
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...[
+          'blur',
+          'close',
+          'closed',
+          'event',
+          'focus',
+          'length',
+          'name',
+          'open',
+          'opener',
+          'origin',
+          'parent',
+          'print',
+          'self',
+          'status',
+          'stop',
+          'top',
+        ].map((name) => ({
+          name,
+          message: `Bare \`${name}\` is a window property; declare the variable, or write window.${name}.`,
+        })),
+      ],
+    },
+  },
+  {
     // Shared code serves every feature, so it must not depend on one.
     files: ['src/components/**', 'src/lib/**'],
     rules: {
