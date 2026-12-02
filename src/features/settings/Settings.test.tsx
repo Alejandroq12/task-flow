@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Settings } from '@/features/settings/Settings'
+import { makeFixtureProfile, tasksRequestMock } from '@/test/fixtures'
+import type { ProfileQuery } from '@/graphql/generated/graphql'
+
+vi.mock('@/lib/graphql-client', () => ({
+  graphqlClient: { request: vi.fn() },
+}))
+
+// Midday UTC lands on the same calendar day in every test-runner timezone.
+const CREATED_AT = '2026-01-15T12:00:00.000Z'
+const UPDATED_AT = '2026-03-20T12:00:00.000Z'
+
+function mockProfile(overrides: Partial<ProfileQuery['profile']> = {}) {
+  const profile = { ...makeFixtureProfile(), createdAt: CREATED_AT, updatedAt: UPDATED_AT }
+  tasksRequestMock().mockResolvedValue({ profile: { ...profile, ...overrides } })
+}
+
+function renderSettings() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <Settings />
+    </QueryClientProvider>,
+  )
+}
+
+beforeEach(() => {
+  tasksRequestMock().mockReset()
+})
+
+describe('Settings', () => {
+  it('announces loading while the profile is fetched', () => {
+    tasksRequestMock().mockImplementation(() => new Promise(() => undefined))
+    renderSettings()
+    expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(/loading your profile/i)
+  })
+
+  it('renders every profile field', async () => {
+    mockProfile()
+    renderSettings()
+    const card = within(await screen.findByRole('region', { name: 'Profile' }))
+    expect(card.getByRole('heading', { level: 2, name: 'Julio Quezada' })).toBeInTheDocument()
+    expect(card.getAllByText('julio@example.com').length).toBeGreaterThan(0)
+    expect(card.getByText('Candidate')).toBeInTheDocument()
+    expect(card.getByText('Not provided by the API')).toBeInTheDocument()
+    expect(card.getByText('January 15, 2026')).toHaveAttribute('datetime', CREATED_AT)
+    expect(card.getByText('March 20, 2026')).toHaveAttribute('datetime', UPDATED_AT)
+  })
+
+  it('shows "Unknown" for a malformed timestamp', async () => {
+    mockProfile({ updatedAt: 'not-a-date' })
+    renderSettings()
+    expect(await screen.findByText('Unknown')).toBeInTheDocument()
+    expect(screen.queryByText(/invalid date/i)).not.toBeInTheDocument()
+  })
+
+  it('falls back to the placeholder when the avatar fails to load', async () => {
+    mockProfile({ avatar: 'https://example.com/broken.png' })
+    const { container } = renderSettings()
+    await screen.findByRole('region', { name: 'Profile' })
+    const avatar = container.querySelector('img')
+    if (!avatar) throw new Error('expected the profile avatar to render')
+    expect(avatar).toHaveAttribute('src', 'https://example.com/broken.png')
+    fireEvent.error(avatar)
+    expect(avatar.getAttribute('src')).toMatch(/avatar\.png$/)
+  })
+
+  it('reports a failed load and recovers on retry', async () => {
+    const user = userEvent.setup()
+    mockProfile()
+    tasksRequestMock().mockRejectedValueOnce(new Error('network down'))
+    renderSettings()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/loading your profile/i)
+    await user.click(screen.getByRole('button', { name: /try again/i }))
+    expect(await screen.findByRole('region', { name: 'Profile' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
