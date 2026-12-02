@@ -43,7 +43,8 @@ export function useDialogFocus(onEscape: () => void) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onEscapeRef.current()
+      // Escape during IME composition cancels the composition, not the dialog.
+      if (event.key === 'Escape' && !event.isComposing) onEscapeRef.current()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {

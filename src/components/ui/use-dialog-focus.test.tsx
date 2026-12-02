@@ -38,6 +38,13 @@ describe('useDialogFocus', () => {
     expect(onEscape).not.toHaveBeenCalled()
   })
 
+  it('ignores Escape while an IME composition is in progress', () => {
+    const onEscape = vi.fn()
+    render(<Dialog onEscape={onEscape} />)
+    fireEvent.keyDown(window, { key: 'Escape', isComposing: true })
+    expect(onEscape).not.toHaveBeenCalled()
+  })
+
   it('uses the latest onEscape after a re-render', () => {
     const first = vi.fn()
     const second = vi.fn()
