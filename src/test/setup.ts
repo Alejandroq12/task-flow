@@ -10,6 +10,11 @@ afterEach(() => {
   // would otherwise hand frozen clocks to every test after it in the file.
   // Runs after the file's own afterEach hooks, so they still see fake timers.
   vi.useRealTimers()
+  // Same for vi.stubGlobal / vi.stubEnv: a file that forgets its own
+  // unstubAll* call (or fails before reaching it) would leave, say, a stubbed
+  // matchMedia or fetch for every later test in that file.
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   // The theme choice and collapsed sections persist in web storage; empty it
   // so one test's clicks cannot steer the next. The api/ tests run in Node,
   // which has no window and no storage to clear.

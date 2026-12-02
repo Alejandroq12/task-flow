@@ -13,16 +13,21 @@ describe('the shared afterEach in setup.ts', () => {
     document.documentElement.dataset.theme = 'light'
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2000-01-01T00:00:00Z'))
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    vi.stubEnv('VITE_LEFT_OVER', 'yes')
 
     expect(screen.getByText('Left over')).toBeInTheDocument()
   })
 
-  it('step 2: starts from a clean page, storage, theme and clock', () => {
+  it('step 2: starts from a clean page, storage, theme, clock and globals', () => {
     expect(screen.queryByText('Left over')).not.toBeInTheDocument()
     expect(window.localStorage).toHaveLength(0)
     expect(window.sessionStorage).toHaveLength(0)
     expect(document.documentElement.dataset.theme).toBeUndefined()
     expect(vi.isFakeTimers()).toBe(false)
     expect(new Date().getFullYear()).toBeGreaterThan(2000)
+    // jsdom has no matchMedia of its own.
+    expect('matchMedia' in window).toBe(false)
+    expect(import.meta.env.VITE_LEFT_OVER).toBeUndefined()
   })
 })
