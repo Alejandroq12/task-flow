@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { graphqlClient } from '@/lib/graphql-client'
 import { DeleteTaskDocument, updateCachedTasks } from '@/features/tasks/queries'
-import { useTaskMutation } from '@/features/tasks/use-task-mutation'
+import { saveErrorHint, useTaskMutation } from '@/features/tasks/use-task-mutation'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import type { ApiTask } from '@/features/tasks/types'
 import type { DeleteTaskInput } from '@/graphql/generated/graphql'
@@ -60,7 +60,7 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
             role="alert"
             className="w-full rounded bg-primary-4/10 px-4 py-2 text-body-m text-primary-4"
           >
-            The task could not be deleted. Check your connection and try again.
+            The task could not be deleted. {saveErrorHint(deleteTask.error)}
           </div>
         )}
         <div className="flex items-center justify-end">

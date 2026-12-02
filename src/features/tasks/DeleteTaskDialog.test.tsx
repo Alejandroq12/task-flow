@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { onlineManager } from '@tanstack/react-query'
+import { ClientError } from 'graphql-request'
 import { NotificationsContext } from '@/components/ui/notifications-context'
 import { DeleteTaskDialog } from '@/features/tasks/DeleteTaskDialog'
 import { DeleteTaskDocument, taskKeys } from '@/features/tasks/queries'
@@ -120,6 +121,25 @@ describe('DeleteTaskDialog', () => {
     expect(notify).toHaveBeenCalledWith('The task “Slack” could not be deleted.', 'error')
     expect(onClose).not.toHaveBeenCalled()
     expect(cachedIds(queryClient)).toEqual([['task-1', 'task-2', 'task-3', 'task-4'], ['task-1']])
+  })
+
+  it('blames the connection only when the request got no answer', async () => {
+    tasksRequestMock().mockRejectedValue(new Error('network down'))
+    const { user } = renderDialog()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/check your connection/i)
+
+    tasksRequestMock().mockRejectedValue(
+      new ClientError(
+        { status: 500, headers: new Headers(), body: '' },
+        { query: 'mutation DeleteTask { deleteTask { id } }' },
+      ),
+    )
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await vi.waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/server could not complete it/i)
+    })
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/connection/i)
   })
 
   it('clears the error and closes when a retry succeeds', async () => {

@@ -9,7 +9,7 @@ import {
 } from '@/features/tasks/queries'
 import { dueDateToIso } from '@/features/tasks/task-display'
 import { TaskForm } from '@/features/tasks/TaskForm'
-import { useTaskMutation } from '@/features/tasks/use-task-mutation'
+import { saveErrorHint, useTaskMutation } from '@/features/tasks/use-task-mutation'
 import type { ApiTask } from '@/features/tasks/types'
 import type { TaskFormSubmitValues } from '@/features/tasks/task-form-values'
 import type { UpdateTaskInput } from '@/graphql/generated/graphql'
@@ -82,7 +82,7 @@ export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () =>
       submitLabel="Update"
       // Offline, the mutation waits for the connection instead of failing.
       pendingLabel={updateTask.isPaused ? 'Waiting for connection…' : 'Updating…'}
-      errorMessage="The task could not be updated. Check your connection and try again."
+      errorMessage={`The task could not be updated. ${saveErrorHint(updateTask.error)}`}
       showStatus
       showPosition
       initialValues={{

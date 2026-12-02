@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ClientError } from 'graphql-request'
 import { useNotify } from '@/components/ui/notifications-context'
 import { taskKeys } from '@/features/tasks/queries'
 
@@ -19,6 +20,18 @@ export interface TaskMutationOptions<TData, TInput> {
   onClose: () => void
   /** Runs after a success, before the form closes. */
   onSuccess?: (data: TData) => void
+}
+
+/**
+ * What to suggest after a failed save, for the inline error. Only a request
+ * that got no answer points at the connection; when the server answered with
+ * an error, blaming the user's connection would send them looking in the
+ * wrong place.
+ */
+export function saveErrorHint(error: Error | null): string {
+  return error instanceof ClientError
+    ? 'The server could not complete it. Try again in a moment.'
+    : 'Check your connection and try again.'
 }
 
 const messageFor = <TInput>(message: TaskMutationMessage<TInput>, input: TInput) =>

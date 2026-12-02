@@ -3,7 +3,7 @@ import { CreateTaskDocument } from '@/features/tasks/queries'
 import { dueDateToIso } from '@/features/tasks/task-display'
 import { TaskForm } from '@/features/tasks/TaskForm'
 import { requestScrollToTask } from '@/features/tasks/scroll-request'
-import { useTaskMutation } from '@/features/tasks/use-task-mutation'
+import { saveErrorHint, useTaskMutation } from '@/features/tasks/use-task-mutation'
 import type { CreateTaskInput } from '@/graphql/generated/graphql'
 
 export function CreateTaskModal({ onClose }: { onClose: () => void }) {
@@ -23,7 +23,7 @@ export function CreateTaskModal({ onClose }: { onClose: () => void }) {
       submitLabel="Create"
       // Offline, the mutation waits for the connection instead of failing.
       pendingLabel={createTask.isPaused ? 'Waiting for connection…' : 'Creating…'}
-      errorMessage="The task could not be created. Check your connection and try again."
+      errorMessage={`The task could not be created. ${saveErrorHint(createTask.error)}`}
       initialValues={{
         name: '',
         estimate: null,
