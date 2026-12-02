@@ -190,6 +190,10 @@ function NavButton({
   )
 }
 
+/**
+ * Compact desktop calendar. Clicking a day (or Today) reports it right away
+ * through `onSelect`; `value` is a YYYY-MM-DD string or '' for none.
+ */
 export function DatePicker({ value, onSelect }: DatePickerProps) {
   const { today, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
   const todayIso = toIso(today)
@@ -297,6 +301,10 @@ interface DatePickerDialogProps {
   onConfirm: (iso: string) => void
 }
 
+/**
+ * Full-width mobile calendar. Days only stage a choice; OK reports it through
+ * `onConfirm` and Cancel discards it. Starts on `value`, or today when empty.
+ */
 export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialogProps) {
   const { today, initial, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
   const [pending, setPending] = useState(toIso(initial))
