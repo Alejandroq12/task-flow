@@ -221,9 +221,11 @@ describe('Dashboard', () => {
       await user.clear(title)
       await user.type(title, 'Slack v2{Enter}')
 
-      expect(await screen.findByRole('heading', { level: 3, name: 'Slack v2' })).toBeInTheDocument()
+      // The card shows the new title while the save is still out, so wait for
+      // the confirmation rather than the heading before checking the dialog.
+      expect(await screen.findByText('Task “Slack v2” updated.')).toBeInTheDocument()
       expect(screen.queryByRole('dialog', { name: 'Edit task' })).not.toBeInTheDocument()
-      expect(screen.getByText('Task “Slack v2” updated.')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Slack v2' })).toBeInTheDocument()
       // Back on the options button of the same card, not on <body>.
       expect(screen.getByRole('button', { name: 'Task options for Slack v2' })).toHaveFocus()
     })
