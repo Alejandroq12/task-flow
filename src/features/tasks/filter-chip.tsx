@@ -3,7 +3,7 @@ import { CloseIcon } from '@/features/tasks/icons'
 
 const chipClasses = (active: boolean) =>
   `flex items-center gap-2 rounded px-4 py-1 text-body-m whitespace-nowrap ${
-    active ? 'bg-neutral-2/10 font-semibold text-neutral-1' : 'text-neutral-2'
+    active ? 'bg-neutral-2/10 font-semibold text-neutral-1' : 'text-neutral-2 hover:text-neutral-1'
   }`
 
 interface FilterChipProps {
