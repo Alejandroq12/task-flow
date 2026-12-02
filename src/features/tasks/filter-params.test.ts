@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FILTER_PARAM_KEYS,
   filterInputFromParams,
   hasActiveFilters,
   parseDueParam,
@@ -132,5 +133,27 @@ describe('hasActiveFilters', () => {
 
   it('is true when any valid filter is set', () => {
     expect(hasActiveFilters(params('estimate=ONE'))).toBe(true)
+  })
+})
+
+describe('FILTER_PARAM_KEYS', () => {
+  const singleFilters = [
+    'q=slack',
+    'status=DONE',
+    'estimate=FOUR',
+    'tags=IOS',
+    'due=2026-08-06',
+    'owner=u1',
+  ]
+
+  it.each(singleFilters)('%s narrows the query on its own', (query) => {
+    expect(hasActiveFilters(params(query))).toBe(true)
+  })
+
+  it('lists every param the parser reads, so clearing them removes all filters', () => {
+    const all = params(singleFilters.join('&'))
+    for (const key of FILTER_PARAM_KEYS) all.delete(key)
+    expect(hasActiveFilters(all)).toBe(false)
+    expect(all.toString()).toBe('')
   })
 })
