@@ -7,7 +7,7 @@ import { useViewLayout } from '@/components/layout/view-layout'
 
 export function MyTask() {
   const { layout } = useViewLayout()
-  const { input, filtered } = useTaskFilters()
+  const { input, filtered, sort } = useTaskFilters()
   const profile = useProfile()
 
   return (
@@ -29,6 +29,7 @@ export function MyTask() {
           input={{ ...input, assigneeId: profile.data.profile.id }}
           layout={layout}
           filtered={filtered}
+          sort={sort}
         />
       )}
     </TasksPage>

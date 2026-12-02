@@ -5,10 +5,10 @@ import { useViewLayout } from '@/components/layout/view-layout'
 
 export function Dashboard() {
   const { layout } = useViewLayout()
-  const { input, filtered } = useTaskFilters()
+  const { input, filtered, sort } = useTaskFilters()
   return (
     <TasksPage title="Dashboard">
-      <TasksView input={input} layout={layout} filtered={filtered} />
+      <TasksView input={input} layout={layout} filtered={filtered} sort={sort} />
     </TasksPage>
   )
 }

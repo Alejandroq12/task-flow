@@ -5,6 +5,7 @@ import { TaskBoard } from '@/features/tasks/TaskBoard'
 import { TaskList } from '@/features/tasks/TaskList'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
 import { groupTasksByStatus, STATUS_COLUMNS } from '@/features/tasks/task-display'
+import { sortTasks, type TaskSort } from '@/features/tasks/sort-tasks'
 import type { BoardLayout } from '@/components/layout/view-layout'
 import type { FilterTaskInput } from '@/graphql/generated/graphql'
 
@@ -44,9 +45,16 @@ interface TasksViewProps {
   input?: FilterTaskInput
   layout?: BoardLayout
   filtered?: boolean
+  /** Order of the tasks inside each status column; null keeps board order. */
+  sort?: TaskSort | null
 }
 
-export function TasksView({ input = {}, layout = 'grid', filtered = false }: TasksViewProps) {
+export function TasksView({
+  input = {},
+  layout = 'grid',
+  filtered = false,
+  sort = null,
+}: TasksViewProps) {
   const {
     data: tasks,
     isPending,
@@ -63,8 +71,18 @@ export function TasksView({ input = {}, layout = 'grid', filtered = false }: Tas
 
   // Structural sharing keeps `tasks` referentially stable across refetches
   // that change nothing, so the columns are regrouped and re-sorted only when
-  // the tasks really change, not on every fetch-status re-render.
-  const columns = useMemo(() => (tasks === undefined ? [] : groupTasksByStatus(tasks)), [tasks])
+  // the tasks or the sort really change, not on every fetch-status re-render.
+  // Sorting is stable, so ties keep their board position order.
+  const columns = useMemo(
+    () =>
+      tasks === undefined
+        ? []
+        : groupTasksByStatus(tasks).map((column) => ({
+            ...column,
+            tasks: sortTasks(column.tasks, sort),
+          })),
+    [tasks, sort],
+  )
 
   if (isPending) return <TasksSkeleton layout={layout} />
 
