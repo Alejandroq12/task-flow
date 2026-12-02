@@ -123,9 +123,7 @@ describe('eslint.config.js', { timeout: 60_000 }, () => {
   describe('tests', () => {
     it('may build fixture DOM from HTML', async () => {
       const code = "document.body.innerHTML = '<p>Fixture</p>'\nexport {}\n"
-      expect(await rulesHit(code, 'src/lib/date.test.ts')).not.toContain(
-        'no-restricted-properties',
-      )
+      expect(await rulesHit(code, 'src/lib/date.test.ts')).not.toContain('no-restricted-properties')
     })
 
     it.each(['only', 'skip'])('rejects a leftover it.%s', async (modifier) => {
