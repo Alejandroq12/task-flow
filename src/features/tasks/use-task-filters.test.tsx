@@ -26,6 +26,11 @@ describe('useTaskFilters', () => {
     })
   })
 
+  it('is not filtered by values the API would never receive', () => {
+    const { result } = renderAt('/?q=%20%20&status=NOPE&tags=,&due=2026-02-30&owner=%20')
+    expect(result.current).toEqual({ input: {}, filtered: false, sort: null })
+  })
+
   it('reads the sort order without treating it as a filter', () => {
     const { result } = renderAt('/?sort=points')
     expect(result.current).toEqual({ input: {}, filtered: false, sort: 'points' })
