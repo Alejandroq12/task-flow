@@ -6,7 +6,6 @@ import {
   patchCachedTask,
   TaskFieldsFragment,
   UpdateTaskDocument,
-  updateCachedTasks,
   usersQueryOptions,
 } from '@/features/tasks/queries'
 import { dueDateToIso } from '@/features/tasks/task-display'
@@ -98,14 +97,12 @@ export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () =>
         patchCachedTask(queryClient, id, replaced)
       }
     },
-    // Show the saved values right away; otherwise the card keeps its old
-    // values for a moment after the dialog closes, as if the edit was lost.
-    // The refetch that follows still re-applies the filters.
+    // Swap the preview for the values the server saved (it may have moved the
+    // position, and fills in an assignee the user list did not have). The
+    // refetch that follows still re-applies the filters.
     onSuccess: ({ updateTask: saved }) => {
       const fields = readFragment(TaskFieldsFragment, saved)
-      updateCachedTasks(queryClient, (tasks) =>
-        tasks.map((t) => (t.id === fields.id ? { ...t, ...fields } : t)),
-      )
+      patchCachedTask(queryClient, fields.id, fields)
     },
   })
 
