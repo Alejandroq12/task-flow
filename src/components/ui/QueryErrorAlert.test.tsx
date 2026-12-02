@@ -46,6 +46,29 @@ describe('QueryErrorAlert', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
+  it('says so when a retry fails, even if the message has not changed', () => {
+    const onRetry = vi.fn()
+    const { rerender } = render(<QueryErrorAlert message="Loading failed." onRetry={onRetry} />)
+    expect(screen.getByRole('alert')).not.toHaveTextContent('The retry did not work.')
+    rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} retrying />)
+    expect(screen.getByRole('alert')).not.toHaveTextContent('The retry did not work.')
+    rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('The retry did not work.')
+  })
+
+  it('reports each failed retry as a new message', () => {
+    const onRetry = vi.fn()
+    const { rerender } = render(<QueryErrorAlert message="Loading failed." onRetry={onRetry} />)
+    rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} retrying />)
+    rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} />)
+    const first = screen.getByText('The retry did not work.')
+    rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} retrying />)
+    rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} />)
+    // A fresh node, so the alert reads it out again.
+    expect(first).not.toBeInTheDocument()
+    expect(screen.getByText('The retry did not work.')).toBeInTheDocument()
+  })
+
   it('hands focus to the surrounding region once a retry succeeds', async () => {
     const user = userEvent.setup()
     function Results({ failed }: { failed: boolean }) {

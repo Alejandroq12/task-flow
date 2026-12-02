@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ALERT_ACTION_CLASS, ALERT_PANEL_CLASS } from '@/components/ui/alert-styles'
 import { focusableAncestor } from '@/components/ui/focus-fallback'
 
@@ -11,6 +11,15 @@ interface QueryErrorAlertProps {
 
 export function QueryErrorAlert({ message, onRetry, retrying = false }: QueryErrorAlertProps) {
   const buttonRef = useRef<HTMLButtonElement>(null)
+  // A retry that works unmounts the alert, so one that settles while it is
+  // still up has failed. The message often reads the same as before, which
+  // would leave screen reader users with only the button's label flipping back.
+  const [wasRetrying, setWasRetrying] = useState(retrying)
+  const [failedRetries, setFailedRetries] = useState(0)
+  if (retrying !== wasRetrying) {
+    setWasRetrying(retrying)
+    if (!retrying) setFailedRetries((count) => count + 1)
+  }
   // A retry that works replaces the alert with the content, taking the focused
   // button with it. A layout cleanup runs while the button is still in the
   // DOM, so focus can go to the region around it rather than to <body>.
@@ -26,6 +35,12 @@ export function QueryErrorAlert({ message, onRetry, retrying = false }: QueryErr
   return (
     <div role="alert" className={ALERT_PANEL_CLASS}>
       <p>{message}</p>
+      {/* Keyed by the count so each failure is a new node the alert reads out. */}
+      {failedRetries > 0 && (
+        <p key={failedRetries} className="sr-only">
+          The retry did not work.
+        </p>
+      )}
       {/* aria-disabled rather than disabled: disabling the focused button would
           drop focus to <body>, and a keyboard user retrying again after another
           failure would have to find their way back. */}
