@@ -121,8 +121,10 @@ export function NotificationsBell() {
                     >
                       {timeFormat.format(item.createdAt)}
                     </time>
+                    {/* primary-1 rather than primary-2: the light theme darkens
+                        primary-1 for text, but leaves primary-2 pale (under 2:1). */}
                     {newIds.has(item.id) && (
-                      <span className="ml-2 text-body-s font-semibold text-primary-2">New</span>
+                      <span className="ml-2 text-body-s font-semibold text-primary-1">New</span>
                     )}
                   </li>
                 ))}
