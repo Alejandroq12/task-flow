@@ -261,15 +261,17 @@ export function AssigneeField({
             <p role="alert" className="text-primary-4">
               Could not load users.
             </p>
+            {/* aria-disabled rather than disabled: disabling the focused button
+                would drop focus out of the menu while the retry runs. */}
             <button
               type="button"
-              disabled={users.isFetching}
+              aria-disabled={users.isFetching}
               onClick={() => {
-                void users.refetch()
+                if (!users.isFetching) void users.refetch()
               }}
-              className="text-neutral-1 underline disabled:text-neutral-2"
+              className="text-neutral-1 underline aria-disabled:text-neutral-2"
             >
-              Retry
+              {users.isFetching ? 'Retrying…' : 'Retry'}
             </button>
           </div>
         )}

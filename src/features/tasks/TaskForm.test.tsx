@@ -382,6 +382,20 @@ describe('TaskForm', () => {
       expect(screen.queryByText('Could not load users.')).not.toBeInTheDocument()
     })
 
+    it('keeps focus on Retry while the retry is in flight', async () => {
+      mockUsers(() => Promise.reject(new Error('offline')))
+      const { user } = renderForm()
+
+      await user.click(screen.getByRole('button', { name: 'Assignee' }))
+      const retry = await screen.findByRole('button', { name: 'Retry' })
+      mockUsers(() => new Promise(() => {}))
+      await user.click(retry)
+
+      const retrying = await screen.findByRole('button', { name: 'Retrying…' })
+      expect(retrying).toHaveAttribute('aria-disabled', 'true')
+      expect(retrying).toHaveFocus()
+    })
+
     it('assigns the picked user and closes the menu', async () => {
       const { onSubmit, user } = renderForm({
         initialValues: { ...emptyValues, name: 'Slack', estimate: 'TWO', dueDate: '2026-08-10' },
