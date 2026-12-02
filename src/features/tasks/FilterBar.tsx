@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { usersQueryOptions } from '@/features/tasks/queries'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
 import { FilterChip, FilterOption } from '@/features/tasks/filter-chip'
+import { FilterChoiceOptions } from '@/features/tasks/filter-choice-options'
 import { FilterOwnerOptions } from '@/features/tasks/filter-owner-options'
 import { dueChipLabel, ownerChipLabel, tagsChipLabel } from '@/features/tasks/filter-labels'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
@@ -34,6 +35,9 @@ import type { TaskTag } from '@/graphql/generated/graphql'
  * and so does the sort order.
  */
 type MenuName = Exclude<FilterParamKey, 'q'> | 'sort'
+
+/** Status filter choices, in board column order. */
+const STATUSES = STATUS_COLUMNS.map((column) => column.status)
 
 /** Sets a filter or sort param, removing it entirely when the value is empty. */
 const writeParam = (params: URLSearchParams, key: MenuName, value: string | null) => {
@@ -173,17 +177,14 @@ export function FilterBar() {
         }}
       >
         <MenuPanel title="Status" className="w-max min-w-40">
-          {STATUS_COLUMNS.map((column) => (
-            <FilterOption
-              key={column.status}
-              selected={column.status === status}
-              onSelect={() => {
-                setParam('status', column.status === status ? null : column.status)
-              }}
-            >
-              {column.title}
-            </FilterOption>
-          ))}
+          <FilterChoiceOptions
+            options={STATUSES}
+            selected={status}
+            labelOf={statusTitle}
+            onSelect={(value) => {
+              setParam('status', value)
+            }}
+          />
         </MenuPanel>
       </FilterChip>
       <FilterChip
@@ -200,17 +201,14 @@ export function FilterBar() {
         }}
       >
         <MenuPanel title="Estimate" className="w-max min-w-31">
-          {POINT_ESTIMATES.map((option) => (
-            <FilterOption
-              key={option}
-              selected={option === estimate}
-              onSelect={() => {
-                setParam('estimate', option === estimate ? null : option)
-              }}
-            >
-              {pointsLabel(option)}
-            </FilterOption>
-          ))}
+          <FilterChoiceOptions
+            options={POINT_ESTIMATES}
+            selected={estimate}
+            labelOf={pointsLabel}
+            onSelect={(value) => {
+              setParam('estimate', value)
+            }}
+          />
         </MenuPanel>
       </FilterChip>
       <FilterChip
@@ -310,17 +308,14 @@ export function FilterBar() {
         clearLabel="Reset sort order"
       >
         <MenuPanel title="Sort by" className="w-max min-w-40">
-          {TASK_SORTS.map((option) => (
-            <FilterOption
-              key={option}
-              selected={option === sort}
-              onSelect={() => {
-                setParam('sort', option === sort ? null : option)
-              }}
-            >
-              {TASK_SORT_LABELS[option]}
-            </FilterOption>
-          ))}
+          <FilterChoiceOptions
+            options={TASK_SORTS}
+            selected={sort}
+            labelOf={(option) => TASK_SORT_LABELS[option]}
+            onSelect={(value) => {
+              setParam('sort', value)
+            }}
+          />
         </MenuPanel>
       </FilterChip>
       {activeFilters > 0 && (
