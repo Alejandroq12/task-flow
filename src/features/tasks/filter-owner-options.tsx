@@ -1,6 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query'
-import avatarUrl from '@/assets/avatar.png'
-import { avatarSrc } from '@/lib/avatar'
+import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
 import { FilterOption } from '@/features/tasks/filter-chip'
 import type { UsersQuery } from '@/graphql/generated/graphql'
 
@@ -46,7 +45,8 @@ export function FilterOwnerOptions({ users, selected, onSelect }: FilterOwnerOpt
           }}
           className="h-14"
         >
-          <img className="size-8 rounded-full" src={avatarSrc(user.avatar) ?? avatarUrl} alt="" />
+          {/* Shared with task cards: a broken avatar URL falls back to the placeholder. */}
+          <AssigneeAvatar avatar={user.avatar} alt="" />
           {user.fullName}
         </FilterOption>
       ))}

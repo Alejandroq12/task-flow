@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useQuery } from '@tanstack/react-query'
 import { FilterOwnerOptions } from '@/features/tasks/filter-owner-options'
@@ -56,6 +56,17 @@ describe('FilterOwnerOptions', () => {
     expect(sam.querySelector('img')).toHaveAttribute('src', 'https://example.com/sam.png')
     const jane = screen.getByRole('button', { name: 'Jane Doe' })
     expect(jane.querySelector('img')?.getAttribute('src')).not.toBe('')
+  })
+
+  it('falls back to the placeholder when an avatar fails to load', async () => {
+    renderOptions()
+    const avatar = (await screen.findByRole('button', { name: 'Sam Lee' })).querySelector('img')
+    if (avatar === null) throw new Error('expected an avatar')
+    fireEvent.error(avatar)
+    expect(avatar.getAttribute('src')).not.toBe('https://example.com/sam.png')
+    expect(avatar.getAttribute('src')).toBe(
+      screen.getByRole('button', { name: 'Jane Doe' }).querySelector('img')?.getAttribute('src'),
+    )
   })
 
   it('marks the selected user as pressed', async () => {
