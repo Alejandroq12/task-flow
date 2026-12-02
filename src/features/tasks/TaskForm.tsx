@@ -241,6 +241,7 @@ export function TaskForm({
             aria-required="true"
             {...invalidProps('name')}
             placeholder="Task Title"
+            autoComplete="off"
             value={name}
             onChange={(event) => {
               setName(event.target.value)
