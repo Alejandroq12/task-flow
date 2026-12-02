@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import avatarUrl from '@/assets/avatar.png'
-import { avatarSrc } from '@/lib/avatar'
 import { usersQueryOptions } from '@/features/tasks/queries'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
 import { FilterChip, FilterOption } from '@/features/tasks/filter-chip'
+import { FilterOwnerOptions } from '@/features/tasks/filter-owner-options'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
 import {
   POINT_ESTIMATES,
@@ -301,43 +300,13 @@ export function FilterBar() {
         }}
       >
         <MenuPanel title="Owner" className="max-h-80 w-60 overflow-y-auto">
-          {users.isPending && (
-            <p role="status" className="px-4 py-2 text-body-m text-neutral-2">Loading users…</p>
-          )}
-          {users.isError && (
-            <div className="flex items-center justify-between gap-2 px-4 py-2">
-              <p role="alert" className="text-body-m text-primary-4">Could not load users.</p>
-              <button
-                type="button"
-                onClick={() => {
-                  void users.refetch()
-                }}
-                className="rounded text-body-m font-semibold text-neutral-1 underline"
-              >
-                Retry
-              </button>
-            </div>
-          )}
-          {users.data?.users.length === 0 && (
-            <p className="px-4 py-2 text-body-m text-neutral-2">No users found.</p>
-          )}
-          {(users.data?.users ?? []).map((user) => (
-            <FilterOption
-              key={user.id}
-              selected={user.id === owner}
-              onSelect={() => {
-                setParam('owner', user.id === owner ? null : user.id)
-              }}
-              className="h-14"
-            >
-              <img
-                className="size-8 rounded-full"
-                src={avatarSrc(user.avatar) ?? avatarUrl}
-                alt=""
-              />
-              {user.fullName}
-            </FilterOption>
-          ))}
+          <FilterOwnerOptions
+            users={users}
+            selected={owner}
+            onSelect={(id) => {
+              setParam('owner', id)
+            }}
+          />
         </MenuPanel>
       </FilterChip>
       <FilterChip
