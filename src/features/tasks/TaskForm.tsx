@@ -112,7 +112,7 @@ export function TaskForm({
   const selectedAssignee = users.data?.users.find((user) => user.id === assigneeId)
   // Placeholder for an assignee we cannot show yet, so an assigned task never
   // looks unassigned while users load or after that request fails.
-  const unresolvedAssignee =
+  const assigneePlaceholder =
     assigneeId === null || selectedAssignee !== undefined
       ? 'Assignee'
       : users.isPending
@@ -336,7 +336,7 @@ export function TaskForm({
               selectedAssignee === undefined ? (
                 <>
                   <UserIcon className="size-6" />
-                  {unresolvedAssignee}
+                  {assigneePlaceholder}
                 </>
               ) : (
                 <>
