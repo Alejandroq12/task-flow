@@ -2,16 +2,29 @@ import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'rea
 
 const FOCUSABLE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]'
 
+function isRadio(el: HTMLElement): el is HTMLInputElement {
+  return el instanceof HTMLInputElement && el.type === 'radio'
+}
+
 /**
  * Controls Tab can reach inside `container`, in DOM order. `:disabled` also
  * covers controls inside a disabled `<fieldset>`; any negative tabindex takes
  * an element out of the sequence; elements without boxes (hidden, display:
- * none) are skipped.
+ * none) are skipped. A named radio group is a single stop, as in the browser:
+ * its checked radio, or its first one while none is checked.
  */
 function tabbables(container: HTMLElement): HTMLElement[] {
-  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
+  const candidates = [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
     (el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0,
   )
+  return candidates.filter((el) => {
+    if (!isRadio(el) || el.name === '') return true
+    const group = candidates.filter(
+      (other): other is HTMLInputElement =>
+        isRadio(other) && other.name === el.name && other.form === el.form,
+    )
+    return group.some((radio) => radio.checked) ? el.checked : el === group[0]
+  })
 }
 
 /**

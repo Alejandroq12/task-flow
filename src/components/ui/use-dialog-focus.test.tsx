@@ -222,6 +222,26 @@ describe('useDialogFocus Tab cycle', () => {
     expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
   })
 
+  it('treats a radio group as a single stop', async () => {
+    const user = userEvent.setup()
+    render(
+      <TrapDialog>
+        <button type="button">first</button>
+        <fieldset>
+          <legend>Size</legend>
+          <input type="radio" name="size" aria-label="Small" defaultChecked />
+          <input type="radio" name="size" aria-label="Large" />
+        </fieldset>
+      </TrapDialog>,
+    )
+    // Tab leaves the checked radio for the next stop, which is back at the top.
+    screen.getByRole('radio', { name: 'Small' }).focus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(screen.getByRole('radio', { name: 'Small' })).toHaveFocus()
+  })
+
   it('keeps Tab inside when no control can take focus', () => {
     render(
       <TrapDialog>
