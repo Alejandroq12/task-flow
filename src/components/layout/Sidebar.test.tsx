@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { Sidebar } from '@/components/layout/Sidebar'
@@ -151,6 +151,30 @@ describe('Sidebar drawer focus trap', () => {
     await user.tab()
     // On to the next control (visible at desktop width), not back to the top.
     expect(screen.getByRole('button', { name: 'Keyboard shortcuts' })).toHaveFocus()
+  })
+})
+
+describe('Sidebar navigation', () => {
+  it('labels the nav and marks only the current page link', () => {
+    renderSidebar(false, vi.fn(), '/my-task')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    const links = within(nav).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual(['Dashboard', 'My Task', 'Settings'])
+    expect(within(nav).getByRole('link', { name: /my task/i })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(within(nav).getByRole('link', { name: /dashboard/i })).not.toHaveAttribute(
+      'aria-current',
+    )
+  })
+
+  it('marks no link on a page outside the nav', () => {
+    renderSidebar(false, vi.fn(), '/unknown')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    for (const link of within(nav).getAllByRole('link')) {
+      expect(link).not.toHaveAttribute('aria-current')
+    }
   })
 })
 
