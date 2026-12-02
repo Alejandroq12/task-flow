@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ClientError } from 'graphql-request'
-import { shouldRetry } from '@/lib/query-client'
+import { queryClient, shouldRetry } from '@/lib/query-client'
 
 const clientError = (status: number) =>
   new ClientError(
@@ -32,5 +32,18 @@ describe('shouldRetry', () => {
     expect(shouldRetry(0, clientError(200))).toBe(false)
     expect(shouldRetry(0, clientError(401))).toBe(false)
     expect(shouldRetry(0, clientError(404))).toBe(false)
+  })
+})
+
+describe('queryClient', () => {
+  it('retries queries through shouldRetry and keeps them fresh for 30 seconds', () => {
+    const { queries } = queryClient.getDefaultOptions()
+    expect(queries?.retry).toBe(shouldRetry)
+    expect(queries?.staleTime).toBe(30_000)
+  })
+
+  it('does not retry mutations, so a create is never sent twice', () => {
+    // Left unset, TanStack Query does not retry a mutation at all.
+    expect(queryClient.getDefaultOptions().mutations?.retry).toBeUndefined()
   })
 })
