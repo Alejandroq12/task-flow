@@ -170,7 +170,7 @@ function NavButton({
       onClick={() => {
         onNav(delta)
       }}
-      className="flex size-4 items-center justify-center text-neutral-1"
+      className="flex size-6 items-center justify-center text-neutral-1"
     >
       <Icon className="size-4" />
     </button>
@@ -233,7 +233,7 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
       aria-label="Choose due date"
       className="flex w-70 flex-col rounded border border-neutral-2 bg-neutral-5 shadow-depth-4"
     >
-      <div className="flex w-full items-center justify-between px-2 py-2.25">
+      <div className="flex w-full items-center justify-between px-1 py-1.25">
         <div className="flex items-center gap-1">
           <NavButton label="Previous year" delta={-12} Icon={ChevronsLeftIcon} onNav={moveView} />
           <NavButton label="Previous month" delta={-1} Icon={ChevronLeftIcon} onNav={moveView} />
