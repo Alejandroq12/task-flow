@@ -61,7 +61,8 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
   }
 
   // A toast can also go while focused without its button being used: the
-  // stack cap drops the oldest when a new one arrives.
+  // stack cap drops the oldest when a new one arrives, and a repeat of the
+  // same message replaces it.
   const releaseFocus = (button: HTMLButtonElement) => {
     moveFocusOff(button, true)
   }
