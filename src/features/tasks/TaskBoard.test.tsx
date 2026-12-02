@@ -64,6 +64,13 @@ describe('TaskBoard', () => {
     expect(within(done).queryByRole('list')).not.toBeInTheDocument()
   })
 
+  it('points the toggle of an empty column at its empty state', () => {
+    renderBoard()
+    const controls = toggle('Done').getAttribute('aria-controls')
+    expect(controls).not.toBeNull()
+    expect(document.getElementById(controls ?? '')).toHaveTextContent('No tasks')
+  })
+
   it('collapses and expands a column from its heading, keeping the count', async () => {
     const user = userEvent.setup()
     renderBoard()
