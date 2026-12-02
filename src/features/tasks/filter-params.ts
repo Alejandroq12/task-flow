@@ -68,9 +68,11 @@ export function filterInputFromParams(params: URLSearchParams): FilterTaskInput 
   return input
 }
 
+/**
+ * True when the URL narrows the task query. Derived from the parsed input so
+ * ignored values (whitespace-only search, unknown status, bad dates) do not
+ * show "no tasks match your filters" or a pointless "Clear filters" button.
+ */
 export function hasActiveFilters(params: URLSearchParams): boolean {
-  return FILTER_PARAM_KEYS.some((key) => {
-    const value = params.get(key)
-    return value !== null && value !== ''
-  })
+  return Object.keys(filterInputFromParams(params)).length > 0
 }
