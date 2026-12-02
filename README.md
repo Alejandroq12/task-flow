@@ -17,9 +17,9 @@ The app is deployed on Vercel: **[Task Flow](https://task-flow-iota-lime.vercel.
 - **Routing:** React Router 8 (`createBrowserRouter`)
 - **Styling:** Tailwind CSS v4 with design tokens that mirror the Figma design system
 - **Data:** TanStack Query + graphql-request, with GraphQL Code Generator for end-to-end typed operations
-- **Testing:** Vitest + React Testing Library
+- **Testing:** Vitest + React Testing Library + user-event, in jsdom (see [Testing](#testing))
 - **Linting/Formatting:** ESLint (flat config, typescript-eslint type-checked) + Prettier
-- **CI/CD:** GitHub Actions for CI (format check, lint, typecheck, tests, and build on every PR and every push to `main`/`dev`) + Vercel Git integration for CD (auto-deploy on merge, preview deployment per PR)
+- **CI/CD:** GitHub Actions for CI (format check, lint, typecheck, tests with coverage, and build on every PR and every push to `main`/`dev`) + Vercel Git integration for CD (auto-deploy on merge, preview deployment per PR)
 
 ## Setup & Running Locally
 
