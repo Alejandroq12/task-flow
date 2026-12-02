@@ -88,9 +88,10 @@ export function useDialogFocus(onEscape: () => void) {
         lastInside = target
         return
       }
-      // The last focused control may have unmounted since (a closed menu).
-      const fallback = tabbables(container).at(0)
-      ;(lastInside !== null && container.contains(lastInside) ? lastInside : fallback)?.focus()
+      // The last focused control may have unmounted since (a closed menu) or
+      // been disabled (a submit button while saving), and no longer take focus.
+      if (lastInside !== null && container.contains(lastInside)) lastInside.focus()
+      if (!container.contains(document.activeElement)) tabbables(container).at(0)?.focus()
     }
     document.addEventListener('focusin', onFocusIn)
     // A dialog that sets no initial focus would leave it on the page behind.

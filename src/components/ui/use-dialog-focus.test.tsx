@@ -373,6 +373,35 @@ describe('useDialogFocus Tab cycle', () => {
     expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
   })
 
+  it('sends focus that escapes to the first control once the last one is disabled', async () => {
+    const user = userEvent.setup()
+    function Saving() {
+      const [saving, setSaving] = useState(false)
+      return (
+        <>
+          <button type="button">behind</button>
+          <TrapDialog>
+            <button type="button">first</button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                setSaving(true)
+              }}
+            >
+              save
+            </button>
+          </TrapDialog>
+        </>
+      )
+    }
+    render(<Saving />)
+    await user.click(screen.getByRole('button', { name: 'save' }))
+    expect(screen.getByRole('button', { name: 'save' })).toBeDisabled()
+    screen.getByRole('button', { name: 'behind' }).focus()
+    expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
+  })
+
   it('re-enters the cycle from an element focused outside it', async () => {
     const user = userEvent.setup()
     render(
