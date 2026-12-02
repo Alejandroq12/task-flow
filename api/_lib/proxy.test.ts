@@ -302,6 +302,29 @@ describe('proxyGraphqlRequest', () => {
     expect(loggedEvents()).toEqual([])
   })
 
+  it('stays quiet when the browser leaves while the reply is still arriving', async () => {
+    const controller = new AbortController()
+    const body = new ReadableStream<Uint8Array>({
+      start(stream) {
+        stream.enqueue(new TextEncoder().encode('{"data":'))
+      },
+      pull(stream) {
+        // What undici does to the reply once the combined signal aborts.
+        controller.abort()
+        stream.error(new DOMException('aborted', 'AbortError'))
+      },
+    })
+    fetchMock.mockResolvedValue(
+      new Response(body, { headers: { 'content-type': 'application/json' } }),
+    )
+    const response = await proxyGraphqlRequest(
+      appRequest(undefined, { signal: controller.signal }),
+      config,
+    )
+    expect(response.status).toBe(499)
+    expect(loggedEvents()).toEqual([])
+  })
+
   it('answers 502 when the upstream returns something other than JSON', async () => {
     fetchMock.mockResolvedValue(
       new Response('<html>Bad Gateway</html>', {
