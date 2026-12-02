@@ -1,4 +1,5 @@
 import { graphqlError } from './graphql-error.js'
+import { parseGraphqlRequestBody } from './request-body.js'
 
 // Upper bound for a single upstream round trip. Vercel would otherwise keep
 // the function alive (and billed) until its own hard limit, and the client
@@ -55,6 +56,10 @@ export async function proxyGraphqlRequest(
   if (new TextEncoder().encode(body).byteLength > MAX_BODY_BYTES) {
     return graphqlError('Request body is too large.', 413)
   }
+  const graphqlRequest = parseGraphqlRequestBody(body)
+  if (graphqlRequest === null) {
+    return graphqlError('Expected a JSON body of the form { query, variables }.', 400)
+  }
   try {
     const upstream = await fetch(apiUrl, {
       method: 'POST',
@@ -62,7 +67,9 @@ export async function proxyGraphqlRequest(
         'content-type': 'application/json',
         authorization: `Bearer ${apiToken}`,
       },
-      body,
+      // Re-serialize instead of relaying the raw text, so only the validated
+      // fields (no `extensions`, no extra keys) ever reach the upstream API.
+      body: JSON.stringify(graphqlRequest),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     })
     return new Response(await upstream.text(), {
