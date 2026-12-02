@@ -34,8 +34,8 @@ const USER_TYPE_LABELS: Record<UserType, string> = {
  * rather than an empty badge.
  */
 function userTypeLabel(type: UserType): string {
-  const label: string | undefined = USER_TYPE_LABELS[type]
-  return label ?? type
+  const labels: Partial<Record<string, string>> = USER_TYPE_LABELS
+  return labels[type] ?? type
 }
 
 function ProfileSkeleton() {
