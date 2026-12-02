@@ -103,7 +103,7 @@ function TaskRow({ task, index, now }: { task: ApiTask; index: number; now: Date
       </div>
       <div role="cell" className={`${cellBase} ${dueWidth} pr-4 pl-2`}>
         <span className={`text-body-m ${toneText[due.tone]}`}>
-          {titleCase(due.label)}
+          <time dateTime={task.dueDate}>{titleCase(due.label)}</time>
           {due.overdue && <span className="sr-only"> (overdue)</span>}
         </span>
       </div>
