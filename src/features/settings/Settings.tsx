@@ -3,13 +3,16 @@ import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
 import { useProfile } from '@/lib/profile'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
-import type { ProfileQuery } from '@/graphql/generated/graphql'
+import type { ProfileQuery, UserType } from '@/graphql/generated/graphql'
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 
-const titleCase = (value: string) =>
-  value.toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase())
+/** Exhaustive, so a new `UserType` from codegen fails to compile until labelled. */
+const USER_TYPE_LABELS: Record<UserType, string> = {
+  ADMIN: 'Admin',
+  CANDIDATE: 'Candidate',
+}
 
 function ProfileSkeleton() {
   return (
@@ -65,7 +68,7 @@ function ProfileCard({ user }: { user: ProfileQuery['profile'] }) {
         <ProfileField label="Email">{user.email}</ProfileField>
         <ProfileField label="Type">
           <span className="rounded bg-neutral-2/10 px-4 py-1 font-semibold">
-            {titleCase(user.type)}
+            {USER_TYPE_LABELS[user.type]}
           </span>
         </ProfileField>
         <ProfileField label="Position" muted>
