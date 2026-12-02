@@ -13,6 +13,10 @@ export class ErrorBoundary extends Component<
   static getDerivedStateFromError() {
     return { hasError: true }
   }
+  /** Renders the children again, for errors that a second attempt may not hit. */
+  private reset = () => {
+    this.setState({ hasError: false })
+  }
   render() {
     if (this.state.hasError) {
       return (
@@ -22,15 +26,24 @@ export class ErrorBoundary extends Component<
             className="flex flex-col items-start gap-4 rounded-lg bg-primary-4/10 p-4 text-body-m text-primary-4"
           >
             <p>Something went wrong.</p>
-            <button
-              type="button"
-              onClick={() => {
-                window.location.reload()
-              }}
-              className="rounded bg-primary-4 px-4 py-1 font-semibold text-neutral-1"
-            >
-              Reload page
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={this.reset}
+                className="rounded bg-primary-4 px-4 py-1 font-semibold text-neutral-1"
+              >
+                Try again
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  window.location.reload()
+                }}
+                className="rounded px-4 py-1 font-semibold text-primary-4 underline"
+              >
+                Reload page
+              </button>
+            </div>
           </div>
         )
       )
