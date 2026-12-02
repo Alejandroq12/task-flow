@@ -31,6 +31,21 @@ describe('OfflineBanner', () => {
     expect(screen.queryByText('You are offline.')).not.toBeInTheDocument()
   })
 
+  it('announces when the connection returns', () => {
+    const { container } = render(<OfflineBanner />)
+    expect(screen.queryByText('You are back online.')).not.toBeInTheDocument()
+
+    act(() => {
+      onlineManager.setOnline(false)
+    })
+    act(() => {
+      onlineManager.setOnline(true)
+    })
+    expect(container.querySelector('[aria-live="polite"]')).toHaveTextContent(
+      'You are back online.',
+    )
+  })
+
   it('shows straight away when mounted offline', () => {
     onlineManager.setOnline(false)
     render(<OfflineBanner />)

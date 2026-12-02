@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { onlineManager } from '@tanstack/react-query'
 
 const subscribe = (onChange: () => void) => onlineManager.subscribe(onChange)
@@ -18,6 +18,11 @@ export function useIsOnline(): boolean {
  */
 export function OfflineBanner() {
   const isOnline = useIsOnline()
+  // Remembered so the return of the connection is announced too; the banner
+  // simply vanishing tells a screen reader user nothing.
+  const [wasOffline, setWasOffline] = useState(!isOnline)
+  if (!isOnline && !wasOffline) setWasOffline(true)
+
   return (
     // The live region stays mounted (screen readers often skip a region that
     // appears with its content already in it) and only its content changes.
@@ -32,7 +37,9 @@ export function OfflineBanner() {
           : 'flex flex-col gap-1 rounded-lg bg-tertiary-4/10 px-4 py-2 text-body-m text-tertiary-4'
       }
     >
-      {!isOnline && (
+      {isOnline ? (
+        wasOffline && <p>You are back online.</p>
+      ) : (
         <>
           <p className="font-semibold">You are offline.</p>
           <p>Tasks may be out of date. Changes you save will be sent once you are back online.</p>
