@@ -9,10 +9,15 @@ import { RouteError } from '@/app/RouteError'
 import { RouteFallback } from '@/app/RouteFallback'
 
 // Dashboard and My Task share the board code, so they stay in the main bundle;
-// Settings shares none of it and is only fetched when visited.
-const Settings = lazy(() =>
-  import('@/features/settings/Settings').then((module) => ({ default: module.Settings })),
-)
+// Settings shares none of it, so it is split out and fetched on demand.
+
+/**
+ * Downloads the Settings page's code. The browser caches the module, so main.tsx
+ * calling this ahead of time makes the later lazy render instant.
+ */
+export const preloadSettings = () => import('@/features/settings/Settings')
+
+const Settings = lazy(() => preloadSettings().then((module) => ({ default: module.Settings })))
 
 export const routes: RouteObject[] = [
   {
