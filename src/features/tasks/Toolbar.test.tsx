@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { Toolbar } from '@/features/tasks/Toolbar'
@@ -113,6 +113,20 @@ describe('Toolbar add task', () => {
     await user.keyboard('{Meta>}n{/Meta}')
     await user.keyboard('{Alt>}n{/Alt}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('ignores the repeats of a held-down N', () => {
+    renderToolbar()
+    fireEvent.keyDown(document.body, { key: 'n', repeat: true })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('stops handling N once unmounted', () => {
+    const { unmount } = render(<Toolbar layout="grid" onLayoutChange={vi.fn()} />)
+    // A handled shortcut is default-prevented, so dispatch reports false.
+    expect(fireEvent.keyDown(document.body, { key: 'n' })).toBe(false)
+    unmount()
+    expect(fireEvent.keyDown(document.body, { key: 'n' })).toBe(true)
   })
 
   it('ignores N while another modal dialog is open', async () => {
