@@ -1,8 +1,9 @@
 import { vi } from 'vitest'
+import { getOperationAST, type DocumentNode } from 'graphql'
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 import { graphqlClient } from '@/lib/graphql-client'
 import { ProfileDocument } from '@/lib/profile'
-import { UsersDocument } from '@/features/tasks/queries'
+import { TasksDocument, UsersDocument } from '@/features/tasks/queries'
 import type { ProfileQuery, TasksQuery, UsersQuery } from '@/graphql/generated/graphql'
 
 function daysFromNow(days: number): string {
@@ -98,6 +99,15 @@ export function tasksRequestMock() {
   return (graphqlClient as unknown as MockedClient).request
 }
 
+/** The operation's name, for messages about a request nobody stubbed. */
+function operationName(document: unknown): string {
+  if (typeof document === 'object' && document !== null && 'definitions' in document) {
+    const operation = getOperationAST(document as DocumentNode)
+    if (operation?.name) return `the ${operation.name.value} operation`
+  }
+  return 'this request'
+}
+
 /**
  * The document a `graphqlClient.request` call was made with. The client takes
  * either `(document, variables)` or a single `{ document, variables, signal }`
@@ -136,6 +146,10 @@ interface FixtureApi {
  * Answers the profile, users and tasks queries from fixtures, so a test only
  * spells out the data it cares about. Expects `@/lib/graphql-client` to be
  * mocked with `vi.fn()` (see `tasksRequestMock`).
+ *
+ * Any other request (a mutation, a query added later) is rejected with an
+ * error naming its operation, rather than answered with data of the wrong
+ * shape; stub those in the test, e.g. with `mockResolvedValueOnce`.
  */
 export function mockApiResponses({
   tasks = makeFixtureTasks(),
@@ -146,6 +160,9 @@ export function mockApiResponses({
     const document = documentOf(request)
     if (document === ProfileDocument) return Promise.resolve({ profile })
     if (document === UsersDocument) return Promise.resolve({ users })
-    return Promise.resolve({ tasks })
+    if (document === TasksDocument) return Promise.resolve({ tasks })
+    return Promise.reject(
+      new Error(`mockApiResponses has no answer for ${operationName(document)}; stub it`),
+    )
   })
 }

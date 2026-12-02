@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { graphqlClient } from '@/lib/graphql-client'
 import { ProfileDocument } from '@/lib/profile'
-import { TasksDocument, UsersDocument } from '@/features/tasks/queries'
+import { DeleteTaskDocument, TasksDocument, UsersDocument } from '@/features/tasks/queries'
 import {
   makeFixtureProfile,
   makeFixtureTasks,
@@ -70,6 +70,13 @@ describe('mockApiResponses', () => {
     mockApiResponses({ tasks, users: [] })
     await expect(graphqlClient.request(TasksDocument, { input: {} })).resolves.toEqual({ tasks })
     await expect(graphqlClient.request(UsersDocument)).resolves.toEqual({ users: [] })
+  })
+
+  it('rejects a request it has no fixture for, naming the operation', async () => {
+    mockApiResponses()
+    await expect(
+      graphqlClient.request(DeleteTaskDocument, { input: { id: 'task-1' } }),
+    ).rejects.toThrow('mockApiResponses has no answer for the DeleteTask operation')
   })
 })
 
