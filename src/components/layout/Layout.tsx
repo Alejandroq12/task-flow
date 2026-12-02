@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { Sidebar } from '@/components/layout/Sidebar'
@@ -12,6 +12,7 @@ export function Layout() {
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [layout, setLayout] = useState<BoardLayout>('grid')
+  const mainRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!sidebarOpen) return
@@ -44,6 +45,18 @@ export function Layout() {
 
   return (
     <div className="flex h-dvh overflow-hidden lg:gap-8 lg:p-8">
+      {/* Focus the region directly rather than via #hash so the URL (and the
+          router) are left untouched. */}
+      <a
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault()
+          mainRef.current?.focus()
+        }}
+        className="sr-only z-50 rounded-lg bg-neutral-3 px-4 py-2 text-body-m font-semibold text-neutral-1 focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+      >
+        Skip to main content
+      </a>
       <Sidebar
         open={sidebarOpen}
         onClose={() => {
@@ -59,7 +72,12 @@ export function Layout() {
             setSidebarOpen(true)
           }}
         />
-        <main className="flex-1 overflow-y-auto p-4 lg:p-0 lg:pt-8">
+        <main
+          ref={mainRef}
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 overflow-y-auto p-4 focus:outline-none lg:p-0 lg:pt-8"
+        >
           <ErrorBoundary key={location.pathname}>
             <Outlet context={{ layout, setLayout } satisfies ViewLayoutContext} />
           </ErrorBoundary>
