@@ -7,7 +7,7 @@ import { UsersDocument } from '@/features/tasks/queries'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
 import { PopoverField } from '@/features/tasks/PopoverField'
-import { POINTS, STATUS_COLUMNS, TAG_META } from '@/features/tasks/task-display'
+import { POINTS, STATUS_COLUMNS, TAG_META, pointsLabel } from '@/features/tasks/task-display'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
 import { UserIcon } from '@/components/ui/icons'
 import {
@@ -206,7 +206,7 @@ export function TaskForm({
             trigger={
               <>
                 <EstimateIcon className="size-6" />
-                {estimate === null ? 'Estimate' : `${String(POINTS[estimate])} Points`}
+                {estimate === null ? 'Estimate' : pointsLabel(estimate)}
               </>
             }
           >
@@ -222,7 +222,7 @@ export function TaskForm({
                   className="flex items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
                 >
                   <EstimateIcon className="size-6" />
-                  {String(POINTS[option])} Points
+                  {pointsLabel(option)}
                 </button>
               ))}
             </MenuPanel>
