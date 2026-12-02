@@ -1,0 +1,82 @@
+export interface RateLimitResult {
+  allowed: boolean
+  /** Whole seconds until the caller's window resets; 0 while allowed. */
+  retryAfterSeconds: number
+}
+
+export interface RateLimiter {
+  /** Counts one hit for `key` and says whether it is within the limit. */
+  consume(key: string): RateLimitResult
+}
+
+export interface FixedWindowOptions {
+  /** Hits allowed per key in each window. */
+  limit: number
+  windowMs: number
+  /** Keys tracked at once; the oldest is dropped past this, bounding memory. */
+  maxKeys?: number
+  /** Clock, injectable for tests. */
+  now?: () => number
+}
+
+interface Window {
+  count: number
+  resetAt: number
+}
+
+/**
+ * A fixed-window counter kept in memory.
+ *
+ * On serverless this is deliberately best-effort: each warm function instance
+ * has its own counters and a cold start resets them, so the effective limit
+ * is "per key, per instance". That still blunts a single client hammering the
+ * endpoint (which a warm instance serves), without needing a shared store.
+ */
+export function createFixedWindowLimiter({
+  limit,
+  windowMs,
+  maxKeys = 10_000,
+  now = Date.now,
+}: FixedWindowOptions): RateLimiter {
+  const windows = new Map<string, Window>()
+
+  function evict(at: number): void {
+    for (const [key, window] of windows) {
+      if (window.resetAt <= at) windows.delete(key)
+    }
+    // Still full of live windows: drop the oldest (Map keeps insertion order).
+    while (windows.size >= maxKeys) {
+      const oldest = windows.keys().next()
+      if (oldest.done) break
+      windows.delete(oldest.value)
+    }
+  }
+
+  return {
+    consume(key) {
+      const at = now()
+      const current = windows.get(key)
+      if (current === undefined || current.resetAt <= at) {
+        // Re-insert so an expired key moves to the end of the eviction order.
+        windows.delete(key)
+        if (windows.size >= maxKeys) evict(at)
+        windows.set(key, { count: 1, resetAt: at + windowMs })
+        return { allowed: true, retryAfterSeconds: 0 }
+      }
+      current.count += 1
+      if (current.count <= limit) return { allowed: true, retryAfterSeconds: 0 }
+      return { allowed: false, retryAfterSeconds: Math.ceil((current.resetAt - at) / 1000) }
+    },
+  }
+}
+
+/**
+ * Best guess at the caller's IP, for rate-limit keys only — never for
+ * authorization. Vercel overwrites `x-forwarded-for` with the real client
+ * address, so it cannot be spoofed there; elsewhere (the dev server) it is
+ * whatever the client sent, which is fine for a local limit.
+ */
+export function clientIp(request: Request): string {
+  const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+  return forwarded || request.headers.get('x-real-ip')?.trim() || 'unknown'
+}

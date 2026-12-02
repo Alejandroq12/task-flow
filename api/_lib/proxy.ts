@@ -1,7 +1,9 @@
+import { OperationTypeNode } from 'graphql'
 import { findAllowedOperation } from './allowlist.js'
 import { graphqlError } from './graphql-error.js'
 import { logEvent } from './log.js'
 import { isSameOriginRequest } from './origin.js'
+import { clientIp, type RateLimiter } from './rate-limit.js'
 import { readBodyWithLimit } from './read-body.js'
 import { parseGraphqlRequestBody } from './request-body.js'
 
@@ -26,6 +28,11 @@ export interface GraphqlProxyConfig {
    * servers during development. Never enable it for a deployed proxy.
    */
   allowInsecureLocalhost?: boolean
+  /**
+   * Caps mutations per client IP. Queries are never limited: they are cheap
+   * to repeat and the UI refetches them on focus and after every change.
+   */
+  mutationRateLimiter?: RateLimiter
 }
 
 /** Loopback hostnames, as `URL#hostname` spells them (IPv6 keeps its brackets). */
@@ -54,11 +61,12 @@ function reject(
  * Shared by the Vercel function and the Vite dev/preview servers, so every
  * environment applies the same guards, in order: POST only, valid server
  * config, same-origin caller, JSON content type, size cap, well-formed body,
- * and finally the allowlist of the app's own operations.
+ * the allowlist of the app's own operations, and finally the mutation rate
+ * limit when one is configured.
  */
 export async function proxyGraphqlRequest(
   request: Request,
-  { apiUrl, apiToken, allowInsecureLocalhost = false }: GraphqlProxyConfig,
+  { apiUrl, apiToken, allowInsecureLocalhost = false, mutationRateLimiter }: GraphqlProxyConfig,
 ): Promise<Response> {
   // Vercel only routes POST to this handler, but the dev server passes every
   // method through, so check here to behave the same in both.
@@ -117,6 +125,17 @@ export async function proxyGraphqlRequest(
   const operation = findAllowedOperation(graphqlRequest.query)
   if (operation === null) {
     return reject(403, 'operation_not_allowed', 'This operation is not allowed through the proxy.')
+  }
+  if (operation.type === OperationTypeNode.MUTATION && mutationRateLimiter) {
+    const { allowed, retryAfterSeconds } = mutationRateLimiter.consume(clientIp(request))
+    if (!allowed) {
+      return reject(
+        429,
+        'rate_limited',
+        'Too many changes in a short time. Please wait a moment and try again.',
+        { 'retry-after': String(retryAfterSeconds) },
+      )
+    }
   }
   const startedAt = Date.now()
   try {

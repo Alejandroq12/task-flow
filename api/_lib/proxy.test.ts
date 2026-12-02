@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { print } from 'graphql'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import { UsersDocument } from '../../src/graphql/generated/graphql.js'
+import { DeleteTaskDocument, UsersDocument } from '../../src/graphql/generated/graphql.js'
 import { proxyGraphqlRequest, type GraphqlProxyConfig } from './proxy.js'
+import { createFixedWindowLimiter, type RateLimiter } from './rate-limit.js'
 
 const config: GraphqlProxyConfig = {
   apiUrl: 'https://api.example/graphql',
@@ -223,5 +224,61 @@ describe('proxyGraphqlRequest', () => {
     await proxyGraphqlRequest(appRequest('{'), config)
     const output = JSON.stringify(loggedEvents())
     expect(output).not.toContain('secret-token')
+  })
+
+  describe('mutation rate limit', () => {
+    const deleteTask = {
+      query: print(DeleteTaskDocument),
+      variables: { input: { id: 'task-1' } },
+    }
+
+    it('answers 429 with Retry-After once a client is over the limit', async () => {
+      const limited = {
+        ...config,
+        mutationRateLimiter: createFixedWindowLimiter({ limit: 1, windowMs: 60_000 }),
+      }
+      expect((await proxyGraphqlRequest(appRequest(deleteTask), limited)).status).toBe(200)
+
+      const response = await proxyGraphqlRequest(appRequest(deleteTask), limited)
+
+      expect(response.status).toBe(429)
+      expect(response.headers.get('retry-after')).toBe('60')
+      expect(await errorMessage(response)).toMatch(/too many changes/i)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('counts each client address separately', async () => {
+      const limited = {
+        ...config,
+        mutationRateLimiter: createFixedWindowLimiter({ limit: 1, windowMs: 60_000 }),
+      }
+      const from = (ip: string) => appRequest(deleteTask, { headers: { 'x-forwarded-for': ip } })
+      expect((await proxyGraphqlRequest(from('203.0.113.1'), limited)).status).toBe(200)
+      expect((await proxyGraphqlRequest(from('203.0.113.1'), limited)).status).toBe(429)
+      expect((await proxyGraphqlRequest(from('203.0.113.2'), limited)).status).toBe(200)
+    })
+
+    it('never counts queries', async () => {
+      const consume = vi.fn<RateLimiter['consume']>(() => ({
+        allowed: false,
+        retryAfterSeconds: 1,
+      }))
+      const response = await proxyGraphqlRequest(appRequest(), {
+        ...config,
+        mutationRateLimiter: { consume },
+      })
+      expect(response.status).toBe(200)
+      expect(consume).not.toHaveBeenCalled()
+    })
+
+    it('does not count requests the allowlist already refused', async () => {
+      const consume = vi.fn<RateLimiter['consume']>(() => ({
+        allowed: true,
+        retryAfterSeconds: 0,
+      }))
+      const request = appRequest({ query: 'mutation { deleteAll }' })
+      await proxyGraphqlRequest(request, { ...config, mutationRateLimiter: { consume } })
+      expect(consume).not.toHaveBeenCalled()
+    })
   })
 })
