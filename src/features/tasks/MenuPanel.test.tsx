@@ -144,6 +144,43 @@ describe('MenuPanel', () => {
       expect(screen.getByRole('button', { name: 'Ned' })).toHaveFocus()
     })
 
+    it('matches digits, as in the estimate menu', async () => {
+      const user = userEvent.setup()
+      render(
+        <MenuPanel title="Estimate" className="">
+          <button type="button">0 Points</button>
+          <button type="button">1 Point</button>
+          <button type="button">2 Points</button>
+          <button type="button">4 Points</button>
+        </MenuPanel>,
+      )
+      screen.getByRole('button', { name: '0 Points' }).focus()
+
+      await user.keyboard('4')
+
+      expect(screen.getByRole('button', { name: '4 Points' })).toHaveFocus()
+    })
+
+    it('wraps around to find a match above the focused option', async () => {
+      const user = userEvent.setup()
+      renderPeople()
+      screen.getByRole('button', { name: 'Nora' }).focus()
+
+      await user.keyboard('s')
+
+      expect(screen.getByRole('button', { name: 'Sam Lee' })).toHaveFocus()
+    })
+
+    it('stays put when no option matches', async () => {
+      const user = userEvent.setup()
+      renderPeople()
+      screen.getByRole('button', { name: 'Ned' }).focus()
+
+      await user.keyboard('z')
+
+      expect(screen.getByRole('button', { name: 'Ned' })).toHaveFocus()
+    })
+
     it('ignores letters typed with a modifier key', async () => {
       const user = userEvent.setup()
       renderPeople()
