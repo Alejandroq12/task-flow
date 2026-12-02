@@ -36,11 +36,7 @@ function BoardLane({ column: { title, tasks } }: { column: BoardColumn }) {
           </p>
         ) : (
           // role="list" restores list semantics Safari drops when list-style is none.
-          <ul
-            id={contentId}
-            role="list"
-            className="flex min-h-0 flex-col gap-4 overflow-y-auto"
-          >
+          <ul id={contentId} role="list" className="flex min-h-0 flex-col gap-4 overflow-y-auto">
             {tasks.map((task) => (
               <li key={task.id}>
                 <TaskCard task={task} />
