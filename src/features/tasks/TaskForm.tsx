@@ -194,6 +194,10 @@ export function TaskForm({
           onChange={(event) => {
             setName(event.target.value)
           }}
+          onKeyDown={(event) => {
+            // Skip Enter while an IME composition is being confirmed.
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) submit()
+          }}
           className="w-full bg-transparent text-body-xl font-semibold text-neutral-1 placeholder:text-neutral-2"
         />
         <div className="flex flex-col items-stretch gap-4 lg:flex-row lg:flex-wrap lg:items-center">
