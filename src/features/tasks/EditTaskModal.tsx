@@ -3,16 +3,18 @@ import { useQueryClient } from '@tanstack/react-query'
 import { graphqlClient } from '@/lib/graphql-client'
 import { useFragment as readFragment } from '@/graphql/generated'
 import {
+  patchCachedTask,
   TaskFieldsFragment,
   UpdateTaskDocument,
   updateCachedTasks,
+  usersQueryOptions,
 } from '@/features/tasks/queries'
 import { dueDateToIso } from '@/features/tasks/task-display'
 import { TaskForm } from '@/features/tasks/TaskForm'
 import { saveErrorHint, useTaskMutation } from '@/features/tasks/use-task-mutation'
 import type { ApiTask } from '@/features/tasks/types'
 import type { TaskFormSubmitValues } from '@/features/tasks/task-form-values'
-import type { UpdateTaskInput } from '@/graphql/generated/graphql'
+import type { UpdateTaskInput, UsersQuery } from '@/graphql/generated/graphql'
 
 /**
  * The stored due date as the form's YYYY-MM-DD day. Due dates are saved at
@@ -54,6 +56,28 @@ function changedFields(task: ApiTask, values: TaskFormSubmitValues): TaskChanges
   return changes
 }
 
+/**
+ * The cached task fields an update stands for, to show before the server
+ * answers. The new assignee's name and avatar come from the cached user list
+ * (the assignee picker loaded it); an assignee missing from it is left as is
+ * until the server's answer fills it in.
+ */
+function previewOf(changes: TaskChanges, users: UsersQuery['users'] | undefined): Partial<ApiTask> {
+  const preview: Partial<ApiTask> = {}
+  if (changes.name != null) preview.name = changes.name
+  if (changes.pointEstimate != null) preview.pointEstimate = changes.pointEstimate
+  if (changes.dueDate != null) preview.dueDate = changes.dueDate
+  if (changes.status != null) preview.status = changes.status
+  if (changes.position != null) preview.position = changes.position
+  if (changes.tags != null) preview.tags = changes.tags
+  if (changes.assigneeId === null) preview.assignee = null
+  else if (changes.assigneeId !== undefined) {
+    const assignee = users?.find((user) => user.id === changes.assigneeId)
+    if (assignee !== undefined) preview.assignee = assignee
+  }
+  return preview
+}
+
 export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () => void }) {
   // TaskForm keeps the values it opened with even if a refetch changes the
   // task behind it, so changes are worked out against the same snapshot.
@@ -65,6 +89,15 @@ export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () =>
     successMessage: ({ name }) => `Task “${name ?? task.name}” updated.`,
     errorMessage: ({ name }) => `The task “${name ?? task.name}” could not be updated.`,
     onClose,
+    // The card shows the edit while it saves (or waits for the connection);
+    // a failed save puts the replaced values back.
+    optimisticUpdate: ({ id, ...changes }) => {
+      const users = queryClient.getQueryData(usersQueryOptions.queryKey)?.users
+      const replaced = patchCachedTask(queryClient, id, previewOf(changes, users))
+      return () => {
+        patchCachedTask(queryClient, id, replaced)
+      }
+    },
     // Show the saved values right away; otherwise the card keeps its old
     // values for a moment after the dialog closes, as if the edit was lost.
     // The refetch that follows still re-applies the filters.

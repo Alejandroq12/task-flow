@@ -5,7 +5,12 @@ import userEvent from '@testing-library/user-event'
 import { onlineManager } from '@tanstack/react-query'
 import { NotificationsContext } from '@/components/ui/notifications-context'
 import { EditTaskModal } from '@/features/tasks/EditTaskModal'
-import { taskKeys, UpdateTaskDocument, UsersDocument } from '@/features/tasks/queries'
+import {
+  patchCachedTask,
+  taskKeys,
+  UpdateTaskDocument,
+  UsersDocument,
+} from '@/features/tasks/queries'
 import { makeFixtureTasks, makeFixtureUsers, tasksRequestMock } from '@/test/fixtures'
 import { createQueryWrapper } from '@/test/query'
 import type { ApiTask } from '@/features/tasks/types'
@@ -229,6 +234,79 @@ describe('EditTaskModal', () => {
     expect(onClose).not.toHaveBeenCalled()
     const cached = queryClient.getQueryData<TasksQuery>(taskKeys.list({}))
     expect(cached?.tasks.find((t) => t.id === 'task-1')?.name).toBe('Slack')
+  })
+
+  it('shows the edit in cached lists while the save is in flight', async () => {
+    mockRequests(() => new Promise(() => undefined))
+    const { queryClient, onClose, title, user } = renderModal()
+    await user.clear(title)
+    await user.type(title, 'Slack v2{Enter}')
+
+    await vi.waitFor(() => {
+      const cached = queryClient.getQueryData<TasksQuery>(taskKeys.list({}))
+      expect(cached?.tasks.find((t) => t.id === 'task-1')?.name).toBe('Slack v2')
+    })
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('shows a new assignee from the user list before the server answers', async () => {
+    mockRequests(() => new Promise(() => undefined))
+    const { queryClient, user } = renderModal()
+    await user.click(await screen.findByRole('button', { name: 'Assignee: Jane Doe' }))
+    await user.click(await screen.findByRole('button', { name: 'Sam Lee' }))
+    const [submit] = screen.getAllByRole('button', { name: 'Update' })
+    if (submit === undefined) throw new Error('submit button missing')
+    await user.click(submit)
+
+    await vi.waitFor(() => {
+      const cached = queryClient.getQueryData<TasksQuery>(taskKeys.list({}))
+      expect(cached?.tasks.find((t) => t.id === 'task-1')?.assignee).toEqual({
+        id: 'user-2',
+        fullName: 'Sam Lee',
+        avatar: null,
+      })
+    })
+  })
+
+  it('puts back only the fields it changed when the save fails', async () => {
+    let rejectSave: (error: Error) => void = () => undefined
+    mockRequests(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectSave = reject
+        }),
+    )
+    const { queryClient, title, user } = renderModal()
+    await user.clear(title)
+    await user.type(title, 'Slack v2{Enter}')
+    await vi.waitFor(() => {
+      expect(updateCalls()).toHaveLength(1)
+    })
+    // Someone else's change to another field lands while the save is out.
+    patchCachedTask(queryClient, 'task-1', { status: 'DONE' })
+
+    rejectSave(new Error('network down'))
+
+    await screen.findByRole('alert')
+    const saved = queryClient
+      .getQueryData<TasksQuery>(taskKeys.list({}))
+      ?.tasks.find((t) => t.id === 'task-1')
+    expect(saved?.name).toBe('Slack')
+    expect(saved?.status).toBe('DONE')
+  })
+
+  it('shows the edit while the save waits for the connection', async () => {
+    onlineManager.setOnline(false)
+    const { queryClient, title, user } = renderModal()
+    await user.clear(title)
+    await user.type(title, 'Slack v2{Enter}')
+
+    await screen.findAllByRole('button', { name: 'Waiting for connection…' })
+    await vi.waitFor(() => {
+      const cached = queryClient.getQueryData<TasksQuery>(taskKeys.list({}))
+      expect(cached?.tasks.find((t) => t.id === 'task-1')?.name).toBe('Slack v2')
+    })
+    expect(updateCalls()).toHaveLength(0)
   })
 
   it('names the task by its current title when the title is unchanged', async () => {
