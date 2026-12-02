@@ -90,7 +90,9 @@ export function Sidebar({ open, onClose, onShowShortcuts }: SidebarProps) {
       {/* Below lg the open drawer is a modal dialog over the inert page; the
           rest of the time it is a plain column. A <div> rather than <aside>:
           the nav inside is the landmark, and an unnamed "complementary" one
-          around it would only be noise in the landmark list. */}
+          around it would only be noise in the landmark list. Scrolls rather
+          than clips, so a short window (a phone held sideways, a small desktop
+          window) cannot cut off the last link or the shortcuts button. */}
       <div
         ref={drawerRef}
         id="app-sidebar"
@@ -98,7 +100,7 @@ export function Sidebar({ open, onClose, onShowShortcuts }: SidebarProps) {
         role={open ? 'dialog' : undefined}
         aria-modal={open ? true : undefined}
         aria-label={open ? 'Navigation' : undefined}
-        className={`${open ? 'visible translate-x-0' : 'invisible -translate-x-full'} fixed inset-y-0 left-0 z-40 flex w-77.5 flex-col overflow-hidden bg-neutral-4 transition-[transform,visibility] motion-reduce:transition-none lg:visible lg:static lg:z-auto lg:h-full lg:w-58 lg:shrink-0 lg:translate-x-0 lg:rounded-3xl`}
+        className={`${open ? 'visible translate-x-0' : 'invisible -translate-x-full'} fixed inset-y-0 left-0 z-40 flex w-77.5 flex-col overflow-y-auto bg-neutral-4 transition-[transform,visibility] motion-reduce:transition-none lg:visible lg:static lg:z-auto lg:h-full lg:w-58 lg:shrink-0 lg:translate-x-0 lg:rounded-3xl`}
       >
         <div className="relative flex items-center justify-center pt-9 pb-11">
           <img className="size-10" src={logoUrl} alt="Ravn" />
