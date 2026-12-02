@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { useEffect } from 'react'
 import { screen } from '@testing-library/react'
 import { useLocation, useParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -50,6 +51,17 @@ function CachedGreeting() {
   return <p>{greeting}</p>
 }
 
+/** Reports each run and cleanup of its effect. */
+function EffectLog({ onEvent }: { onEvent: (event: 'mount' | 'cleanup') => void }) {
+  useEffect(() => {
+    onEvent('mount')
+    return () => {
+      onEvent('cleanup')
+    }
+  }, [onEvent])
+  return null
+}
+
 describe('renderWithProviders', () => {
   it('starts the router at the given URL', () => {
     renderWithProviders(<Location />, { route: '/my-task?q=Slack' })
@@ -88,5 +100,17 @@ describe('renderWithProviders', () => {
     const result = renderWithProviders(<CachedGreeting />, { queryClient })
     expect(screen.getByText('Hello from the cache')).toBeInTheDocument()
     expect(result.queryClient).toBe(queryClient)
+  })
+
+  it('renders under StrictMode, replaying effects like the dev build', () => {
+    const onEvent = vi.fn()
+    renderWithProviders(<EffectLog onEvent={onEvent} />)
+    expect(onEvent.mock.calls).toEqual([['mount'], ['cleanup'], ['mount']])
+  })
+
+  it('runs effects once when StrictMode is turned off', () => {
+    const onEvent = vi.fn()
+    renderWithProviders(<EffectLog onEvent={onEvent} />, { strictMode: false })
+    expect(onEvent).toHaveBeenCalledExactlyOnceWith('mount')
   })
 })

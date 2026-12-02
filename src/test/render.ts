@@ -1,4 +1,4 @@
-import { createElement, type ReactElement } from 'react'
+import { createElement, StrictMode, type ReactElement } from 'react'
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, Outlet, RouterProvider, type RouteObject } from 'react-router'
@@ -19,12 +19,18 @@ export interface RenderWithProvidersOptions {
   viewLayout?: ViewLayoutContext
   /** Pass one to seed or inspect the cache; a fresh test client otherwise. */
   queryClient?: QueryClient
+  /**
+   * Wrap everything in `<StrictMode>`, as `main.tsx` does, so effects mount,
+   * clean up and mount again and a missing cleanup shows up in the test.
+   * Defaults to `true`; turn it off only to count renders or effect runs.
+   */
+  strictMode?: boolean
 }
 
 /**
  * Renders `ui` inside the providers `main.tsx` mounts around the app — the
- * QueryClient, notifications (with their toasts) and a router — so a page or
- * feature test only spells out what it is about. Mock `@/lib/graphql-client`
+ * QueryClient, notifications (with their toasts) and a router, under
+ * StrictMode — so a page or feature test only spells out what it is about. Mock `@/lib/graphql-client`
  * (see `mockApiResponses`) before rendering anything that fetches.
  *
  * Returns RTL's render result plus a `user-event` instance, the router (to
@@ -37,6 +43,7 @@ export function renderWithProviders(
     path = '*',
     viewLayout,
     queryClient = createTestQueryClient(),
+    strictMode = true,
   }: RenderWithProvidersOptions = {},
 ) {
   const page: RouteObject = { path, element: ui }
@@ -46,12 +53,11 @@ export function renderWithProviders(
       : [{ element: createElement(Outlet, { context: viewLayout }), children: [page] }]
   const router = createMemoryRouter(routes, { initialEntries: [route] })
   const user = userEvent.setup()
-  const result = render(
-    createElement(
-      QueryClientProvider,
-      { client: queryClient },
-      createElement(NotificationsProvider, null, createElement(RouterProvider, { router })),
-    ),
+  const app = createElement(
+    QueryClientProvider,
+    { client: queryClient },
+    createElement(NotificationsProvider, null, createElement(RouterProvider, { router })),
   )
+  const result = render(strictMode ? createElement(StrictMode, null, app) : app)
   return { ...result, user, router, queryClient }
 }
