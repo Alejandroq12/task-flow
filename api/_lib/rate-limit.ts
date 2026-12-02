@@ -41,8 +41,12 @@ export function createFixedWindowLimiter({
   const windows = new Map<string, Window>()
 
   function evict(at: number): void {
+    // Every window gets resetAt = now + windowMs when it is (re)inserted, so
+    // Map order is expiry order: the expired ones form a prefix. Stop at the
+    // first live window instead of scanning every tracked key on each miss.
     for (const [key, window] of windows) {
-      if (window.resetAt <= at) windows.delete(key)
+      if (window.resetAt > at) break
+      windows.delete(key)
     }
     // Still full of live windows: drop the oldest (Map keeps insertion order).
     while (windows.size >= maxKeys) {
