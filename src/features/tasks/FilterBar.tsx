@@ -27,7 +27,8 @@ import {
 } from '@/features/tasks/filter-params'
 import type { TaskTag } from '@/graphql/generated/graphql'
 
-type MenuName = 'status' | 'estimate' | 'tags' | 'due' | 'owner' | null
+/** Every filter except the header's free-text search has a chip with a panel. */
+type MenuName = Exclude<FilterParamKey, 'q'>
 
 const chipClasses = (active: boolean) =>
   `flex items-center gap-2 rounded px-4 py-1 text-body-m whitespace-nowrap ${
@@ -92,7 +93,7 @@ const writeParam = (params: URLSearchParams, key: FilterParamKey, value: string 
 
 export function FilterBar() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [openMenu, setOpenMenu] = useState<MenuName>(null)
+  const [openMenu, setOpenMenu] = useState<MenuName | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
 
   const users = useQuery({
