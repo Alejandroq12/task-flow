@@ -251,6 +251,23 @@ describe('proxyGraphqlRequest', () => {
     })
   })
 
+  it('tags log lines with the Vercel request id', async () => {
+    fetchMock.mockRejectedValue(new TypeError('fetch failed'))
+    await proxyGraphqlRequest(
+      appRequest(undefined, { headers: { 'x-vercel-id': 'fra1::abc-123' } }),
+      config,
+    )
+    expect(loggedEvents()[0]).toMatchObject({
+      event: 'upstream_failed',
+      requestId: 'fra1::abc-123',
+    })
+  })
+
+  it('leaves the request id out when there is none', async () => {
+    await proxyGraphqlRequest(appRequest('{'), config)
+    expect(loggedEvents()[0]).not.toHaveProperty('requestId')
+  })
+
   it('logs a misconfigured server as an error', async () => {
     await proxyGraphqlRequest(appRequest(), { ...config, apiToken: undefined })
     expect(errorSpy).toHaveBeenCalledTimes(1)

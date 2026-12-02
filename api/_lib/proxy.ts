@@ -37,17 +37,33 @@ export interface GraphqlProxyConfig {
 }
 
 /**
+ * Fields every log line about `request` carries. Vercel stamps each request
+ * with an `x-vercel-id`, also returned to the browser and shown in the
+ * dashboard's request log, so a user's report can be traced to its log lines.
+ */
+function requestFields(request: Request): Record<string, string> {
+  const requestId = request.headers.get('x-vercel-id')
+  // Capped because elsewhere (the dev server) the header is caller-controlled.
+  return requestId ? { requestId: requestId.slice(0, 128) } : {}
+}
+
+/**
  * Answers a request the proxy refuses, logging why. Server-side problems
  * (5xx) are errors someone must fix; client-side ones (4xx) are warnings,
  * since probes and stale tabs trigger them routinely.
  */
 function reject(
+  request: Request,
   status: number,
   reason: string,
   message: string,
   headers?: ConstructorParameters<typeof Headers>[0],
 ): Response {
-  logEvent(status >= 500 ? 'error' : 'warn', 'request_rejected', { reason, status })
+  logEvent(status >= 500 ? 'error' : 'warn', 'request_rejected', {
+    ...requestFields(request),
+    reason,
+    status,
+  })
   return graphqlError(message, status, headers)
 }
 
@@ -89,6 +105,7 @@ async function forwardToUpstream(
     const upstreamType = upstream.headers.get('content-type') ?? ''
     if (!upstreamType.includes('json')) {
       logEvent('error', 'upstream_unexpected_response', {
+        ...requestFields(request),
         operation: operation.name,
         status: upstream.status,
         contentType: upstreamType,
@@ -106,6 +123,7 @@ async function forwardToUpstream(
     // and nothing else would record it: the client only shows a message.
     if (upstream.status === 401 || upstream.status === 403 || upstream.status >= 500) {
       logEvent('error', 'upstream_error_status', {
+        ...requestFields(request),
         operation: operation.name,
         status: upstream.status,
         durationMs: Date.now() - startedAt,
@@ -127,6 +145,7 @@ async function forwardToUpstream(
     const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
     // The client only sees a generic message; keep the cause in the server logs.
     logEvent('error', 'upstream_failed', {
+      ...requestFields(request),
       operation: operation.name,
       timedOut,
       durationMs: Date.now() - startedAt,
@@ -157,13 +176,14 @@ export async function proxyGraphqlRequest(
   // Vercel only routes POST to this handler, but the dev server passes every
   // method through, so check here to behave the same in both.
   if (request.method !== 'POST') {
-    return reject(405, 'method_not_allowed', 'Only POST is supported.', { allow: 'POST' })
+    return reject(request, 405, 'method_not_allowed', 'Only POST is supported.', { allow: 'POST' })
   }
   // Empty strings count as missing: Vercel lets you save a variable with no value.
   // Messages name both places the variables live: .env.local for the dev
   // server, the Vercel project settings for the deployed function.
   if (!apiUrl || !apiToken) {
     return reject(
+      request,
       500,
       'missing_config',
       'Missing API_URL / API_TOKEN — set them in .env.local or the Vercel project settings.',
@@ -171,6 +191,7 @@ export async function proxyGraphqlRequest(
   }
   if (!URL.canParse(apiUrl)) {
     return reject(
+      request,
       500,
       'invalid_api_url',
       'API_URL is not a valid absolute URL — check the server environment.',
@@ -179,13 +200,14 @@ export async function proxyGraphqlRequest(
   const { protocol, hostname } = new URL(apiUrl)
   if (protocol !== 'https:' && !(allowInsecureLocalhost && isLocalhost(hostname))) {
     return reject(
+      request,
       500,
       'insecure_api_url',
       'API_URL must use https — the Bearer token must never travel over plaintext.',
     )
   }
   if (!isSameOriginRequest(request)) {
-    return reject(403, 'cross_origin', 'Cross-origin requests are not allowed.')
+    return reject(request, 403, 'cross_origin', 'Cross-origin requests are not allowed.')
   }
   // Forms and other "simple" cross-site requests cannot send application/json
   // without a CORS preflight, which this endpoint never grants.
@@ -193,11 +215,11 @@ export async function proxyGraphqlRequest(
   // but look-alikes such as `application/json-seq` are not JSON.
   const mediaType = (request.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase()
   if (mediaType !== 'application/json') {
-    return reject(415, 'unsupported_media_type', 'Content-Type must be application/json.')
+    return reject(request, 415, 'unsupported_media_type', 'Content-Type must be application/json.')
   }
   const declaredLength = Number(request.headers.get('content-length') ?? 0)
   if (declaredLength > MAX_BODY_BYTES) {
-    return reject(413, 'body_too_large', 'Request body is too large.')
+    return reject(request, 413, 'body_too_large', 'Request body is too large.')
   }
   // Content-Length can be absent (chunked encoding) or lie, so cap the real size too.
   let body: string | null
@@ -206,23 +228,34 @@ export async function proxyGraphqlRequest(
   } catch {
     // The upload broke off midway (client aborted, connection reset); answer
     // in GraphQL shape rather than letting the platform turn it into a 500.
-    return reject(400, 'body_unreadable', 'Could not read the request body.')
+    return reject(request, 400, 'body_unreadable', 'Could not read the request body.')
   }
   if (body === null) {
-    return reject(413, 'body_too_large', 'Request body is too large.')
+    return reject(request, 413, 'body_too_large', 'Request body is too large.')
   }
   const graphqlRequest = parseGraphqlRequestBody(body)
   if (graphqlRequest === null) {
-    return reject(400, 'malformed_body', 'Expected a JSON body of the form { query, variables }.')
+    return reject(
+      request,
+      400,
+      'malformed_body',
+      'Expected a JSON body of the form { query, variables }.',
+    )
   }
   const operation = findAllowedOperation(graphqlRequest.query)
   if (operation === null) {
-    return reject(403, 'operation_not_allowed', 'This operation is not allowed through the proxy.')
+    return reject(
+      request,
+      403,
+      'operation_not_allowed',
+      'This operation is not allowed through the proxy.',
+    )
   }
   if (operation.type === OperationTypeNode.MUTATION && mutationRateLimiter) {
     const { allowed, retryAfterSeconds } = mutationRateLimiter.consume(clientIp(request))
     if (!allowed) {
       return reject(
+        request,
         429,
         'rate_limited',
         'Too many changes in a short time. Please wait a moment and try again.',
