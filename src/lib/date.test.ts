@@ -9,6 +9,7 @@ import {
   formatMonthYear,
   formatShortDay,
   isDayInRange,
+  localDay,
   parseIsoDay,
   toIsoDay,
 } from '@/lib/date'
@@ -57,11 +58,37 @@ describe('parseIsoDay', () => {
   )
 })
 
+/** Parses a YYYY-MM-DD fixture, failing the test if it is not a real day. */
+const isoDate = (iso: string) => {
+  const date = parseIsoDay(iso)
+  if (date === null) throw new Error(`Not a calendar day: ${iso}`)
+  return date
+}
+
+describe('localDay', () => {
+  it('builds the day at local midnight, rolling over like the Date constructor', () => {
+    expect(toIsoDay(localDay(2026, 7, 6))).toBe('2026-08-06')
+    expect(localDay(2026, 7, 6).getHours()).toBe(0)
+    expect(toIsoDay(localDay(2026, 0, 32))).toBe('2026-02-01')
+    expect(toIsoDay(localDay(2026, 0, 0))).toBe('2025-12-31')
+    expect(toIsoDay(localDay(2026, 12, 1))).toBe('2027-01-01')
+  })
+
+  it('keeps years 0-99 instead of mapping them to the 1900s', () => {
+    expect(toIsoDay(localDay(50, 0, 1))).toBe('0050-01-01')
+    expect(toIsoDay(localDay(0, 5, 15))).toBe('0000-06-15')
+  })
+})
+
 describe('addDays', () => {
   it('moves forwards and backwards across month and year edges', () => {
     expect(toIsoDay(addDays(new Date(2026, 0, 31), 1))).toBe('2026-02-01')
     expect(toIsoDay(addDays(new Date(2026, 0, 1), -1))).toBe('2025-12-31')
     expect(toIsoDay(addDays(new Date(2026, 7, 6), 7))).toBe('2026-08-13')
+  })
+
+  it('stays in the first century instead of jumping to the 1900s', () => {
+    expect(toIsoDay(addDays(isoDate('0050-12-31'), 1))).toBe('0051-01-01')
   })
 
   it('returns a new date and leaves the input alone', () => {
@@ -88,6 +115,10 @@ describe('addMonths', () => {
   it('crosses year boundaries', () => {
     expect(toIsoDay(addMonths(new Date(2026, 11, 15), 1))).toBe('2027-01-15')
     expect(toIsoDay(addMonths(new Date(2026, 0, 15), -1))).toBe('2025-12-15')
+  })
+
+  it('stays in the first century', () => {
+    expect(toIsoDay(addMonths(isoDate('0050-01-31'), 1))).toBe('0050-02-28')
   })
 })
 
@@ -147,6 +178,13 @@ describe('calendarWeeks', () => {
     expect(weeks).toHaveLength(4)
     expect(weeks[0]?.[0]).toBe('2026-02-01')
     expect(weeks[3]?.[6]).toBe('2026-02-28')
+  })
+
+  it('lays out months of the first century', () => {
+    const days = isoWeeks(calendarWeeks(50, 0)).flat()
+    expect(days).toContain('0050-01-01')
+    expect(days).toContain('0050-01-31')
+    expect(days.every((iso) => iso.startsWith('0049-') || iso.startsWith('0050-'))).toBe(true)
   })
 
   it('pads to a fixed number of weeks when asked', () => {

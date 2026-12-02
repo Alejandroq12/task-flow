@@ -25,15 +25,26 @@ export const parseIsoDay = (iso: string): Date | null => {
   return toIsoDay(date) === iso ? date : null
 }
 
+/**
+ * Local midnight of `day` in `month` (0-based) of `year`. Out-of-range months
+ * and days roll over as with `new Date(year, month, day)`, but unlike that
+ * constructor, years 0-99 are not read as 1900-1999.
+ */
+export function localDay(year: number, month: number, day: number): Date {
+  const date = new Date(2000, 0, 1)
+  date.setFullYear(year, month, day)
+  return date
+}
+
 /** The day `days` after `date` (negative goes back), at local midnight. */
 export const addDays = (date: Date, days: number) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
+  localDay(date.getFullYear(), date.getMonth(), date.getDate() + days)
 
 /** Same day `months` away, clamped to the end of shorter months (Jan 31 -> Feb 28). */
 export function addMonths(date: Date, months: number): Date {
-  const first = new Date(date.getFullYear(), date.getMonth() + months, 1)
-  const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
-  return new Date(first.getFullYear(), first.getMonth(), Math.min(date.getDate(), lastDay))
+  const first = localDay(date.getFullYear(), date.getMonth() + months, 1)
+  const lastDay = localDay(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  return localDay(first.getFullYear(), first.getMonth(), Math.min(date.getDate(), lastDay))
 }
 
 // Built once: a calendar labels 30-42 days per render, and toLocaleDateString
@@ -86,13 +97,13 @@ export function formatDueDay(date: Date): string {
  * touches are returned (four to six).
  */
 export function calendarWeeks(year: number, month: number, weekCount?: number): Date[][] {
-  const firstWeekday = new Date(year, month, 1).getDay()
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const firstWeekday = localDay(year, month, 1).getDay()
+  const daysInMonth = localDay(year, month + 1, 0).getDate()
   const count = weekCount ?? Math.ceil((firstWeekday + daysInMonth) / 7)
   return Array.from({ length: count }, (_, week) =>
     Array.from(
       { length: 7 },
-      (_, weekday) => new Date(year, month, week * 7 + weekday + 1 - firstWeekday),
+      (_, weekday) => localDay(year, month, week * 7 + weekday + 1 - firstWeekday),
     ),
   )
 }
