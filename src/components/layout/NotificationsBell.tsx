@@ -21,6 +21,10 @@ export function NotificationsBell() {
       onKeyDown={(event) => {
         if (event.key === 'Escape') setOpen(false)
       }}
+      onBlur={(event) => {
+        // Tabbing past the bell should not leave the panel hanging open.
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+      }}
     >
       <button
         type="button"
