@@ -165,6 +165,17 @@ describe('FilterBar tags', () => {
     expect(openChip('Tags: IOS, RAILS')).toBeInTheDocument()
   })
 
+  it('counts the tags once more than two are picked', async () => {
+    const user = renderBar('/?tags=IOS,REACT,RAILS')
+    await user.click(chip('Tags: 3 tags'))
+    for (const name of ['IOS', 'REACT', 'RAILS']) {
+      expect(within(panel('Tags')).getByRole('button', { name })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+    }
+  })
+
   it('drops the param once the last tag is deselected', async () => {
     const user = renderBar('/?tags=NODE_JS')
     await user.click(chip('Tags: NODE JS'))

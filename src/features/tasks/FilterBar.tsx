@@ -5,7 +5,7 @@ import { usersQueryOptions } from '@/features/tasks/queries'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
 import { FilterChip, FilterOption } from '@/features/tasks/filter-chip'
 import { FilterOwnerOptions } from '@/features/tasks/filter-owner-options'
-import { dueChipLabel, ownerChipLabel } from '@/features/tasks/filter-labels'
+import { dueChipLabel, ownerChipLabel, tagsChipLabel } from '@/features/tasks/filter-labels'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
 import {
   POINT_ESTIMATES,
@@ -215,11 +215,7 @@ export function FilterBar() {
       </FilterChip>
       <FilterChip
         name="Tags"
-        label={
-          selectedTags.length > 0
-            ? selectedTags.map((tag) => TAG_META[tag].label).join(', ')
-            : 'Tags'
-        }
+        label={tagsChipLabel(selectedTags)}
         active={selectedTags.length > 0}
         expanded={openMenu === 'tags'}
         onToggle={() => {

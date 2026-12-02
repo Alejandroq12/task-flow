@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dueChipLabel, ownerChipLabel } from '@/features/tasks/filter-labels'
+import { dueChipLabel, ownerChipLabel, tagsChipLabel } from '@/features/tasks/filter-labels'
 
 describe('dueChipLabel', () => {
   it('abbreviates long month names with a dot', () => {
@@ -50,5 +50,21 @@ describe('ownerChipLabel', () => {
 
   it('flags the owner as unknown when users fail to load', () => {
     expect(ownerChipLabel('user-1', undefined, true)).toBe('Unknown owner')
+  })
+})
+
+describe('tagsChipLabel', () => {
+  it('names the filter when no tag is picked', () => {
+    expect(tagsChipLabel([])).toBe('Tags')
+  })
+
+  it('spells out one or two tags with their display labels', () => {
+    expect(tagsChipLabel(['NODE_JS'])).toBe('NODE JS')
+    expect(tagsChipLabel(['IOS', 'REACT'])).toBe('IOS, REACT')
+  })
+
+  it('switches to a count beyond two tags', () => {
+    expect(tagsChipLabel(['IOS', 'ANDROID', 'REACT'])).toBe('3 tags')
+    expect(tagsChipLabel(['IOS', 'ANDROID', 'REACT', 'NODE_JS', 'RAILS'])).toBe('5 tags')
   })
 })
