@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
-import { useDialogFocus } from '@/components/ui/use-dialog-focus'
+import { isDialogOpen, useDialogFocus } from '@/components/ui/use-dialog-focus'
 
 function Dialog({ onEscape }: { onEscape: () => void }) {
   const { containerRef, trapFocus } = useDialogFocus(onEscape)
@@ -154,6 +154,21 @@ describe('useDialogFocus', () => {
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(newer).toHaveBeenCalledTimes(1)
     expect(older).not.toHaveBeenCalled()
+  })
+
+  it('reports whether any dialog is open', () => {
+    expect(isDialogOpen()).toBe(false)
+    const { rerender, unmount } = render(
+      <>
+        <Dialog onEscape={vi.fn()} />
+        <Dialog onEscape={vi.fn()} />
+      </>,
+    )
+    expect(isDialogOpen()).toBe(true)
+    rerender(<Dialog onEscape={vi.fn()} />)
+    expect(isDialogOpen()).toBe(true)
+    unmount()
+    expect(isDialogOpen()).toBe(false)
   })
 
   it('stops listening for Escape after unmount', () => {
