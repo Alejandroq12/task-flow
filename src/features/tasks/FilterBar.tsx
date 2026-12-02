@@ -296,11 +296,11 @@ export function FilterBar() {
       >
         <MenuPanel title="Owner" className="max-h-80 w-60 overflow-y-auto">
           {users.isPending && (
-            <p className="px-4 py-2 text-body-m text-neutral-2">Loading users…</p>
+            <p role="status" className="px-4 py-2 text-body-m text-neutral-2">Loading users…</p>
           )}
           {users.isError && (
             <div className="flex items-center justify-between gap-2 px-4 py-2">
-              <p className="text-body-m text-primary-4">Could not load users.</p>
+              <p role="alert" className="text-body-m text-primary-4">Could not load users.</p>
               <button
                 type="button"
                 onClick={() => {

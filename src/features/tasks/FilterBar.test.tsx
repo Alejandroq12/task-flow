@@ -225,6 +225,7 @@ describe('FilterBar owner', () => {
   it('lists users when the panel opens and filters by the picked one', async () => {
     const user = renderBar()
     await user.click(chip('Owner'))
+    expect(within(panel('Owner')).getByRole('status')).toHaveTextContent('Loading users…')
     const option = await within(panel('Owner')).findByRole('button', { name: 'Sam Lee' })
     await user.click(option)
 
@@ -254,7 +255,7 @@ describe('FilterBar owner', () => {
     const user = renderBar()
     await user.click(chip('Owner'))
     const retry = await within(panel('Owner')).findByRole('button', { name: 'Retry' })
-    expect(within(panel('Owner')).getByText('Could not load users.')).toBeInTheDocument()
+    expect(within(panel('Owner')).getByRole('alert')).toHaveTextContent('Could not load users.')
 
     await user.click(retry)
     expect(
