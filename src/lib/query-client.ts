@@ -21,11 +21,38 @@ export function shouldRetry(failureCount: number, error: Error): boolean {
   return true
 }
 
+/** Cap on the wait before a retry, matching TanStack Query's own default. */
+const MAX_RETRY_DELAY_MS = 30_000
+
+/**
+ * How long the server asked to wait, in milliseconds, from a Retry-After
+ * header in seconds or as an HTTP date; null when it gave no usable value.
+ */
+function retryAfterMs(error: Error): number | null {
+  if (!(error instanceof ClientError)) return null
+  const header = error.response.headers.get('retry-after')?.trim()
+  if (header === undefined || header === '') return null
+  if (/^\d+$/.test(header)) return Number(header) * 1000
+  const at = Date.parse(header)
+  return Number.isNaN(at) ? null : Math.max(at - Date.now(), 0)
+}
+
+/**
+ * Wait before retry `failureCount`: TanStack Query's exponential backoff
+ * (1 s, 2 s, 4 s…), unless a 429 or 503 said how long to back off, as the
+ * proxy passes on from the API. Retrying sooner would only be refused again.
+ */
+export function retryDelay(failureCount: number, error: Error): number {
+  const requested = retryAfterMs(error)
+  return Math.min(requested ?? 1000 * 2 ** failureCount, MAX_RETRY_DELAY_MS)
+}
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
       retry: shouldRetry,
+      retryDelay,
     },
   },
 })

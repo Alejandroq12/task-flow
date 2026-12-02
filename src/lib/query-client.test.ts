@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ClientError } from 'graphql-request'
-import { queryClient, shouldRetry } from '@/lib/query-client'
+import { queryClient, retryDelay, shouldRetry } from '@/lib/query-client'
 
-const clientError = (status: number) =>
+const clientError = (status: number, headers: HeadersInit = {}) =>
   new ClientError(
-    { status, headers: new Headers(), body: '' },
+    { status, headers: new Headers(headers), body: '' },
     { query: 'query Tasks { tasks { id } }' },
   )
 
@@ -35,10 +35,45 @@ describe('shouldRetry', () => {
   })
 })
 
+describe('retryDelay', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('backs off exponentially without a Retry-After header', () => {
+    expect(retryDelay(0, new TypeError('Failed to fetch'))).toBe(1000)
+    expect(retryDelay(1, clientError(502))).toBe(2000)
+    expect(retryDelay(10, clientError(502))).toBe(30_000)
+  })
+
+  it('waits as many seconds as Retry-After asks', () => {
+    expect(retryDelay(0, clientError(429, { 'Retry-After': '7' }))).toBe(7000)
+    expect(retryDelay(0, clientError(503, { 'Retry-After': '0' }))).toBe(0)
+  })
+
+  it('waits until a Retry-After date', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-08-06T12:00:00Z'))
+    const error = clientError(503, { 'Retry-After': 'Thu, 06 Aug 2026 12:00:05 GMT' })
+    expect(retryDelay(0, error)).toBe(5000)
+    const past = clientError(503, { 'Retry-After': 'Thu, 06 Aug 2026 11:00:00 GMT' })
+    expect(retryDelay(0, past)).toBe(0)
+  })
+
+  it('never waits longer than 30 seconds', () => {
+    expect(retryDelay(0, clientError(429, { 'Retry-After': '3600' }))).toBe(30_000)
+  })
+
+  it('falls back to the backoff for an unreadable Retry-After', () => {
+    expect(retryDelay(0, clientError(429, { 'Retry-After': 'soon' }))).toBe(1000)
+  })
+})
+
 describe('queryClient', () => {
   it('retries queries through shouldRetry and keeps them fresh for 30 seconds', () => {
     const { queries } = queryClient.getDefaultOptions()
     expect(queries?.retry).toBe(shouldRetry)
+    expect(queries?.retryDelay).toBe(retryDelay)
     expect(queries?.staleTime).toBe(30_000)
   })
 
