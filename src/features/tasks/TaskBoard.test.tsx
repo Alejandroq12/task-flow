@@ -1,11 +1,15 @@
+import { useState, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { NotificationsProvider } from '@/components/ui/notifications'
 import { TaskBoard } from '@/features/tasks/TaskBoard'
 import { TaskList } from '@/features/tasks/TaskList'
 import { groupTasksByStatus } from '@/features/tasks/task-display'
 import { requestScrollToTask } from '@/features/tasks/scroll-request'
 import { makeFixtureTasks } from '@/test/fixtures'
+import { createTestQueryClient } from '@/test/query'
 import type { ApiTask } from '@/features/tasks/types'
 
 vi.mock('@/lib/graphql-client', () => ({
@@ -150,5 +154,43 @@ describe('TaskBoard new tasks', () => {
 
     expect(toggle('To Do')).toHaveAttribute('aria-expanded', 'false')
     expect(scrollIntoView).toHaveBeenCalledOnce()
+  })
+})
+
+describe('TaskBoard dialogs', () => {
+  // What the real delete dialog needs; it sends nothing unless confirmed.
+  function Providers({ children }: { children: ReactNode }) {
+    const [queryClient] = useState(createTestQueryClient)
+    return (
+      <QueryClientProvider client={queryClient}>
+        <NotificationsProvider>{children}</NotificationsProvider>
+      </QueryClientProvider>
+    )
+  }
+
+  it('keeps a dialog open while a refetch moves its task to another column', async () => {
+    const user = userEvent.setup()
+    const tasks = makeFixtureTasks()
+    const { rerender } = render(<TaskBoard columns={groupTasksByStatus(tasks)} />, {
+      wrapper: Providers,
+    })
+    await user.click(
+      within(column('Backlog')).getByRole('button', { name: 'Task options for Slack' }),
+    )
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
+
+    // Someone else marked the task done meanwhile.
+    const moved = tasks.map((task) =>
+      task.id === 'task-1' ? { ...task, status: 'DONE' as const } : task,
+    )
+    rerender(<TaskBoard columns={groupTasksByStatus(moved)} />)
+    expect(within(column('Done')).getByRole('heading', { name: 'Slack' })).toBeInTheDocument()
+    expect(screen.getByRole('alertdialog', { name: 'Delete task' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Go back' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(
+      within(column('Done')).getByRole('button', { name: 'Task options for Slack' }),
+    ).toHaveFocus()
   })
 })
