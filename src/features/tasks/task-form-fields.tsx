@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import avatarUrl from '@/assets/avatar.png'
-import { avatarSrc } from '@/lib/avatar'
+import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
 import { usersQueryOptions } from '@/features/tasks/queries'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
 import { PopoverField } from '@/features/tasks/PopoverField'
@@ -234,11 +233,7 @@ export function AssigneeField({
           </>
         ) : (
           <>
-            <img
-              className="size-8 rounded-full"
-              src={avatarSrc(selected.avatar) ?? avatarUrl}
-              alt=""
-            />
+            <AssigneeAvatar avatar={selected.avatar} alt="" />
             {selected.fullName}
           </>
         )
@@ -293,7 +288,7 @@ export function AssigneeField({
             }}
             className={optionClass(user.id === value, 'h-14')}
           >
-            <img className="size-8 rounded-full" src={avatarSrc(user.avatar) ?? avatarUrl} alt="" />
+            <AssigneeAvatar avatar={user.avatar} alt="" />
             {user.fullName}
           </button>
         ))}
