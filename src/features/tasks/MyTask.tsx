@@ -1,15 +1,14 @@
-import { useSearchParams } from 'react-router'
 import { useProfile } from '@/lib/profile'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
 import { Toolbar } from '@/features/tasks/Toolbar'
 import { FilterBar } from '@/features/tasks/FilterBar'
 import { TasksView } from '@/features/tasks/TasksView'
-import { filterInputFromParams, hasActiveFilters } from '@/features/tasks/filter-params'
+import { useTaskFilters } from '@/features/tasks/use-task-filters'
 import { useViewLayout } from '@/components/layout/view-layout'
 
 export function MyTask() {
   const { layout, setLayout } = useViewLayout()
-  const [searchParams] = useSearchParams()
+  const { input, filtered } = useTaskFilters()
   const profile = useProfile()
 
   return (
@@ -33,9 +32,9 @@ export function MyTask() {
       )}
       {profile.data !== undefined && (
         <TasksView
-          input={{ ...filterInputFromParams(searchParams), assigneeId: profile.data.profile.id }}
+          input={{ ...input, assigneeId: profile.data.profile.id }}
           layout={layout}
-          filtered={hasActiveFilters(searchParams)}
+          filtered={filtered}
         />
       )}
     </div>
