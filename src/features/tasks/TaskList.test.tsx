@@ -106,6 +106,25 @@ describe('TaskList rows', () => {
     expect(tags).toHaveTextContent('+1 more: ANDROID')
   })
 
+  it('counts and names every tag after the first', () => {
+    const threeTags: ApiTask['tags'] = ['IOS', 'REACT', 'NODE_JS']
+    const tasks = makeFixtureTasks().map((task) =>
+      task.name === 'Slack' ? { ...task, tags: threeTags } : task,
+    )
+    render(<TaskList columns={groupTasksByStatus(tasks)} />)
+    const { tags } = cellsOf('Slack')
+    expect(tags).toHaveTextContent('IOS+2 more: REACT, NODE JS')
+    expect(within(tags).getByText('+2')).toHaveAttribute('title', 'REACT, NODE JS')
+  })
+
+  it('leaves the tags cell empty for an untagged task', () => {
+    const tasks = makeFixtureTasks().map((task) =>
+      task.name === 'Slack' ? { ...task, tags: [] } : task,
+    )
+    render(<TaskList columns={groupTasksByStatus(tasks)} />)
+    expect(cellsOf('Slack').tags).toBeEmptyDOMElement()
+  })
+
   it('shows a single tag without a summary', () => {
     renderList()
     expect(cellsOf('Twitter').tags).toHaveTextContent(/^REACT$/)
