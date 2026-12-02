@@ -17,9 +17,11 @@ function renderBrokenRoute() {
   return render(<RouterProvider router={router} />)
 }
 
+let consoleError: ReturnType<typeof vi.spyOn>
+
 beforeEach(() => {
   // React Router and RouteError both log the error; keep test output readable.
-  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
 
 afterEach(() => {
@@ -39,6 +41,6 @@ describe('RouteError', () => {
 
   it('logs the original error for debugging', () => {
     renderBrokenRoute()
-    expect(console.error).toHaveBeenCalledWith('Route error:', failure)
+    expect(consoleError).toHaveBeenCalledWith('Route error:', failure)
   })
 })
