@@ -72,4 +72,25 @@ describe('NotificationsBell', () => {
     expect(bell).toHaveAttribute('aria-expanded', 'false')
     expect(bell).toHaveFocus()
   })
+
+  it('flags items that were unread when the panel opened until it closes', () => {
+    const bell = renderBell()
+    fireEvent.click(screen.getByRole('button', { name: 'emit' }))
+    fireEvent.click(bell)
+    const items = screen.getByRole('region', { name: 'Notifications' }).querySelectorAll('li')
+    expect(items[0]).toHaveTextContent(/New$/)
+    expect(items[1]).toHaveTextContent(/New$/)
+
+    fireEvent.click(bell)
+    fireEvent.click(bell)
+    expect(screen.queryByText('New')).not.toBeInTheDocument()
+  })
+
+  it('flags items that arrive while the panel is open', () => {
+    const bell = renderBell()
+    fireEvent.click(bell)
+    fireEvent.click(screen.getByRole('button', { name: 'emit' }))
+    expect(screen.getAllByText('New')).toHaveLength(2)
+    expect(bell).toHaveAccessibleName('Notifications')
+  })
 })

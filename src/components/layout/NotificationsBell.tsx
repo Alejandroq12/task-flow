@@ -12,6 +12,15 @@ export function NotificationsBell() {
   const headingId = useId()
   const unreadCount = notifications.filter((item) => !item.read).length
   const hasUnread = unreadCount > 0
+  // Opening the panel marks everything read at once, so remember which items
+  // were unread while it is open to keep flagging them as new until it closes.
+  const [newIds, setNewIds] = useState<ReadonlySet<number>>(() => new Set())
+  if (open) {
+    const unseen = notifications.filter((item) => !item.read && !newIds.has(item.id))
+    if (unseen.length > 0) setNewIds(new Set([...newIds, ...unseen.map((item) => item.id)]))
+  } else if (newIds.size > 0) {
+    setNewIds(new Set())
+  }
 
   // Anything listed while the panel is open has been seen, including
   // notifications that arrive while it is already open.
@@ -110,6 +119,9 @@ export function NotificationsBell() {
                     >
                       {timeFormat.format(item.createdAt)}
                     </time>
+                    {newIds.has(item.id) && (
+                      <span className="ml-2 text-body-s font-semibold text-primary-2">New</span>
+                    )}
                   </li>
                 ))}
               </ul>
