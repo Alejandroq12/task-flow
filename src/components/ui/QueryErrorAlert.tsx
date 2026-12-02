@@ -1,3 +1,5 @@
+import { ALERT_ACTION_CLASS, ALERT_PANEL_CLASS } from '@/components/ui/alert-styles'
+
 interface QueryErrorAlertProps {
   message: string
   onRetry: () => void
@@ -7,10 +9,7 @@ interface QueryErrorAlertProps {
 
 export function QueryErrorAlert({ message, onRetry, retrying = false }: QueryErrorAlertProps) {
   return (
-    <div
-      role="alert"
-      className="flex flex-col items-start gap-4 rounded-lg bg-primary-4/10 p-4 text-body-m text-primary-4"
-    >
+    <div role="alert" className={ALERT_PANEL_CLASS}>
       <p>{message}</p>
       {/* aria-disabled rather than disabled: disabling the focused button would
           drop focus to <body>, and a keyboard user retrying again after another
@@ -21,7 +20,7 @@ export function QueryErrorAlert({ message, onRetry, retrying = false }: QueryErr
         onClick={() => {
           if (!retrying) onRetry()
         }}
-        className="rounded bg-primary-4 px-4 py-1 font-semibold text-neutral-1 aria-disabled:opacity-60"
+        className={`${ALERT_ACTION_CLASS} aria-disabled:opacity-60`}
       >
         {retrying ? 'Retrying…' : 'Try again'}
       </button>

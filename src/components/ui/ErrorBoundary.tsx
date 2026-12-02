@@ -1,4 +1,5 @@
 import { Component, createRef, type ReactNode } from 'react'
+import { ALERT_ACTION_CLASS, ALERT_PANEL_CLASS } from '@/components/ui/alert-styles'
 
 /**
  * Catches render errors below it and shows a fallback instead of a blank
@@ -37,17 +38,14 @@ export class ErrorBoundary extends Component<
     if (this.state.hasError) {
       return (
         this.props.fallback ?? (
-          <div
-            role="alert"
-            className="flex flex-col items-start gap-4 rounded-lg bg-primary-4/10 p-4 text-body-m text-primary-4"
-          >
+          <div role="alert" className={ALERT_PANEL_CLASS}>
             <p>Something went wrong.</p>
             <div className="flex flex-wrap gap-2">
               <button
                 ref={this.retryRef}
                 type="button"
                 onClick={this.reset}
-                className="rounded bg-primary-4 px-4 py-1 font-semibold text-neutral-1"
+                className={ALERT_ACTION_CLASS}
               >
                 Try again
               </button>
