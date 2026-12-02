@@ -1,0 +1,168 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { TaskActions } from '@/features/tasks/TaskActions'
+import { makeFixtureTasks } from '@/test/fixtures'
+import type { ApiTask } from '@/features/tasks/types'
+
+// The real dialogs need the query client and notifications; these stand-ins
+// keep the tests on the menu itself and on how it hands off to a dialog.
+vi.mock('@/features/tasks/EditTaskModal', async () => {
+  const { createElement } = await import('react')
+  return {
+    EditTaskModal: ({ task, onClose }: { task: ApiTask; onClose: () => void }) =>
+      createElement(
+        'div',
+        { role: 'dialog', 'aria-label': `Edit ${task.name}` },
+        createElement('button', { type: 'button', onClick: onClose }, 'Close'),
+      ),
+  }
+})
+
+vi.mock('@/features/tasks/DeleteTaskDialog', async () => {
+  const { createElement } = await import('react')
+  return {
+    DeleteTaskDialog: ({ task, onClose }: { task: ApiTask; onClose: () => void }) =>
+      createElement(
+        'div',
+        { role: 'alertdialog', 'aria-label': `Delete ${task.name}` },
+        createElement('button', { type: 'button', onClick: onClose }, 'Close'),
+      ),
+  }
+})
+
+const [task] = makeFixtureTasks()
+if (task === undefined) throw new Error('Missing fixture task')
+
+function renderActions() {
+  const user = userEvent.setup()
+  const view = render(<TaskActions task={task} />)
+  const trigger = screen.getByRole('button', { name: 'Task options for Slack' })
+  return { user, trigger, container: view.container }
+}
+
+const menuItem = (name: string) => screen.getByRole('menuitem', { name })
+
+describe('TaskActions trigger', () => {
+  it('is a collapsed menu button named after its task', () => {
+    const { trigger } = renderActions()
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).not.toHaveAttribute('aria-controls')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('opens a menu labelled by the trigger and focuses its first item', async () => {
+    const { user, trigger } = renderActions()
+    await user.click(trigger)
+
+    const menu = screen.getByRole('menu', { name: 'Task options for Slack' })
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(trigger).toHaveAttribute('aria-controls', menu.id)
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Edit',
+      'Delete',
+    ])
+    expect(menuItem('Edit')).toHaveFocus()
+  })
+
+  it('opens at the first item with ArrowDown and at the last with ArrowUp', async () => {
+    const { user, trigger } = renderActions()
+    trigger.focus()
+    await user.keyboard('{ArrowDown}')
+    expect(menuItem('Edit')).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+    await user.keyboard('{ArrowUp}')
+    expect(menuItem('Delete')).toHaveFocus()
+  })
+
+  it('closes on an outside click and keeps focus on the trigger', async () => {
+    const { user, trigger } = renderActions()
+    await user.click(trigger)
+    // The open menu's backdrop sits over the page, trigger included.
+    await user.click(screen.getByRole('button', { name: 'Close menu' }))
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).toHaveFocus()
+  })
+})
+
+describe('TaskActions menu keyboard', () => {
+  it('moves between items with the arrow keys, wrapping at both ends', async () => {
+    const { user, trigger } = renderActions()
+    await user.click(trigger)
+
+    await user.keyboard('{ArrowDown}')
+    expect(menuItem('Delete')).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(menuItem('Edit')).toHaveFocus()
+    await user.keyboard('{ArrowUp}')
+    expect(menuItem('Delete')).toHaveFocus()
+  })
+
+  it('jumps to the last and first items with End and Home', async () => {
+    const { user, trigger } = renderActions()
+    await user.click(trigger)
+
+    await user.keyboard('{End}')
+    expect(menuItem('Delete')).toHaveFocus()
+    await user.keyboard('{Home}')
+    expect(menuItem('Edit')).toHaveFocus()
+  })
+
+  it('jumps to an item by its first letter and ignores letters that match nothing', async () => {
+    const { user, trigger } = renderActions()
+    await user.click(trigger)
+
+    await user.keyboard('d')
+    expect(menuItem('Delete')).toHaveFocus()
+    await user.keyboard('E')
+    expect(menuItem('Edit')).toHaveFocus()
+    await user.keyboard('x')
+    expect(menuItem('Edit')).toHaveFocus()
+  })
+
+  it('closes on Escape and returns focus to the trigger', async () => {
+    const { user, trigger } = renderActions()
+    await user.click(trigger)
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('closes when focus tabs away', async () => {
+    const { user, trigger } = renderActions()
+    await user.click(trigger)
+
+    await user.tab()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
+describe('TaskActions dialogs', () => {
+  it('opens the edit dialog outside the card and refocuses the trigger on close', async () => {
+    const { user, trigger, container } = renderActions()
+    await user.click(trigger)
+    await user.click(menuItem('Edit'))
+
+    const dialog = screen.getByRole('dialog', { name: 'Edit Slack' })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(container).not.toContainElement(dialog)
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(dialog).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('opens the delete dialog from the keyboard', async () => {
+    const { user, trigger } = renderActions()
+    trigger.focus()
+    await user.keyboard('{ArrowUp}{Enter}')
+
+    expect(screen.getByRole('alertdialog', { name: 'Delete Slack' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Edit Slack' })).not.toBeInTheDocument()
+  })
+})
