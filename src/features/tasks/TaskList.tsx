@@ -178,7 +178,9 @@ export function TaskList({ columns }: { columns: BoardColumn[] }) {
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <div role="table" aria-label="Tasks" className="flex min-w-239 flex-col gap-4">
-        <div role="row" className="flex">
+        {/* Sticky so the column names stay in view while scrolling long groups.
+            z-10 lifts it over the rows; open option menus (z-20) still overlay it. */}
+        <div role="row" className="sticky top-0 z-10 flex">
           {HEADERS.map((header) => (
             <div
               key={header.label}
