@@ -15,6 +15,8 @@ interface FilterChipProps {
   popup?: 'dialog'
   expanded: boolean
   onToggle: () => void
+  /** Closes the panel without moving focus, once focus has left the chip and panel. */
+  onDismiss: () => void
   /** Popup content, rendered only while the chip is expanded. */
   children: ReactNode
 }
@@ -27,11 +29,22 @@ export function FilterChip({
   popup,
   expanded,
   onToggle,
+  onDismiss,
   children,
 }: FilterChipProps) {
   const panelId = useId()
   return (
-    <div className="relative">
+    <div
+      className="relative"
+      onBlur={(event) => {
+        // Tabbing past the last option moves focus elsewhere: close the panel
+        // so it does not linger over the page. A null relatedTarget (a click on
+        // a non-focusable part of the panel, or an option re-rendering) keeps
+        // it open.
+        const next = event.relatedTarget
+        if (expanded && next instanceof Node && !event.currentTarget.contains(next)) onDismiss()
+      }}
+    >
       <button
         type="button"
         aria-haspopup={popup}

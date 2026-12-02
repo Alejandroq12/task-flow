@@ -80,6 +80,10 @@ export function FilterBar() {
     closeMenu()
   }
 
+  const dismissMenu = () => {
+    setOpenMenu(null)
+  }
+
   const toggleMenu = (menu: MenuName) => {
     setOpenMenu((current) => (current === menu ? null : menu))
   }
@@ -155,6 +159,7 @@ export function FilterBar() {
         onToggle={() => {
           toggleMenu('status')
         }}
+        onDismiss={dismissMenu}
       >
         <MenuPanel title="Status" className="w-max min-w-40">
           {STATUS_COLUMNS.map((column) => (
@@ -178,6 +183,7 @@ export function FilterBar() {
         onToggle={() => {
           toggleMenu('estimate')
         }}
+        onDismiss={dismissMenu}
       >
         <MenuPanel title="Estimate" className="w-max min-w-31">
           {POINT_ESTIMATES.map((option) => (
@@ -205,6 +211,7 @@ export function FilterBar() {
         onToggle={() => {
           toggleMenu('tags')
         }}
+        onDismiss={dismissMenu}
       >
         <MenuPanel title="Tags" className="w-max min-w-40">
           {TASK_TAGS.map((tag) => (
@@ -229,6 +236,7 @@ export function FilterBar() {
         onToggle={() => {
           toggleMenu('due')
         }}
+        onDismiss={dismissMenu}
       >
         <div className="absolute top-full left-0 z-10 mt-2 hidden lg:block">
           <DatePicker
@@ -256,6 +264,7 @@ export function FilterBar() {
         onToggle={() => {
           toggleMenu('owner')
         }}
+        onDismiss={dismissMenu}
       >
         <MenuPanel title="Owner" className="max-h-80 w-60 overflow-y-auto">
           {users.isPending && (
