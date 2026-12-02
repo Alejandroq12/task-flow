@@ -2,15 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 
 type FetchHandler = (request: Request) => Promise<Response>
 
-async function readBody(req: IncomingMessage): Promise<string> {
-  const chunks: Buffer[] = []
-  for await (const chunk of req) {
-    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : (chunk as Buffer))
-  }
-  return Buffer.concat(chunks).toString('utf8')
-}
-
-async function toWebRequest(req: IncomingMessage): Promise<Request> {
+function toWebRequest(req: IncomingMessage): Request {
   const headers = new Headers()
   for (const [name, value] of Object.entries(req.headers)) {
     // HTTP/2 (Vite's dev server over https) adds pseudo-headers such as
@@ -26,7 +18,10 @@ async function toWebRequest(req: IncomingMessage): Promise<Request> {
   return new Request(new URL(req.url ?? '/', `http://${host}`), {
     method,
     headers,
-    body: hasBody ? await readBody(req) : undefined,
+    // Stream the body instead of buffering it, so the handler's own size cap
+    // decides how much of an oversized upload is ever read.
+    body: hasBody ? req : undefined,
+    duplex: 'half',
   })
 }
 
@@ -37,8 +32,8 @@ async function toWebRequest(req: IncomingMessage): Promise<Request> {
  */
 export function toNodeMiddleware(handler: FetchHandler) {
   return (req: IncomingMessage, res: ServerResponse, next: (error?: unknown) => void): void => {
-    toWebRequest(req)
-      .then(handler)
+    Promise.resolve()
+      .then(() => handler(toWebRequest(req)))
       .then(async (response) => {
         res.statusCode = response.status
         response.headers.forEach((value, name) => {
