@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { dateForKey } from '@/features/tasks/date-picker-grid'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, renderHook } from '@testing-library/react'
+import { dateForKey, useMonthView } from '@/features/tasks/date-picker-grid'
 import { toIsoDay } from '@/lib/date'
 
 const press = (
@@ -62,5 +63,72 @@ describe('dateForKey', () => {
     expect(toIsoDay(dateForKey(new Date(2026, 11, 31), press('PageDown')) ?? from)).toBe(
       '2027-01-31',
     )
+  })
+})
+
+describe('useMonthView', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-08-06T12:00:00'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const shown = (view: { viewYear: number; viewMonth: number }) =>
+    `${String(view.viewYear)}-${String(view.viewMonth + 1).padStart(2, '0')}`
+
+  it('starts on the month of the value', () => {
+    const { result } = renderHook(() => useMonthView('2026-03-15', {}))
+    expect(shown(result.current)).toBe('2026-03')
+    expect(toIsoDay(result.current.initial)).toBe('2026-03-15')
+  })
+
+  it.each(['', 'not-a-date', '2026-02-31'])('starts on today for the value %j', (value) => {
+    const { result } = renderHook(() => useMonthView(value, {}))
+    expect(shown(result.current)).toBe('2026-08')
+    expect(toIsoDay(result.current.initial)).toBe('2026-08-06')
+  })
+
+  it('pulls a value outside the range to its nearest end', () => {
+    const { result } = renderHook(() => useMonthView('2026-12-24', { max: '2026-10-31' }))
+    expect(shown(result.current)).toBe('2026-10')
+    expect(toIsoDay(result.current.initial)).toBe('2026-10-31')
+  })
+
+  it('pages by months and years, stopping on the last allowed month', () => {
+    const { result } = renderHook(() =>
+      useMonthView('', { min: '2026-08-06', max: '2027-03-01' }),
+    )
+    expect(result.current.canMoveView(-1)).toBe(false)
+
+    act(() => {
+      result.current.moveView(1)
+    })
+    expect(shown(result.current)).toBe('2026-09')
+
+    act(() => {
+      result.current.moveView(12)
+    })
+    expect(shown(result.current)).toBe('2027-03')
+    expect(result.current.canMoveView(1)).toBe(false)
+    expect(result.current.canMoveView(12)).toBe(false)
+    expect(result.current.canMoveView(-12)).toBe(true)
+  })
+
+  it('cannot page at all when the range fits in one month', () => {
+    const { result } = renderHook(() =>
+      useMonthView('', { min: '2026-08-03', max: '2026-08-20' }),
+    )
+    for (const delta of [-12, -1, 1, 12]) expect(result.current.canMoveView(delta)).toBe(false)
+  })
+
+  it('shows the month of a given day', () => {
+    const { result } = renderHook(() => useMonthView('', {}))
+    act(() => {
+      result.current.showMonthOf(new Date(2030, 0, 15))
+    })
+    expect(shown(result.current)).toBe('2030-01')
   })
 })
