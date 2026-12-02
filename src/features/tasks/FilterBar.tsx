@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { usersQueryOptions } from '@/features/tasks/queries'
@@ -7,7 +7,7 @@ import { FilterChip, FilterOption } from '@/features/tasks/filter-chip'
 import { FilterChoiceOptions } from '@/features/tasks/filter-choice-options'
 import { FilterOwnerOptions } from '@/features/tasks/filter-owner-options'
 import { dueChipLabel, ownerChipLabel, tagsChipLabel } from '@/features/tasks/filter-labels'
-import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
+import { FilterDuePicker } from '@/features/tasks/filter-due-picker'
 import {
   POINT_ESTIMATES,
   pointsLabel,
@@ -71,21 +71,6 @@ export function FilterBar() {
     rootRef.current?.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus()
     setOpenMenu(null)
   }
-
-  // The due-date chip opens a dialog, and a dialog takes focus when it opens:
-  // start on the calendar's tab stop (the chosen day, else today). Only one of
-  // the two calendars is displayed at a time, and focusing the hidden one does
-  // nothing, so try each until one takes focus.
-  useEffect(() => {
-    if (openMenu !== 'due') return
-    const days = rootRef.current?.querySelectorAll<HTMLElement>(
-      '[role="grid"] [data-iso][tabindex="0"]',
-    )
-    for (const day of days ?? []) {
-      day.focus()
-      if (document.activeElement === day) return
-    }
-  }, [openMenu])
 
   const setParam = (key: MenuName, value: string | null) => {
     updateParams((params) => {
@@ -182,7 +167,8 @@ export function FilterBar() {
           // Below lg the due-date picker is a centred modal: dim the page behind it
           // like the app's other dialogs and lift the backdrop over the board and
           // the floating Add task button (z-20), which could otherwise cover the
-          // picker's OK button on a short screen. z-25 stays under its z-30.
+          // picker's OK button on a short screen. z-25 stays under the picker's
+          // z-30 (see FilterDuePicker).
           className={`fixed inset-0 cursor-default ${
             openMenu === 'due' ? 'z-25 bg-neutral-5/75 lg:z-0 lg:bg-transparent' : 'z-0'
           }`}
@@ -249,23 +235,13 @@ export function FilterBar() {
         popup="dialog"
         {...menuProps('due')}
       >
-        <div className="absolute top-full left-0 z-10 mt-2 hidden lg:block">
-          <DatePicker
-            value={due ?? ''}
-            onSelect={(iso) => {
-              setParam('due', iso === due ? null : iso)
-            }}
-          />
-        </div>
-        <div className="fixed inset-x-0 top-1/2 z-30 flex -translate-y-1/2 justify-center px-4 lg:hidden">
-          <DatePickerDialog
-            value={due ?? ''}
-            onCancel={closeMenu}
-            onConfirm={(iso) => {
-              setParam('due', iso)
-            }}
-          />
-        </div>
+        <FilterDuePicker
+          value={due}
+          onChange={(day) => {
+            setParam('due', day)
+          }}
+          onCancel={closeMenu}
+        />
       </FilterChip>
       <FilterChip
         name="Owner"
