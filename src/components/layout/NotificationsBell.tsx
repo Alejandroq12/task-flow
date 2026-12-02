@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { BellIcon } from '@/components/ui/icons'
 import { useNotifications } from '@/components/ui/notifications-context'
 
 export function NotificationsBell() {
   const { notifications, markAllRead } = useNotifications()
   const [open, setOpen] = useState(false)
+  const panelId = useId()
+  const headingId = useId()
   const unreadCount = notifications.filter((item) => !item.read).length
   const hasUnread = unreadCount > 0
 
@@ -24,6 +26,7 @@ export function NotificationsBell() {
         type="button"
         aria-label={hasUnread ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
         onClick={toggle}
         className="relative flex size-8 items-center justify-center text-neutral-2"
       >
@@ -43,10 +46,18 @@ export function NotificationsBell() {
             }}
             className="fixed inset-0 z-10 cursor-default"
           />
-          <div className="absolute top-full right-0 z-20 mt-2 flex w-72 flex-col rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large">
-            <span className="flex h-8 items-center px-4 text-body-xl font-semibold text-neutral-2">
+          <div
+            id={panelId}
+            role="region"
+            aria-labelledby={headingId}
+            className="absolute top-full right-0 z-20 mt-2 flex w-72 flex-col rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large"
+          >
+            <h2
+              id={headingId}
+              className="flex h-8 items-center px-4 text-body-xl font-semibold text-neutral-2"
+            >
               Notifications
-            </span>
+            </h2>
             {notifications.length === 0 ? (
               <p className="px-4 py-2 text-body-m text-neutral-2">No notifications yet.</p>
             ) : (
