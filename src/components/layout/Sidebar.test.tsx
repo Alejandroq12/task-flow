@@ -1,8 +1,23 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { Sidebar } from '@/components/layout/Sidebar'
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+/**
+ * Gives every element a box, as a browser would, except the shortcuts button,
+ * which is display:none below lg. jsdom lays nothing out.
+ */
+function stubMobileLayoutBoxes() {
+  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (this: Element) {
+    const hidden = this.textContent.includes('Keyboard shortcuts')
+    return { length: hidden ? 0 : 1 } as DOMRectList
+  })
+}
 
 function renderSidebar(open: boolean, onClose = vi.fn(), path = '/') {
   const onShowShortcuts = vi.fn()
@@ -94,6 +109,33 @@ describe('Sidebar drawer', () => {
     const { onClose } = renderSidebar(true)
     await user.click(screen.getByRole('link', { name: /settings/i }))
     expect(onClose).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Sidebar drawer focus trap', () => {
+  it('wraps Tab from the last link to the Close button and back', async () => {
+    const user = userEvent.setup()
+    stubMobileLayoutBoxes()
+    renderSidebar(true)
+    const close = screen.getByRole('button', { name: 'Close navigation' })
+    const settings = screen.getByRole('link', { name: /settings/i })
+
+    settings.focus()
+    await user.tab()
+    expect(close).toHaveFocus()
+
+    await user.tab({ shift: true })
+    expect(settings).toHaveFocus()
+  })
+
+  it('leaves Tab alone while the drawer is closed', async () => {
+    const user = userEvent.setup()
+    stubMobileLayoutBoxes()
+    renderSidebar(false)
+    screen.getByRole('link', { name: /settings/i }).focus()
+    await user.tab()
+    // On to the next control (visible at desktop width), not back to the top.
+    expect(screen.getByRole('button', { name: 'Keyboard shortcuts' })).toHaveFocus()
   })
 })
 

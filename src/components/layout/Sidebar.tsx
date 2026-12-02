@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { NavLink } from 'react-router'
 import logoUrl from '@/assets/logos/ravn-logomark-white.svg'
 import { GridIcon, ListIcon, UserIcon } from '@/components/ui/icons'
@@ -8,6 +8,16 @@ const navItems = [
   { to: '/my-task', label: 'My Task', Icon: ListIcon },
   { to: '/settings', label: 'Settings', Icon: UserIcon },
 ]
+
+/**
+ * Links and buttons Tab can reach in `container`, in DOM order. Ones without
+ * boxes are skipped, such as the desktop-only shortcuts button in the drawer.
+ */
+function tabbables(container: HTMLElement): HTMLElement[] {
+  return [...container.querySelectorAll<HTMLElement>('a[href], button')].filter(
+    (element) => element.tabIndex >= 0 && element.getClientRects().length > 0,
+  )
+}
 
 interface SidebarProps {
   open: boolean
@@ -37,6 +47,23 @@ export function Sidebar({ open, onClose, onShowShortcuts }: SidebarProps) {
     }
   }, [open])
 
+  // The page behind the open drawer is inert, but toasts are not, so without
+  // this Tab could still wander out of the modal drawer to them.
+  const trapTab = (event: KeyboardEvent<HTMLElement>) => {
+    if (!open || event.key !== 'Tab' || asideRef.current === null) return
+    const items = tabbables(asideRef.current)
+    const first = items.at(0)
+    const last = items.at(-1)
+    if (first === undefined || last === undefined) return
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
+
   return (
     <>
       {/* A mouse and touch target only: keyboard and screen reader users get
@@ -57,6 +84,7 @@ export function Sidebar({ open, onClose, onShowShortcuts }: SidebarProps) {
       <aside
         ref={asideRef}
         id="app-sidebar"
+        onKeyDown={trapTab}
         role={open ? 'dialog' : undefined}
         aria-modal={open ? true : undefined}
         aria-label={open ? 'Navigation' : undefined}
