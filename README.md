@@ -53,16 +53,17 @@ The static bundle holds no API URL or token, so the deployment carries its own N
 ### Available scripts
 
 ```bash
-npm run dev           # start dev server
+npm run dev           # start dev server (with the /graphql proxy)
 npm run build         # typecheck + production build
 npm run lint          # run ESLint
 npm run typecheck     # run tsc -b (project references)
 npm test              # run unit tests once (vitest)
 npm run test:watch    # run tests in watch mode
+npm run test:coverage # run tests once with a V8 coverage report
 npm run format        # format with Prettier
 npm run format:check  # verify formatting (used in CI)
 npm run codegen       # generate typed GraphQL operations from the API schema
-npm run preview       # preview production build locally
+npm run preview       # serve the production build locally (same proxy)
 ```
 
 > **Note on `npm run codegen`:** you don't need it after cloning. The generated GraphQL code is committed (`src/graphql/generated/`) so the app typechecks, builds, and runs on what's already in the repo. Run it only when you change a query or mutation, or when the API schema itself changes, and it needs both environment variables set.
