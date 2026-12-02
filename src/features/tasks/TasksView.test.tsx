@@ -63,6 +63,27 @@ describe('TasksView', () => {
     expect(screen.getByText('Slack')).toBeInTheDocument()
   })
 
+  it('drops the refresh error once a retry succeeds', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TasksView input={{}} />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('Slack')).toBeInTheDocument()
+    tasksRequestMock().mockRejectedValue(new Error('network down'))
+    await act(() => queryClient.refetchQueries())
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be refreshed/i)
+
+    tasksRequestMock().mockResolvedValue({
+      tasks: makeFixtureTasks().map((task) => ({ ...task, name: `${task.name} v2` })),
+    })
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByText('Slack v2')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('announces loading while the first request is in flight', () => {
     tasksRequestMock().mockImplementation(() => new Promise(() => undefined))
     renderView({})
