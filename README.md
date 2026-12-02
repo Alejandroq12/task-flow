@@ -66,7 +66,7 @@ npm run codegen       # generate typed GraphQL operations from the API schema
 npm run preview       # serve the production build locally (same proxy)
 ```
 
-> **Note on `npm run codegen`:** you don't need it after cloning. The generated GraphQL code is committed (`src/graphql/generated/`) so the app typechecks, builds, and runs on what's already in the repo. Run it only when you change a query or mutation, or when the API schema itself changes, and it needs both environment variables set.
+> **Note on `npm run codegen`:** you don't need it after cloning. The generated GraphQL code is committed (`src/graphql/generated/`) so the app typechecks, builds, and runs on what's already in the repo. Run it only when you change a query or mutation, or when the API schema itself changes, and it needs both environment variables set. Don't skip it after editing an operation: the proxy's allowlist is built from that generated code, so a changed query that wasn't regenerated is rejected with a 403.
 
 ## Project Structure
 
