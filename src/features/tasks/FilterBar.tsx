@@ -3,8 +3,7 @@ import { useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
-import { graphqlClient } from '@/lib/graphql-client'
-import { UsersDocument } from '@/features/tasks/queries'
+import { usersQueryOptions } from '@/features/tasks/queries'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
 import {
@@ -129,8 +128,7 @@ export function FilterBar() {
   // Users are only needed to name the selected owner or to fill the owner
   // panel, so most page loads skip the request entirely.
   const users = useQuery({
-    queryKey: ['users'],
-    queryFn: () => graphqlClient.request(UsersDocument),
+    ...usersQueryOptions,
     enabled: owner !== null || openMenu === 'owner',
   })
   const ownerName = users.data?.users.find((user) => user.id === owner)?.fullName
