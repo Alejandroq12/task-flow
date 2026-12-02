@@ -74,6 +74,15 @@ describe('sortTasks', () => {
     expect(names(sortTasks(tasks, 'newest'))).toEqual(['New', 'Middle', 'Old'])
   })
 
+  it('sorts unparseable creation dates after real ones when newest is first', () => {
+    const tasks = [
+      task({ name: 'Broken', createdAt: 'not a date' }),
+      task({ name: 'Old', createdAt: '2026-01-01T00:00:00.000Z' }),
+      task({ name: 'New', createdAt: '2026-08-01T00:00:00.000Z' }),
+    ]
+    expect(names(sortTasks(tasks, 'newest'))).toEqual(['New', 'Old', 'Broken'])
+  })
+
   it('keeps tied tasks in their incoming order', () => {
     const tasks = [
       task({ name: 'First', pointEstimate: 'FOUR' }),
