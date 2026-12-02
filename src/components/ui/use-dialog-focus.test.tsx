@@ -228,6 +228,23 @@ describe('useDialogFocus Tab cycle', () => {
     expect(screen.getByRole('button', { name: 'last' })).toHaveFocus()
   })
 
+  it('leaves controls with a negative tabindex out of the cycle', async () => {
+    const user = userEvent.setup()
+    render(
+      <TrapDialog>
+        <button type="button">first</button>
+        <button type="button">last</button>
+        {/* Like the click-to-close backdrop: clickable, never a Tab stop. */}
+        <button type="button" tabIndex={-1}>
+          backdrop
+        </button>
+      </TrapDialog>,
+    )
+    screen.getByRole('button', { name: 'first' }).focus()
+    await user.tab({ shift: true })
+    expect(screen.getByRole('button', { name: 'last' })).toHaveFocus()
+  })
+
   it('treats controls in a disabled fieldset as outside the cycle', async () => {
     const user = userEvent.setup()
     render(
