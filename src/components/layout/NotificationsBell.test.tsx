@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { NotificationsBell } from '@/components/layout/NotificationsBell'
 import { NotificationsProvider } from '@/components/ui/notifications'
 import { useNotify } from '@/components/ui/notifications-context'
@@ -24,6 +25,7 @@ function renderBell() {
     <NotificationsProvider>
       <Notifier />
       <NotificationsBell />
+      <button type="button">After</button>
     </NotificationsProvider>,
   )
   return screen.getByRole('button', { name: /^notifications/i })
@@ -92,5 +94,59 @@ describe('NotificationsBell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'emit' }))
     expect(screen.getAllByText('New')).toHaveLength(2)
     expect(bell).toHaveAccessibleName('Notifications')
+  })
+})
+
+describe('NotificationsBell panel dismissal', () => {
+  const panel = () => screen.queryByRole('region', { name: 'Notifications' })
+
+  it('controls the panel only while it is open', async () => {
+    const user = userEvent.setup()
+    const bell = renderBell()
+    expect(bell).not.toHaveAttribute('aria-controls')
+
+    await user.click(bell)
+    expect(bell).toHaveAttribute('aria-controls', panel()?.id)
+
+    await user.click(bell)
+    expect(panel()).not.toBeInTheDocument()
+    expect(bell).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('opens from the keyboard', async () => {
+    const user = userEvent.setup()
+    const bell = renderBell()
+    bell.focus()
+    await user.keyboard('{Enter}')
+    expect(panel()).toBeInTheDocument()
+  })
+
+  it('closes when focus moves past the bell', async () => {
+    const user = userEvent.setup()
+    const bell = renderBell()
+    await user.click(bell)
+    await user.tab()
+
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus()
+    expect(panel()).not.toBeInTheDocument()
+  })
+
+  it('stays open while focus moves within the panel', async () => {
+    const user = userEvent.setup()
+    const bell = renderBell()
+    await user.click(screen.getByRole('button', { name: 'emit' }))
+    await user.click(bell)
+    await user.tab()
+
+    expect(screen.getByRole('button', { name: 'Clear all' })).toHaveFocus()
+    expect(panel()).toBeInTheDocument()
+  })
+
+  it('closes from the backdrop', async () => {
+    const user = userEvent.setup()
+    const bell = renderBell()
+    await user.click(bell)
+    await user.click(screen.getByRole('button', { name: 'Close notifications' }))
+    expect(panel()).not.toBeInTheDocument()
   })
 })
