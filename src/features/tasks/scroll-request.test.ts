@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderHook } from '@testing-library/react'
 import {
   consumeScrollRequest,
   pendingScrollTarget,
   requestScrollToTask,
+  useScrollToRequestedTask,
 } from '@/features/tasks/scroll-request'
 
 beforeEach(() => {
@@ -58,5 +60,45 @@ describe('pendingScrollTarget', () => {
     requestScrollToTask('task-1')
     vi.setSystemTime(new Date('2026-08-06T12:00:11Z'))
     expect(pendingScrollTarget()).toBeNull()
+  })
+})
+
+describe('useScrollToRequestedTask', () => {
+  /** An element whose scrollIntoView calls are recorded (jsdom does not scroll). */
+  function trackedElement() {
+    const element = document.createElement('div')
+    const scrollIntoView = vi.fn()
+    element.scrollIntoView = scrollIntoView
+    return { ref: { current: element }, scrollIntoView }
+  }
+
+  it('centres the element of the requested task and consumes the request', () => {
+    const { ref, scrollIntoView } = trackedElement()
+    requestScrollToTask('task-1')
+    renderHook(() => {
+      useScrollToRequestedTask('task-1', ref)
+    })
+    expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({ block: 'center', inline: 'nearest' })
+    expect(pendingScrollTarget()).toBeNull()
+  })
+
+  it('leaves other tasks alone and keeps the request for the right one', () => {
+    const { ref, scrollIntoView } = trackedElement()
+    requestScrollToTask('task-1')
+    renderHook(() => {
+      useScrollToRequestedTask('task-2', ref)
+    })
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    expect(pendingScrollTarget()).toBe('task-1')
+  })
+
+  it('scrolls only once across re-renders', () => {
+    const { ref, scrollIntoView } = trackedElement()
+    requestScrollToTask('task-1')
+    const { rerender } = renderHook(() => {
+      useScrollToRequestedTask('task-1', ref)
+    })
+    rerender()
+    expect(scrollIntoView).toHaveBeenCalledOnce()
   })
 })
