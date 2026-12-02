@@ -538,6 +538,23 @@ describe('proxyGraphqlRequest', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
+    it('logs which mutation hit the limit', async () => {
+      const limited = {
+        ...config,
+        mutationRateLimiter: createFixedWindowLimiter({ limit: 1, windowMs: 60_000 }),
+      }
+      await proxyGraphqlRequest(appRequest(deleteTask), limited)
+      await proxyGraphqlRequest(appRequest(deleteTask), limited)
+      expect(loggedEvents()).toHaveLength(1)
+      expect(loggedEvents()[0]).toMatchObject({
+        level: 'warn',
+        event: 'request_rejected',
+        reason: 'rate_limited',
+        status: 429,
+        operation: 'DeleteTask',
+      })
+    })
+
     it('counts each client address separately', async () => {
       const limited = {
         ...config,

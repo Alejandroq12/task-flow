@@ -67,10 +67,18 @@ function reject(
   status: number,
   reason: string,
   message: string,
-  headers?: ConstructorParameters<typeof Headers>[0],
+  {
+    headers,
+    fields,
+  }: {
+    headers?: ConstructorParameters<typeof Headers>[0]
+    /** Extra log context, such as the operation once the allowlist knows it. */
+    fields?: Record<string, unknown>
+  } = {},
 ): Response {
   logEvent(status >= 500 ? 'error' : 'warn', 'request_rejected', {
     ...requestFields(request),
+    ...fields,
     reason,
     status,
   })
@@ -215,7 +223,9 @@ export async function proxyGraphqlRequest(
   // Vercel only routes POST to this handler, but the dev server passes every
   // method through, so check here to behave the same in both.
   if (request.method !== 'POST') {
-    return reject(request, 405, 'method_not_allowed', 'Only POST is supported.', { allow: 'POST' })
+    return reject(request, 405, 'method_not_allowed', 'Only POST is supported.', {
+      headers: { allow: 'POST' },
+    })
   }
   // Empty strings count as missing: Vercel lets you save a variable with no value.
   // Messages name both places the variables live: .env.local for the dev
@@ -301,7 +311,11 @@ export async function proxyGraphqlRequest(
         429,
         'rate_limited',
         'Too many changes in a short time. Please wait a moment and try again.',
-        { 'retry-after': String(retryAfterSeconds) },
+        {
+          headers: { 'retry-after': String(retryAfterSeconds) },
+          // Which mutation is being repeated tells a stuck UI loop from a script.
+          fields: { operation: operation.name },
+        },
       )
     }
   }
