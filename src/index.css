@@ -121,10 +121,12 @@
     scrollbar-width: thin;
   }
 
+  /* Near-zero rather than none, so animationend/transitionend still fire for
+     any code that waits on them. */
   @media (prefers-reduced-motion: reduce) {
-    *:not([data-allow-motion]),
-    *:not([data-allow-motion])::before,
-    *:not([data-allow-motion])::after {
+    *,
+    *::before,
+    *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
