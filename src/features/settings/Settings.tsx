@@ -35,10 +35,10 @@ function ProfileSkeleton() {
       </p>
       <div aria-hidden="true" className="flex max-w-2xl flex-col gap-6 rounded-lg bg-neutral-4 p-6">
         <div className="flex items-center gap-4">
-          <div className="size-16 animate-pulse rounded-full bg-neutral-3" />
-          <div className="flex flex-col gap-2">
-            <div className="h-6 w-48 animate-pulse rounded bg-neutral-3" />
-            <div className="h-4 w-64 animate-pulse rounded bg-neutral-3" />
+          <div className="size-16 shrink-0 animate-pulse rounded-full bg-neutral-3" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="h-6 w-48 max-w-full animate-pulse rounded bg-neutral-3" />
+            <div className="h-4 w-64 max-w-full animate-pulse rounded bg-neutral-3" />
           </div>
         </div>
         <div className="h-32 animate-pulse rounded bg-neutral-3" />
