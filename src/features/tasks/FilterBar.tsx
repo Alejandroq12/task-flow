@@ -5,6 +5,7 @@ import { usersQueryOptions } from '@/features/tasks/queries'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
 import { FilterChip, FilterOption } from '@/features/tasks/filter-chip'
 import { FilterOwnerOptions } from '@/features/tasks/filter-owner-options'
+import { dueChipLabel } from '@/features/tasks/filter-labels'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
 import {
   POINT_ESTIMATES,
@@ -33,15 +34,6 @@ import type { TaskTag } from '@/graphql/generated/graphql'
  * and so does the sort order.
  */
 type MenuName = Exclude<FilterParamKey, 'q'> | 'sort'
-
-/** Chip label for a YYYY-MM-DD day, e.g. "Aug. 6 2026" (no stray dot after "May"). */
-const formatDay = (day: string) => {
-  const date = new Date(`${day}T12:00:00`)
-  const short = date.toLocaleDateString('en-US', { month: 'short' })
-  const long = date.toLocaleDateString('en-US', { month: 'long' })
-  const month = short === long ? short : `${short}.`
-  return `${month} ${String(date.getDate())} ${String(date.getFullYear())}`
-}
 
 /** Sets a filter or sort param, removing it entirely when the value is empty. */
 const writeParam = (params: URLSearchParams, key: MenuName, value: string | null) => {
@@ -256,7 +248,7 @@ export function FilterBar() {
       </FilterChip>
       <FilterChip
         name="Due date"
-        label={due !== null ? formatDay(due) : 'Due date'}
+        label={due !== null ? dueChipLabel(due) : 'Due date'}
         active={due !== null}
         popup="dialog"
         expanded={openMenu === 'due'}
