@@ -29,6 +29,15 @@ const USER_TYPE_LABELS: Record<UserType, string> = {
   CANDIDATE: 'Candidate',
 }
 
+/**
+ * The API can add a user type before codegen is rerun; show its raw value
+ * rather than an empty badge.
+ */
+function userTypeLabel(type: UserType): string {
+  const label: string | undefined = USER_TYPE_LABELS[type]
+  return label ?? type
+}
+
 function ProfileSkeleton() {
   return (
     <>
@@ -100,7 +109,7 @@ function ProfileCard({ user }: { user: ProfileQuery['profile'] }) {
         <ProfileField label="Email">{user.email}</ProfileField>
         <ProfileField label="Type">
           <span className="rounded bg-neutral-2/10 px-4 py-1 font-semibold">
-            {USER_TYPE_LABELS[user.type]}
+            {userTypeLabel(user.type)}
           </span>
         </ProfileField>
         <ProfileField label="Position" muted>

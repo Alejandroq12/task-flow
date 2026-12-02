@@ -65,6 +65,13 @@ describe('Settings', () => {
     expect(card.getByText('Admin')).toBeInTheDocument()
   })
 
+  it('shows the raw value of a user type it does not know yet', async () => {
+    mockProfile({ type: 'REVIEWER' as ProfileQuery['profile']['type'] })
+    renderSettings()
+    const card = within(await screen.findByRole('region', { name: 'Profile' }))
+    expect(card.getByText('REVIEWER')).toBeInTheDocument()
+  })
+
   it('loads a legacy DiceBear avatar from the current API', async () => {
     mockProfile({ avatar: 'https://avatars.dicebear.com/api/initials/jq.svg' })
     const { container } = renderSettings()
