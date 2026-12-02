@@ -36,24 +36,34 @@ interface TaskFormValues {
   estimate: PointEstimate | null
   assigneeId: string | null
   tags: TaskTag[]
+  /** Calendar day as YYYY-MM-DD, or '' when not chosen yet. */
   dueDate: string
   status: Status
+  /** Raw text of the position input; only validated when `showPosition` is set. */
   position: string
 }
 
+/** Values handed to `onSubmit`: validated, with the title trimmed. */
 interface TaskFormSubmitValues extends Omit<TaskFormValues, 'estimate'> {
   estimate: PointEstimate
 }
 
 interface TaskFormProps {
+  /** Accessible name of the dialog, e.g. "Create task". */
   ariaLabel: string
   initialValues: TaskFormValues
   submitLabel: string
+  /** Submit button text while `isPending`, e.g. "Creating…". */
   pendingLabel: string
+  /** Shown in the alert when `isError` is set and the form itself is valid. */
   errorMessage: string
+  /** Show the status picker (editing only; new tasks start in the backlog). */
   showStatus?: boolean
+  /** Show and validate the position input. */
   showPosition?: boolean
+  /** A save is in flight: submit and dismissal are disabled. */
   isPending: boolean
+  /** The last save failed. */
   isError: boolean
   onSubmit: (values: TaskFormSubmitValues) => void
   onClose: () => void
@@ -71,6 +81,10 @@ const formatDue = (iso: string) => {
   return `${month} ${String(date.getDate())} ${String(date.getFullYear())}`
 }
 
+/**
+ * Modal form shared by the create and edit task dialogs. It owns the draft
+ * values and validation; callers own the mutation and pass its state back in.
+ */
 export function TaskForm({
   ariaLabel,
   initialValues,
