@@ -6,6 +6,7 @@ import {
   parseDueParam,
   parseEstimateParam,
   parseOwnerParam,
+  parseSortParam,
   parseStatusParam,
   parseTagsParam,
 } from '@/features/tasks/filter-params'
@@ -95,6 +96,25 @@ describe('parseDueParam', () => {
     expect(parseDueParam(params('due=2026-08-06T12:00:00Z'))).toBeNull()
     expect(parseDueParam(params('due=%202026-08-06'))).toBeNull()
     expect(parseDueParam(params('due='))).toBeNull()
+  })
+})
+
+describe('parseSortParam', () => {
+  it.each(['due', 'name', 'points', 'newest'])('accepts the %s order', (sort) => {
+    expect(parseSortParam(params(`sort=${sort}`))).toBe(sort)
+  })
+
+  it('falls back to board order for missing, unknown or differently cased values', () => {
+    expect(parseSortParam(params(''))).toBeNull()
+    expect(parseSortParam(params('sort='))).toBeNull()
+    expect(parseSortParam(params('sort=priority'))).toBeNull()
+    expect(parseSortParam(params('sort=Name'))).toBeNull()
+  })
+
+  it('is not a filter: it neither narrows the query nor gets cleared with filters', () => {
+    expect(hasActiveFilters(params('sort=name'))).toBe(false)
+    expect(filterInputFromParams(params('sort=name'))).toEqual({})
+    expect(FILTER_PARAM_KEYS).not.toContain('sort')
   })
 })
 
