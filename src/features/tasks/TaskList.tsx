@@ -190,7 +190,7 @@ export function TaskList({ columns }: { columns: BoardColumn[] }) {
               role="columnheader"
               className={`${cellBase} ${header.className} text-body-m text-neutral-1`}
             >
-              {/* The cell is a flex box: whitespace-pre keeps the space that separates the marker. */}
+              {/* whitespace-pre: the cell is a flex box, which drops a trailing space. */}
               {header.marker !== undefined && (
                 <span aria-hidden="true" className="whitespace-pre">
                   {header.marker}{' '}

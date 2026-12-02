@@ -40,7 +40,7 @@ export function SectionToggle({
           className={`size-6 text-neutral-2 transition-transform ${expanded ? '' : '-rotate-90'}`}
         />
         {title}
-        {/* The leading space keeps "Title (02)" apart in copied text; flex gap spaces it visually. */}
+        {/* The space separates "Title (02)" in copied text; the flex gap does it visually. */}
         <span aria-hidden="true" className={countClassName}>
           {' '}
           ({twoDigits(count)})

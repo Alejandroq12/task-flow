@@ -222,7 +222,9 @@ describe('TaskList across midnight', () => {
 
   it('relabels unchanged rows when the day changes', () => {
     const tasks = makeFixtureTasks().map((task) =>
-      task.name === 'Slack' ? { ...task, dueDate: new Date(2026, 7, 6, 12, 0).toISOString() } : task,
+      task.name === 'Slack'
+        ? { ...task, dueDate: new Date(2026, 7, 6, 12, 0).toISOString() }
+        : task,
     )
     render(<TaskList columns={groupTasksByStatus(tasks)} />)
     expect(cellsOf('Slack').due).toHaveTextContent('Today (due soon)')
