@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { screen } from '@testing-library/react'
 import { useLocation, useParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -49,6 +49,21 @@ function SaveButton() {
 function CachedGreeting() {
   const greeting = useQueryClient().getQueryData<string>(['greeting'])
   return <p>{greeting}</p>
+}
+
+/** Counts its own clicks, so a test can tell a rerender from a remount. */
+function Counter({ label }: { label: string }) {
+  const [count, setCount] = useState(0)
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setCount((previous) => previous + 1)
+      }}
+    >
+      {label}: {count}
+    </button>
+  )
 }
 
 /** Reports each run and cleanup of its effect. */
@@ -119,6 +134,29 @@ describe('renderWithProviders', () => {
     })
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(screen.getByText('Task saved')).toBeInTheDocument()
+  })
+
+  it('rerenders with new props inside the same providers, keeping state and URL', async () => {
+    const { user, router, rerender } = renderWithProviders(<Counter label="Before" />, {
+      route: '/my-task?q=Slack',
+    })
+    await user.click(screen.getByRole('button', { name: 'Before: 0' }))
+
+    rerender(<Counter label="After" />)
+
+    expect(screen.getByRole('button', { name: 'After: 1' })).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?q=Slack')
+  })
+
+  it('rerenders a different element where the first one was', () => {
+    const queryClient = createTestQueryClient()
+    queryClient.setQueryData(['greeting'], 'Still cached')
+    const { rerender } = renderWithProviders(<Counter label="First" />, { queryClient })
+
+    rerender(<CachedGreeting />)
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.getByText('Still cached')).toBeInTheDocument()
   })
 
   it('runs effects once when StrictMode is turned off', () => {

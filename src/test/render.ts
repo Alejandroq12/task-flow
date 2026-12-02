@@ -1,5 +1,5 @@
-import { createElement, StrictMode, type ReactElement } from 'react'
-import { render } from '@testing-library/react'
+import { createElement, StrictMode, useSyncExternalStore, type ReactElement } from 'react'
+import { act, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, Outlet, RouterProvider, type RouteObject } from 'react-router'
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
@@ -35,6 +35,36 @@ export interface RenderWithProvidersOptions {
   userOptions?: UserEventOptions
 }
 
+/** Holds the element under test, so `rerender` can swap it in place. */
+interface UiStore {
+  get: () => ReactElement
+  set: (next: ReactElement) => void
+  subscribe: (listener: () => void) => () => void
+}
+
+function createUiStore(initial: ReactElement): UiStore {
+  let current = initial
+  const listeners = new Set<() => void>()
+  return {
+    get: () => current,
+    set(next) {
+      current = next
+      for (const listener of listeners) listener()
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+  }
+}
+
+/** Renders whatever element the store currently holds. */
+function UiSlot({ store }: { store: UiStore }) {
+  return useSyncExternalStore(store.subscribe, store.get)
+}
+
 /**
  * Renders `ui` inside the providers `main.tsx` mounts around the app — the
  * QueryClient, notifications (with their toasts) and a router, under
@@ -43,7 +73,10 @@ export interface RenderWithProvidersOptions {
  * anything that fetches.
  *
  * Returns RTL's render result plus a `user-event` instance, the router (to
- * read or drive `router.state.location`) and the query client.
+ * read or drive `router.state.location`) and the query client. Its
+ * `rerender(next)` swaps `next` in for `ui` inside the same providers, so
+ * state, the cache and the current URL survive; RTL's own would replace the
+ * whole tree, providers included.
  */
 export function renderWithProviders(
   ui: ReactElement,
@@ -56,7 +89,8 @@ export function renderWithProviders(
     userOptions,
   }: RenderWithProvidersOptions = {},
 ) {
-  const page: RouteObject = { path, element: ui }
+  const store = createUiStore(ui)
+  const page: RouteObject = { path, element: createElement(UiSlot, { store }) }
   const routes: RouteObject[] =
     viewLayout === undefined
       ? [page]
@@ -69,5 +103,10 @@ export function renderWithProviders(
     createElement(NotificationsProvider, null, createElement(RouterProvider, { router })),
   )
   const result = render(strictMode ? createElement(StrictMode, null, app) : app)
-  return { ...result, user, router, queryClient }
+  const rerender = (next: ReactElement) => {
+    act(() => {
+      store.set(next)
+    })
+  }
+  return { ...result, rerender, user, router, queryClient }
 }
