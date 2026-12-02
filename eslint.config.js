@@ -101,6 +101,26 @@ export default defineConfig(
     },
   })),
   {
+    // Named exports only: an import must use the exported name, so renames
+    // reach every caller and search finds them. Config files (vite, codegen)
+    // live outside these folders because their tools require a default export.
+    files: ['src/**/*.{ts,tsx}', 'api/**/*.ts'],
+    rules: {
+      'no-restricted-exports': [
+        'error',
+        {
+          restrictDefaultExports: {
+            direct: true,
+            named: true,
+            defaultFrom: true,
+            namedFrom: true,
+            namespaceFrom: true,
+          },
+        },
+      ],
+    },
+  },
+  {
     // Test helpers and test libraries pull vitest and jsdom-only code into the
     // bundle. A separate rule name, so the boundary options above stay intact.
     files: ['src/**/*.{ts,tsx}'],
