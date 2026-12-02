@@ -64,7 +64,7 @@ export function TaskActions({ task }: { task: ApiTask }) {
       <button
         ref={triggerRef}
         type="button"
-        aria-label="Task options"
+        aria-label={`Task options for ${task.name}`}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={() => {
