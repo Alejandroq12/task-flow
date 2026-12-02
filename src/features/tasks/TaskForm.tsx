@@ -188,8 +188,9 @@ export function TaskForm({
           <button
             type="button"
             aria-label="Close dialog"
+            disabled={isPending}
             onClick={dismiss}
-            className="-m-2 flex size-10 items-center justify-center text-neutral-2"
+            className="-m-2 flex size-10 items-center justify-center text-neutral-2 disabled:opacity-50"
           >
             <CloseIcon className="size-6" />
           </button>
@@ -510,8 +511,9 @@ export function TaskForm({
         <div className="hidden items-center gap-6 self-end lg:flex">
           <button
             type="button"
+            disabled={isPending}
             onClick={dismiss}
-            className="rounded-lg p-2 text-body-m text-neutral-1"
+            className="rounded-lg p-2 text-body-m text-neutral-1 disabled:text-neutral-2"
           >
             Cancel
           </button>
