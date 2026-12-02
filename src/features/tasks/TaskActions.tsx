@@ -131,7 +131,10 @@ export function TaskActions({ task }: { task: ApiTask }) {
             aria-label="Close menu"
             tabIndex={-1}
             onClick={() => {
+              // Clicking focuses this backdrop in most browsers, and it unmounts
+              // with the menu; hand focus back to the trigger instead of <body>.
               setMenuOpen(false)
+              triggerRef.current?.focus()
             }}
             className="fixed inset-0 z-10 cursor-default"
           />
