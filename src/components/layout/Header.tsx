@@ -73,22 +73,24 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
       >
         <img className="size-8 rounded-full" src={avatarUrl} alt="" />
       </button>
-      <SearchIcon className="hidden size-6 shrink-0 text-neutral-2 lg:block" />
-      <input
-        ref={searchInputRef}
-        id="header-search"
-        type="text"
-        aria-label="Search"
-        placeholder="Search"
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value)
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && mobileSearchOpen) closeMobileSearch()
-        }}
-        className={`${mobileSearchOpen ? 'block' : 'hidden'} min-w-0 flex-1 bg-transparent text-body-m text-neutral-1 placeholder:text-neutral-2 lg:block`}
-      />
+      <div role="search" className="flex min-w-0 flex-1 items-center gap-6">
+        <SearchIcon className="hidden size-6 shrink-0 text-neutral-2 lg:block" />
+        <input
+          ref={searchInputRef}
+          id="header-search"
+          type="text"
+          aria-label="Search"
+          placeholder="Search"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value)
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && mobileSearchOpen) closeMobileSearch()
+          }}
+          className={`${mobileSearchOpen ? 'block' : 'hidden'} min-w-0 flex-1 bg-transparent text-body-m text-neutral-1 placeholder:text-neutral-2 lg:block`}
+        />
+      </div>
       <div className="ml-auto flex shrink-0 items-center gap-3 lg:gap-6">
         <button
           ref={searchToggleRef}
