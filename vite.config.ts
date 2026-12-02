@@ -1,8 +1,28 @@
 /// <reference types="vitest/config" />
 import { fileURLToPath } from 'node:url'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { proxyGraphqlRequest, type GraphqlProxyConfig } from './api/_lib/proxy.ts'
+import { toNodeMiddleware } from './api/_lib/node-middleware.ts'
+
+/**
+ * Serves `/graphql` with the same guarded handler as the Vercel function
+ * (`api/graphql.ts`), so dev and preview enforce the same origin check,
+ * operation allowlist and size limits as production.
+ */
+function graphqlProxy(config: GraphqlProxyConfig): Plugin {
+  const middleware = toNodeMiddleware((request) => proxyGraphqlRequest(request, config))
+  return {
+    name: 'task-flow:graphql-proxy',
+    configureServer(server) {
+      server.middlewares.use('/graphql', middleware)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/graphql', middleware)
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
@@ -26,32 +46,16 @@ export default defineConfig(({ command, mode }) => {
       )
     }
   }
-  const graphqlProxy =
-    apiUrl && apiToken
-      ? {
-          '/graphql': {
-            target: new URL(apiUrl).origin,
-            changeOrigin: true,
-            rewrite: () => new URL(apiUrl).pathname,
-            headers: {
-              Authorization: `Bearer ${apiToken}`,
-            },
-          },
-        }
-      : undefined
-
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      graphqlProxy({ apiUrl, apiToken, allowInsecureLocalhost: true }),
+    ],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
       },
-    },
-    server: {
-      proxy: graphqlProxy,
-    },
-    preview: {
-      proxy: graphqlProxy,
     },
     test: {
       environment: 'jsdom',
