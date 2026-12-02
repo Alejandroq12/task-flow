@@ -97,6 +97,15 @@ export async function proxyGraphqlRequest(
       body: JSON.stringify(graphqlRequest),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     })
+    // A gateway or CDN in front of the API can answer with an HTML error page;
+    // relaying it would surface as a cryptic JSON parse error in the client.
+    const upstreamType = upstream.headers.get('content-type') ?? ''
+    if (!upstreamType.includes('json')) {
+      return graphqlError(
+        `The task API returned an unexpected response (HTTP ${String(upstream.status)}).`,
+        502,
+      )
+    }
     return new Response(await upstream.text(), {
       status: upstream.status,
       // Task data is per-account and changes constantly: never let a CDN or
