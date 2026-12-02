@@ -6,6 +6,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: ci
+    # One PR for all action bumps: the workflows share checkout/setup-node pins.
+    groups:
+      actions:
+        patterns: ['*']
 
   - package-ecosystem: npm
     directory: /
