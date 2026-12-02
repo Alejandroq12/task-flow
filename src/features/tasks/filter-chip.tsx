@@ -1,4 +1,5 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
+import { CloseIcon } from '@/features/tasks/icons'
 
 const chipClasses = (active: boolean) =>
   `flex items-center gap-2 rounded px-4 py-1 text-body-m whitespace-nowrap ${
@@ -17,6 +18,8 @@ interface FilterChipProps {
   onToggle: () => void
   /** Closes the panel without moving focus, once focus has left the chip and panel. */
   onDismiss: () => void
+  /** Removes this filter; shown as a small × button while the chip is active. */
+  onClear?: () => void
   /** Popup content, rendered only while the chip is expanded. */
   children: ReactNode
 }
@@ -30,12 +33,14 @@ export function FilterChip({
   expanded,
   onToggle,
   onDismiss,
+  onClear,
   children,
 }: FilterChipProps) {
   const panelId = useId()
+  const chipRef = useRef<HTMLButtonElement>(null)
   return (
     <div
-      className="relative"
+      className="relative flex items-center"
       onBlur={(event) => {
         // Tabbing past the last option moves focus elsewhere: close the panel
         // so it does not linger over the page. A null relatedTarget (a click on
@@ -46,6 +51,7 @@ export function FilterChip({
       }}
     >
       <button
+        ref={chipRef}
         type="button"
         aria-haspopup={popup}
         aria-expanded={expanded}
@@ -56,6 +62,21 @@ export function FilterChip({
         {active && <span className="sr-only">{name}: </span>}
         {label}
       </button>
+      {active && onClear !== undefined && (
+        <button
+          type="button"
+          aria-label={`Remove ${name.toLowerCase()} filter`}
+          title={`Remove ${name.toLowerCase()} filter`}
+          onClick={() => {
+            // This button unmounts once the filter is gone; keep focus on the chip.
+            chipRef.current?.focus()
+            onClear()
+          }}
+          className="rounded p-1 text-neutral-2 hover:bg-neutral-2/10 hover:text-neutral-1"
+        >
+          <CloseIcon className="size-4" />
+        </button>
+      )}
       {/* A static wrapper: absolutely positioned panels still anchor to the chip. */}
       {expanded && <div id={panelId}>{children}</div>}
     </div>
