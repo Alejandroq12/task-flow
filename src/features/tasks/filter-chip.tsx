@@ -41,16 +41,20 @@ export function FilterChip({
 }: FilterChipProps) {
   const panelId = useId()
   const chipRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   return (
     <div
       className="relative flex items-center"
       onBlur={(event) => {
-        // Tabbing past the last option moves focus elsewhere: close the panel
-        // so it does not linger over the page. A null relatedTarget (a click on
-        // a non-focusable part of the panel, or an option re-rendering) keeps
-        // it open.
+        // Tabbing past the last option moves focus elsewhere, the remove
+        // button included: close the panel so it does not linger over the
+        // page. A null relatedTarget (a click on a non-focusable part of the
+        // panel, or an option re-rendering) keeps it open.
         const next = event.relatedTarget
-        if (expanded && next instanceof Node && !event.currentTarget.contains(next)) onDismiss()
+        const staysInside =
+          next === chipRef.current ||
+          (next instanceof Node && panelRef.current?.contains(next) === true)
+        if (expanded && next !== null && !staysInside) onDismiss()
       }}
     >
       <button
@@ -65,6 +69,14 @@ export function FilterChip({
         {active && <span className="sr-only">{name}: </span>}
         {label}
       </button>
+      {/* A static, zero-size wrapper: absolutely positioned panels still anchor
+          to the chip. It comes right after the chip so Tab from an open chip
+          reaches the options before the remove button. */}
+      {expanded && (
+        <div ref={panelRef} id={panelId}>
+          {children}
+        </div>
+      )}
       {active && onClear !== undefined && (
         <button
           type="button"
@@ -80,8 +92,6 @@ export function FilterChip({
           <CloseIcon className="size-4" />
         </button>
       )}
-      {/* A static wrapper: absolutely positioned panels still anchor to the chip. */}
-      {expanded && <div id={panelId}>{children}</div>}
     </div>
   )
 }

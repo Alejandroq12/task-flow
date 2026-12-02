@@ -106,6 +106,18 @@ describe('FilterChip', () => {
     expect(screen.getByRole('button', { name: 'Status: Done' })).toHaveFocus()
   })
 
+  it('tabs from the open chip into its panel, then dismisses at the remove button', async () => {
+    const { onDismiss, user } = renderChip({ active: true, label: 'Done', expanded: true })
+    await user.click(screen.getByRole('button', { name: 'Status: Done' }))
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Inside' })).toHaveFocus()
+    expect(onDismiss).not.toHaveBeenCalled()
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Remove status filter' })).toHaveFocus()
+    expect(onDismiss).toHaveBeenCalledOnce()
+  })
+
   it('accepts a custom remove label', () => {
     renderChip({ active: true, label: 'Newest first', clearLabel: 'Reset sort order' })
     expect(screen.getByRole('button', { name: 'Reset sort order' })).toBeInTheDocument()
