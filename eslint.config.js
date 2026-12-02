@@ -1,4 +1,5 @@
 import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
@@ -6,8 +7,12 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import prettier from 'eslint-config-prettier'
 
-/** Every folder under src/features, so a new feature is fenced in automatically. */
-const features = readdirSync(new URL('./src/features/', import.meta.url), { withFileTypes: true })
+/**
+ * Every folder under src/features, so a new feature is fenced in automatically.
+ * Built from import.meta.dirname, not `new URL(…)`: the .js block below sets no
+ * Node globals, so no-undef would reject `URL` in this very file.
+ */
+const features = readdirSync(join(import.meta.dirname, 'src/features'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
 
