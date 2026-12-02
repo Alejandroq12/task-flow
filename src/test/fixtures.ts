@@ -109,15 +109,17 @@ function operationName(document: unknown): string {
 }
 
 /**
- * The document a `graphqlClient.request` call was made with. The client takes
- * either `(document, variables)` or a single `{ document, variables, signal }`
- * object (the tasks query uses the latter to pass its abort signal).
+ * The document and variables of one `graphqlClient.request` call. The client
+ * takes either `(document, variables)` or a single `{ document, variables,
+ * signal }` object (the tasks query uses the latter to pass its abort signal).
  */
-function documentOf(argument: unknown): unknown {
-  if (typeof argument === 'object' && argument !== null && 'document' in argument) {
-    return argument.document
+function readCall(request: unknown, variables: unknown) {
+  if (typeof request === 'object' && request !== null && 'document' in request) {
+    // Object form: the variables travel inside the first argument.
+    const { document, variables: inner } = request as { document: unknown; variables?: unknown }
+    return { document, variables: inner }
   }
-  return argument
+  return { document: request, variables }
 }
 
 /**
@@ -128,18 +130,10 @@ function documentOf(argument: unknown): unknown {
 export function requestVariables<TVariables>(
   document: TypedDocumentNode<unknown, TVariables>,
 ): TVariables[] {
-  return tasksRequestMock().mock.calls.flatMap(([request, variables]) =>
-    documentOf(request) === document ? [variablesOf(request, variables) as TVariables] : [],
-  )
-}
-
-/** The variables of one call, in whichever form it was made. */
-function variablesOf(request: unknown, variables: unknown): unknown {
-  if (typeof request === 'object' && request !== null && 'document' in request) {
-    // Object form: the variables travel inside the first argument.
-    return (request as { variables?: unknown }).variables
-  }
-  return variables
+  return tasksRequestMock().mock.calls.flatMap(([request, variables]) => {
+    const call = readCall(request, variables)
+    return call.document === document ? [call.variables as TVariables] : []
+  })
 }
 
 /**
@@ -162,14 +156,13 @@ export function answerRequest<TResult, TVariables>(
   const mock = tasksRequestMock()
   const previous = mock.getMockImplementation()
   mock.mockImplementation((request: unknown, variables?: unknown) => {
-    if (documentOf(request) === document) {
+    const call = readCall(request, variables)
+    if (call.document === document) {
       // Through a promise, so an `answer` that throws rejects the request.
-      return Promise.resolve().then(() => answer(variablesOf(request, variables) as TVariables))
+      return Promise.resolve().then(() => answer(call.variables as TVariables))
     }
     if (previous) return previous(request, variables)
-    return Promise.reject(
-      new Error(`Nothing answers ${operationName(documentOf(request))}; stub it`),
-    )
+    return Promise.reject(new Error(`Nothing answers ${operationName(call.document)}; stub it`))
   })
 }
 
@@ -194,7 +187,7 @@ export function mockApiResponses({
   profile = makeFixtureProfile(),
 }: FixtureApi = {}) {
   tasksRequestMock().mockImplementation((request: unknown) => {
-    const document = documentOf(request)
+    const { document } = readCall(request, undefined)
     if (document === ProfileDocument) return Promise.resolve({ profile })
     if (document === UsersDocument) return Promise.resolve({ users })
     if (document === TasksDocument) return Promise.resolve({ tasks })
