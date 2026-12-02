@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { renderHook } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { act, renderHook } from '@testing-library/react'
+import { MemoryRouter, useSearchParams } from 'react-router'
 import type { ReactNode } from 'react'
 import { useTaskFilters } from '@/features/tasks/use-task-filters'
 
@@ -42,5 +42,32 @@ describe('useTaskFilters', () => {
     const first = result.current.input
     rerender()
     expect(result.current.input).toBe(first)
+  })
+
+  it('follows the URL when the filters or the sort change', () => {
+    const { result } = renderHook(
+      () => ({ filters: useTaskFilters(), setSearchParams: useSearchParams()[1] }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <MemoryRouter initialEntries={['/?estimate=TWO']}>{children}</MemoryRouter>
+        ),
+      },
+    )
+    const first = result.current.filters.input
+
+    act(() => {
+      result.current.setSearchParams('status=DONE&sort=due')
+    })
+    expect(result.current.filters).toEqual({
+      input: { status: 'DONE' },
+      filtered: true,
+      sort: 'due',
+    })
+    expect(result.current.filters.input).not.toBe(first)
+
+    act(() => {
+      result.current.setSearchParams('')
+    })
+    expect(result.current.filters).toEqual({ input: {}, filtered: false, sort: null })
   })
 })
