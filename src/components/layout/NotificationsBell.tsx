@@ -32,15 +32,18 @@ export function NotificationsBell() {
     setOpen((current) => !current)
   }
 
+  /** Closes the panel and keeps focus on the bell, since the panel and its
+   * backdrop (either may hold focus) are about to unmount. */
+  const closeAndRefocus = () => {
+    setOpen(false)
+    toggleRef.current?.focus()
+  }
+
   return (
     <div
       className="relative"
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && open) {
-          setOpen(false)
-          // Focus may be inside the panel, which is about to unmount.
-          toggleRef.current?.focus()
-        }
+        if (event.key === 'Escape' && open) closeAndRefocus()
       }}
       onBlur={(event) => {
         // Tabbing past the bell should not leave the panel hanging open.
@@ -67,9 +70,7 @@ export function NotificationsBell() {
             type="button"
             aria-label="Close notifications"
             tabIndex={-1}
-            onClick={() => {
-              setOpen(false)
-            }}
+            onClick={closeAndRefocus}
             className="fixed inset-0 z-10 cursor-default"
           />
           <div

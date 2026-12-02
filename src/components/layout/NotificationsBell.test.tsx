@@ -142,11 +142,12 @@ describe('NotificationsBell panel dismissal', () => {
     expect(panel()).toBeInTheDocument()
   })
 
-  it('closes from the backdrop', async () => {
+  it('closes from the backdrop and keeps focus on the bell', async () => {
     const user = userEvent.setup()
     const bell = renderBell()
     await user.click(bell)
     await user.click(screen.getByRole('button', { name: 'Close notifications' }))
     expect(panel()).not.toBeInTheDocument()
+    expect(bell).toHaveFocus()
   })
 })
