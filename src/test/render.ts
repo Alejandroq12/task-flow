@@ -1,7 +1,13 @@
 import { createElement, StrictMode, useSyncExternalStore, type ReactElement } from 'react'
 import { act, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter, Outlet, RouterProvider, type RouteObject } from 'react-router'
+import {
+  createMemoryRouter,
+  Outlet,
+  RouterProvider,
+  useRouteError,
+  type RouteObject,
+} from 'react-router'
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
 import { NotificationsProvider } from '@/components/ui/notifications'
 import { createTestQueryClient } from '@/test/query'
@@ -66,6 +72,16 @@ function UiSlot({ store }: { store: UiStore }) {
 }
 
 /**
+ * The router otherwise catches a render error and shows its own "Unexpected
+ * Application Error" page, so the test fails later on a missing element.
+ * Rethrown from the root route, the error escapes the router and `render` (or
+ * `rerender`) throws it, naming the real cause.
+ */
+function RethrowRouteError(): never {
+  throw useRouteError()
+}
+
+/**
  * Renders `ui` inside the providers `main.tsx` mounts around the app — the
  * QueryClient, notifications (with their toasts) and a router, under
  * StrictMode — so a page or feature test only spells out what it is about.
@@ -91,10 +107,11 @@ export function renderWithProviders(
 ) {
   const store = createUiStore(ui)
   const page: RouteObject = { path, element: createElement(UiSlot, { store }) }
-  const routes: RouteObject[] =
+  const root: RouteObject =
     viewLayout === undefined
-      ? [page]
-      : [{ element: createElement(Outlet, { context: viewLayout }), children: [page] }]
+      ? page
+      : { element: createElement(Outlet, { context: viewLayout }), children: [page] }
+  const routes: RouteObject[] = [{ ...root, ErrorBoundary: RethrowRouteError }]
   const router = createMemoryRouter(routes, { initialEntries: [route] })
   const user = userEvent.setup(userOptions)
   const app = createElement(

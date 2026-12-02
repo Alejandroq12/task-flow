@@ -77,6 +77,10 @@ function EffectLog({ onEvent }: { onEvent: (event: 'mount' | 'cleanup') => void 
   return null
 }
 
+function Broken(): never {
+  throw new Error('Broken on purpose')
+}
+
 describe('renderWithProviders', () => {
   it('starts the router at the given URL', () => {
     renderWithProviders(<Location />, { route: '/my-task?q=Slack' })
@@ -157,6 +161,27 @@ describe('renderWithProviders', () => {
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     expect(screen.getByText('Still cached')).toBeInTheDocument()
+  })
+
+  it('throws a render error instead of showing the router error page', () => {
+    // React and the router both log the caught error; keep the output clean.
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    expect(() => renderWithProviders(<Broken />)).toThrow('Broken on purpose')
+  })
+
+  it('throws a render error from inside the layout route too', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    expect(() =>
+      renderWithProviders(<Broken />, { viewLayout: { layout: 'grid', setLayout: vi.fn() } }),
+    ).toThrow('Broken on purpose')
+  })
+
+  it('throws when a rerender breaks the page', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { rerender } = renderWithProviders(<Counter label="Fine" />)
+    expect(() => {
+      rerender(<Broken />)
+    }).toThrow('Broken on purpose')
   })
 
   it('runs effects once when StrictMode is turned off', () => {
