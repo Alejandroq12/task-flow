@@ -164,6 +164,19 @@ describe('Toaster timing', () => {
     expect(screen.queryByText('Saved.')).not.toBeInTheDocument()
   })
 
+  it('resumes the rest of the stack after a pointer close', () => {
+    render(<Harness initial={[toast(1, 'First.'), toast(2, 'Second.')]} />)
+    fireEvent.mouseEnter(screen.getByText('First.'))
+    const [firstClose] = closeButtons()
+    if (firstClose === undefined) throw new Error('no close button')
+    // detail 1: a real pointer click. The toast leaves from under the pointer,
+    // so no mouseleave follows.
+    fireEvent.click(firstClose, { detail: 1 })
+    expect(screen.getByText('Second.')).toBeInTheDocument()
+    advance(4000)
+    expect(screen.queryByText('Second.')).not.toBeInTheDocument()
+  })
+
   it('does not hold the next toast after the hovered stack empties', () => {
     render(<Harness initial={[toast(1, 'Saved.')]} />)
     fireEvent.mouseEnter(screen.getByText('Saved.'))

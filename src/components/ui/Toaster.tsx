@@ -57,6 +57,11 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
   // A keyboard user moves on to the next toast; a pointer user goes back.
   const closeFromButton = (id: number, button: HTMLButtonElement, fromKeyboard: boolean) => {
     if (button === document.activeElement) moveFocusOff(button, fromKeyboard)
+    // The toast leaves from under the pointer, so no mouseleave follows even
+    // when the pointer is now over empty page; the rest of the stack would be
+    // held until the next hover. If another toast slides under the pointer,
+    // its mouseover marks the stack hovered again.
+    if (!fromKeyboard) setHovered(false)
     onDismiss(id)
   }
 
