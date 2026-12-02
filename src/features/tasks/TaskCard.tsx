@@ -36,7 +36,10 @@ export function TaskCard({ task }: { task: ApiTask }) {
       className="flex animate-card-in flex-col gap-4 rounded-lg bg-neutral-4 p-4"
     >
       <div className="flex h-8 items-center gap-2">
-        <h3 className="min-w-0 flex-1 truncate text-body-l font-semibold text-neutral-1">
+        <h3
+          title={task.name}
+          className="min-w-0 flex-1 truncate text-body-l font-semibold text-neutral-1"
+        >
           {task.name}
         </h3>
         <TaskActions task={task} />
