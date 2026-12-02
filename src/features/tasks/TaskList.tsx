@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { SectionToggle } from '@/features/tasks/SectionToggle'
 import { TaskActions } from '@/features/tasks/TaskActions'
 import { consumeScrollRequest } from '@/features/tasks/scroll-request'
@@ -47,8 +47,17 @@ const HEADERS = [
 
 const titleCase = (label: string) => label.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
 
-function TaskRow({ task, index, now }: { task: ApiTask; index: number; now: Date }) {
-  const due = taskDueInfo(task, now)
+interface TaskRowProps {
+  task: ApiTask
+  index: number
+  /** Start of the current local day (see useToday), compared with the due date. */
+  today: number
+}
+
+// Memoized like TaskCard: the task query shares unchanged task objects between
+// refetches, so a change to one task re-renders only its own row.
+const TaskRow = memo(function TaskRow({ task, index, today }: TaskRowProps) {
+  const due = taskDueInfo(task, new Date(today))
   const hint = dueHint(due)
   const [firstTag, ...otherTags] = task.tags
   const otherTagLabels = otherTags.map((tag) => TAG_META[tag].label).join(', ')
@@ -115,9 +124,9 @@ function TaskRow({ task, index, now }: { task: ApiTask; index: number; now: Date
       </div>
     </div>
   )
-}
+})
 
-function TaskGroup({ column, now }: { column: BoardColumn; now: Date }) {
+function TaskGroup({ column, today }: { column: BoardColumn; today: number }) {
   const [expanded, toggle] = useSectionExpanded(column.status, column.tasks)
   return (
     <div role="rowgroup" aria-label={column.title} className="flex flex-col">
@@ -138,7 +147,7 @@ function TaskGroup({ column, now }: { column: BoardColumn; now: Date }) {
       </div>
       {expanded &&
         column.tasks.map((task, index) => (
-          <TaskRow key={task.id} task={task} index={index} now={now} />
+          <TaskRow key={task.id} task={task} index={index} today={today} />
         ))}
       {expanded && column.tasks.length === 0 && (
         <div role="row" className="flex">
@@ -158,7 +167,7 @@ function TaskGroup({ column, now }: { column: BoardColumn; now: Date }) {
 export function TaskList({ columns }: { columns: BoardColumn[] }) {
   // One reference day for every row, refreshed when the date changes so a
   // list left open past midnight does not keep yesterday's labels.
-  const now = new Date(useToday())
+  const today = useToday()
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <div role="table" aria-label="Tasks" className="flex min-w-239 flex-col gap-4">
@@ -180,7 +189,7 @@ export function TaskList({ columns }: { columns: BoardColumn[] }) {
           ))}
         </div>
         {columns.map((column) => (
-          <TaskGroup key={column.status} column={column} now={now} />
+          <TaskGroup key={column.status} column={column} today={today} />
         ))}
       </div>
     </div>
