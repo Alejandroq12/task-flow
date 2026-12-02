@@ -18,6 +18,8 @@ function Harness({ initial }: { initial: AppNotification[] }) {
   return (
     <>
       <button type="button">outside</button>
+      <Toaster toasts={toasts} onDismiss={dismiss} />
+      {/* After the stack, so Tab from "outside" lands on the first toast. */}
       <button
         type="button"
         onClick={() => {
@@ -26,7 +28,6 @@ function Harness({ initial }: { initial: AppNotification[] }) {
       >
         add
       </button>
-      <Toaster toasts={toasts} onDismiss={dismiss} />
     </>
   )
 }
