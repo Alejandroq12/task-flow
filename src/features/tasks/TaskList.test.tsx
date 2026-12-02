@@ -189,7 +189,6 @@ describe('TaskList scrolling', () => {
     expect(scrollIntoView.mock.contexts[0]).toBe(cellsOf('Created').row)
   })
 
-
   it('scrolls only the row of the task just created into view', () => {
     requestScrollToTask('task-3')
     renderList()
