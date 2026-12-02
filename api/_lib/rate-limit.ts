@@ -2,6 +2,11 @@ export interface RateLimitResult {
   allowed: boolean
   /** Whole seconds until the caller's window resets; 0 while allowed. */
   retryAfterSeconds: number
+  /**
+   * False for a refusal after the first in the same window, so a caller that
+   * keeps retrying is reported once. Limiters that cannot tell leave it out.
+   */
+  firstRefusal?: boolean
 }
 
 export interface RateLimiter {
@@ -69,7 +74,11 @@ export function createFixedWindowLimiter({
       }
       current.count += 1
       if (current.count <= limit) return { allowed: true, retryAfterSeconds: 0 }
-      return { allowed: false, retryAfterSeconds: Math.ceil((current.resetAt - at) / 1000) }
+      return {
+        allowed: false,
+        retryAfterSeconds: Math.ceil((current.resetAt - at) / 1000),
+        firstRefusal: current.count === limit + 1,
+      }
     },
   }
 }

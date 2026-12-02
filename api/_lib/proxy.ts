@@ -315,19 +315,20 @@ export async function proxyGraphqlRequest(
     )
   }
   if (operation.type === OperationTypeNode.MUTATION && mutationRateLimiter) {
-    const { allowed, retryAfterSeconds } = mutationRateLimiter.consume(clientIp(request))
+    const { allowed, retryAfterSeconds, firstRefusal } = mutationRateLimiter.consume(
+      clientIp(request),
+    )
     if (!allowed) {
-      return reject(
-        request,
-        429,
-        'rate_limited',
-        'Too many changes in a short time. Please wait a moment and try again.',
-        {
-          headers: { 'retry-after': String(retryAfterSeconds) },
-          // Which mutation is being repeated tells a stuck UI loop from a script.
-          fields: { operation: operation.name },
-        },
-      )
+      const message = 'Too many changes in a short time. Please wait a moment and try again.'
+      const headers = { 'retry-after': String(retryAfterSeconds) }
+      // A client past the limit usually keeps retrying; one warning per window
+      // says as much as a hundred, without burying everything else in the logs.
+      if (firstRefusal === false) return graphqlError(message, 429, headers)
+      return reject(request, 429, 'rate_limited', message, {
+        headers,
+        // Which mutation is being repeated tells a stuck UI loop from a script.
+        fields: { operation: operation.name },
+      })
     }
   }
   return forwardToUpstream(request, graphqlRequest, operation, apiUrl, apiToken)

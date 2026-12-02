@@ -24,7 +24,11 @@ describe('createFixedWindowLimiter', () => {
     expect(limiter.consume('a')).toEqual({ allowed: true, retryAfterSeconds: 0 })
     expect(limiter.consume('a').allowed).toBe(true)
     advance(15_500)
-    expect(limiter.consume('a')).toEqual({ allowed: false, retryAfterSeconds: 45 })
+    expect(limiter.consume('a')).toEqual({
+      allowed: false,
+      retryAfterSeconds: 45,
+      firstRefusal: true,
+    })
   })
 
   it('counts each key separately', () => {
@@ -49,7 +53,21 @@ describe('createFixedWindowLimiter', () => {
     limiter.consume('a')
     expect(limiter.consume('a').allowed).toBe(false)
     advance(59_999)
-    expect(limiter.consume('a')).toEqual({ allowed: false, retryAfterSeconds: 1 })
+    expect(limiter.consume('a')).toEqual({
+      allowed: false,
+      retryAfterSeconds: 1,
+      firstRefusal: false,
+    })
+  })
+
+  it('marks only the first refusal of each window', () => {
+    const { limiter, advance } = limiterAt(0, { limit: 1 })
+    limiter.consume('a')
+    expect(limiter.consume('a').firstRefusal).toBe(true)
+    expect(limiter.consume('a').firstRefusal).toBe(false)
+    advance(60_000)
+    limiter.consume('a')
+    expect(limiter.consume('a').firstRefusal).toBe(true)
   })
 
   it('drops the oldest key when it tracks too many', () => {

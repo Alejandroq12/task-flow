@@ -609,6 +609,20 @@ describe('proxyGraphqlRequest', () => {
       })
     })
 
+    it('logs a client that keeps retrying only once per window', async () => {
+      const limited = {
+        ...config,
+        mutationRateLimiter: createFixedWindowLimiter({ limit: 1, windowMs: 60_000 }),
+      }
+      await proxyGraphqlRequest(appRequest(deleteTask), limited)
+      await proxyGraphqlRequest(appRequest(deleteTask), limited)
+      const repeated = await proxyGraphqlRequest(appRequest(deleteTask), limited)
+
+      expect(repeated.status).toBe(429)
+      expect(repeated.headers.get('retry-after')).toBe('60')
+      expect(loggedEvents()).toHaveLength(1)
+    })
+
     it('counts each client address separately', async () => {
       const limited = {
         ...config,
