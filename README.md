@@ -161,7 +161,7 @@ I'd also add optimistic updates: today every mutation waits for the server befor
 
 ## Keyboard Shortcuts
 
-Press `?` anywhere to list the page-wide shortcuts in a dialog. Single-key shortcuts stand down while you type in a field, while Ctrl, Alt or Cmd is held, and while a dialog is open, so they never steal a keystroke meant for something else.
+Press `?` anywhere, or the Keyboard shortcuts button at the foot of the desktop sidebar, to list the page-wide shortcuts in a dialog. Single-key shortcuts stand down while you type in a field, while Ctrl, Alt or Cmd is held, and while a dialog is open, so they never steal a keystroke meant for something else.
 
 - `/` focuses the task search (and expands it first on mobile).
 - `N` opens the create-task dialog on Dashboard and My Task.
