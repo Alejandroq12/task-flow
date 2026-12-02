@@ -71,18 +71,22 @@ npm run preview       # serve the production build locally (same proxy)
 ## Project Structure
 
 ```text
+api/            # Vercel serverless function: the guarded /graphql proxy
+  _lib/         #   proxy handler shared with the Vite dev/preview servers + tests
+public/         # static files served as-is (favicon)
 src/
   app/          # App shell: router, route-level pages (NotFound, RouteError) + tests
+  assets/       # bundled images (logo, avatar fallback); readme/ holds README art only
   components/
-    layout/     # Structural components (Layout with sidebar/header slots)
-    ui/         # Shared, reusable UI components (used by 2+ features)
+    layout/     # Structural components (Layout, Sidebar, Header, notifications bell)
+    ui/         # Shared, reusable UI (error boundary, alerts, toasts, dialog focus)
   features/     # Feature modules: components/hooks/types owned by one feature
     tasks/      #   dashboard, task cards, task mutations
     settings/   #   user profile page
   graphql/
     generated/  # created by `npm run codegen` (do not edit by hand)
-  lib/          # cross-cutting setup (GraphQL client, TanStack QueryClient)
-  test/         # test setup (jest-dom matchers)
+  lib/          # cross-cutting setup (GraphQL client, QueryClient, profile query, avatars)
+  test/         # test setup (jest-dom matchers) and shared fixtures
 ```
 
 ## Rationale & Decisions
