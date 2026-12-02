@@ -233,6 +233,25 @@ describe('MenuPanel', () => {
       expect(pick).toHaveBeenCalledTimes(1)
     })
 
+    it('ends a search when focus moves by arrow key', async () => {
+      const user = userEvent.setup()
+      const pick = vi.fn()
+      render(
+        <MenuPanel title="Assign To..." className="">
+          <button type="button">Sam Lee</button>
+          <button type="button" onClick={pick}>
+            Sara Kim
+          </button>
+        </MenuPanel>,
+      )
+      screen.getByRole('button', { name: 'Sara Kim' }).focus()
+
+      await user.keyboard('s{ArrowDown} ')
+
+      expect(screen.getByRole('button', { name: 'Sara Kim' })).toHaveFocus()
+      expect(pick).toHaveBeenCalledTimes(1)
+    })
+
     it('ignores letters typed with a modifier key', async () => {
       const user = userEvent.setup()
       renderPeople()

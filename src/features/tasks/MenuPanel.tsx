@@ -77,6 +77,9 @@ export function MenuPanel({
     if (options.length === 0) return
     const current = options.findIndex((option) => option === document.activeElement)
     let target = nextIndex(event.key, current, options.length)
+    // Moving by arrow, Home or End ends a search, so a quick Space after it
+    // presses the option reached rather than extending the search.
+    if (target !== null) typed.current = { query: '', at: Number.NEGATIVE_INFINITY }
     const now = performance.now()
     const searching = now - typed.current.at < TYPEAHEAD_TIMEOUT_MS
     const char = target === null ? typeaheadChar(event.key, searching) : null
