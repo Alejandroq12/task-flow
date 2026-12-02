@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
@@ -84,6 +84,7 @@ export function TaskForm({
   const [position, setPosition] = useState(initialValues.position)
   const [openMenu, setOpenMenu] = useState<MenuName>(null)
   const [showValidation, setShowValidation] = useState(false)
+  const errorId = useId()
 
   const users = useQuery({
     queryKey: ['users'],
@@ -107,13 +108,16 @@ export function TaskForm({
   const positionNumber = Number(position)
   const positionValid =
     !showPosition || (position !== '' && Number.isInteger(positionNumber) && positionNumber >= 0)
+  const nameMissing = name.trim().length === 0
   const missing = [
-    name.trim().length === 0 ? 'A task title is required.' : null,
+    nameMissing ? 'A task title is required.' : null,
     estimate === null ? 'An estimate is required.' : null,
     dueDate === '' ? 'A due date is required.' : null,
     positionValid ? null : 'Position must be a whole number, zero or greater.',
   ].filter((message): message is string => message !== null)
   const canSubmit = missing.length === 0
+  const invalidProps = (invalid: boolean) =>
+    showValidation && invalid ? { 'aria-invalid': true, 'aria-describedby': errorId } : {}
   // Both submit buttons (mobile header and desktop footer) share this state so
   // they can never disagree. Validation problems are reported on click instead.
   const submitDisabled = isPending
@@ -189,6 +193,7 @@ export function TaskForm({
         <input
           autoFocus
           aria-label="Task name"
+          {...invalidProps(nameMissing)}
           placeholder="Task Title"
           value={name}
           onChange={(event) => {
@@ -423,6 +428,7 @@ export function TaskForm({
                 min="0"
                 step="1"
                 aria-label="Position"
+                {...invalidProps(!positionValid)}
                 value={position}
                 onChange={(event) => {
                   setPosition(event.target.value)
@@ -472,6 +478,7 @@ export function TaskForm({
         </div>
         {(isError || (showValidation && !canSubmit)) && (
           <div
+            id={errorId}
             role="alert"
             className="w-full rounded bg-primary-4/10 px-4 py-2 text-body-m text-primary-4"
           >
