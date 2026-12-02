@@ -150,7 +150,7 @@ I'd also add optimistic updates: today every mutation waits for the server befor
 ## Accessibility
 
 - **Keyboard focus is always visible.** Every element focused from the keyboard gets the same 2px blue `:focus-visible` ring (`--color-sg-focused`), defined once in `src/index.css`.
-- **Dialogs behave like dialogs.** The create/edit form and the delete confirmation are `aria-modal` dialogs that keep Tab inside themselves, close on Escape, and hand focus back to the control that opened them (`use-dialog-focus.ts`).
+- **Dialogs behave like dialogs.** The create/edit form, the delete confirmation and the shortcuts list are `aria-modal` dialogs that keep focus inside themselves (Tab cycles within, and focus that lands outside, say after a click on the page behind, is pulled back), close on Escape, and hand focus back to the control that opened them (`use-dialog-focus.ts`). With two open at once, only the newest holds focus and answers Escape.
 - **Status changes are announced.** Success toasts sit in a polite live region, and the bell's label carries the unread count. While a new filter loads, the previous results are marked `aria-busy`.
 - **Visual shorthand has a text equivalent.** Column counts read as "3 tasks" rather than "(03)", due-date chips are prefixed with "Due" for screen readers, and the active sidebar item is exposed with `aria-current="page"`.
 - **Every page can be skipped to and is announced.** The first Tab stop is a "Skip to main content" link, the header search is a `search` landmark, and after a client-side navigation the new page's title is read out, as a full page load would be. Each page sets its own tab title.
