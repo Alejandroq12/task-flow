@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NotificationsBell } from '@/components/layout/NotificationsBell'
 import { NotificationsProvider } from '@/components/ui/notifications'
@@ -191,7 +191,10 @@ describe('NotificationsBell panel dismissal', () => {
     const bell = renderBell()
     await user.click(screen.getByRole('button', { name: 'emit' }))
     await user.click(bell)
-    await user.click(screen.getByText('Task deleted.'))
+    // The toast shows the same text; click the copy inside the panel.
+    const openPanel = panel()
+    if (!openPanel) throw new Error('panel did not open')
+    await user.click(within(openPanel).getByText('Task deleted.'))
 
     expect(panel()).toBeInTheDocument()
     expect(bell).toHaveAttribute('aria-expanded', 'true')
