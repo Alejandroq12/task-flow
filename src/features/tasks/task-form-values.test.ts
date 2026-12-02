@@ -43,6 +43,12 @@ describe('validateTaskForm', () => {
     expect(fieldsOf({ ...validValues, name: ' \t ' })).toEqual(['name'])
   })
 
+  it.each(['2026-02-31', '2026-8-10', 'soon'])('rejects the malformed due date %j', (dueDate) => {
+    expect(validateTaskForm({ ...validValues, dueDate }, { checkPosition: true })).toEqual([
+      { field: 'dueDate', message: 'Choose a valid due date.' },
+    ])
+  })
+
   it.each(['', ' ', '-1', '1.5', 'abc', String(MAX_POSITION + 1)])(
     'rejects the position %j',
     (position) => {

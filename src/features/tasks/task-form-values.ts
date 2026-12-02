@@ -54,6 +54,10 @@ export function validateTaskForm(
   }
   if (values.dueDate === '') {
     issues.push({ field: 'dueDate', message: 'A due date is required.' })
+  } else if (parseIsoDay(values.dueDate) === null) {
+    // The picker only yields real days, but a caller's initial value is not
+    // checked, and turning a malformed day into an ISO date would throw.
+    issues.push({ field: 'dueDate', message: 'Choose a valid due date.' })
   }
   if (checkPosition && !isValidPosition(values.position)) {
     issues.push({
