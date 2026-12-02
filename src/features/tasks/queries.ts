@@ -1,4 +1,6 @@
+import { queryOptions } from '@tanstack/react-query'
 import { graphql } from '@/graphql/generated'
+import { graphqlClient } from '@/lib/graphql-client'
 import type { FilterTaskInput } from '@/graphql/generated/graphql'
 
 /**
@@ -32,6 +34,16 @@ export const TasksDocument = graphql(`
     }
   }
 `)
+
+/** Query options for one filtered task list. */
+export function tasksQueryOptions(input: FilterTaskInput) {
+  return queryOptions({
+    queryKey: taskKeys.list(input),
+    // Pass the signal so a request superseded by a newer search is aborted.
+    queryFn: ({ signal }) =>
+      graphqlClient.request({ document: TasksDocument, variables: { input }, signal }),
+  })
+}
 
 /**
  * Task fields returned by the create and update mutations. Selected through a

@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { graphqlClient } from '@/lib/graphql-client'
-import { TasksDocument, taskKeys } from '@/features/tasks/queries'
+import { tasksQueryOptions } from '@/features/tasks/queries'
 import { TaskBoard } from '@/features/tasks/TaskBoard'
 import { TaskList } from '@/features/tasks/TaskList'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
@@ -35,10 +34,7 @@ interface TasksViewProps {
 
 export function TasksView({ input = {}, layout = 'grid', filtered = false }: TasksViewProps) {
   const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
-    queryKey: taskKeys.list(input),
-    // Pass the signal so a request superseded by a newer search is aborted.
-    queryFn: ({ signal }) =>
-      graphqlClient.request({ document: TasksDocument, variables: { input }, signal }),
+    ...tasksQueryOptions(input),
     // Keep showing the current board while a new search/filter loads instead
     // of flashing the skeleton on every change.
     placeholderData: keepPreviousData,
