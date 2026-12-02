@@ -3,7 +3,7 @@ import { GridIcon, ListIcon, type IconProps } from '@/components/ui/icons'
 import { PlusIcon } from '@/features/tasks/icons'
 import { CreateTaskModal } from '@/features/tasks/CreateTaskModal'
 import type { BoardLayout } from '@/components/layout/view-layout'
-import { shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
+import { isInOpenPanel, shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
 
 const MOBILE_TABS: { label: string; value: BoardLayout }[] = [
   { label: 'Dashboard', value: 'grid' },
@@ -22,20 +22,6 @@ const VIEW_TOGGLES: { label: string; value: BoardLayout; Icon: ComponentType<Ico
  */
 const ADD_TASK_KEYS = new Set(['n', 'N'])
 
-/**
- * Whether focus is inside the panel an expanded trigger controls, such as a
- * filter chip's options, where letters drive type-ahead instead. A letter that
- * matches no option is left unhandled there, and must not open a dialog over
- * the panel. Matching on aria-controls keeps controls that merely sit next to
- * an expanded button (e.g. beside the open mobile search) responsive.
- */
-const isInOpenPanel = (target: EventTarget | null) =>
-  target instanceof Node &&
-  [...document.querySelectorAll('[aria-expanded="true"][aria-controls]')].some((trigger) => {
-    const panelId = trigger.getAttribute('aria-controls')
-    return panelId !== null && document.getElementById(panelId)?.contains(target) === true
-  })
-
 interface ToolbarProps {
   layout: BoardLayout
   onLayoutChange: (layout: BoardLayout) => void
@@ -49,8 +35,9 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      // Stands down while typing, for modified or handled keys, and while a
-      // modal dialog (this one, edit task, delete confirmation) is open.
+      // Stands down while typing, for modified or handled keys, while a modal
+      // dialog (this one, edit task, delete confirmation) is open, and inside
+      // an open filter panel, where letters drive type-ahead.
       if (
         !ADD_TASK_KEYS.has(event.key) ||
         shouldIgnoreShortcut(event) ||
