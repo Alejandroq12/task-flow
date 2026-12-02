@@ -16,9 +16,19 @@ const toIso = (date: Date) =>
     date.getDate(),
   ).padStart(2, '0')}`
 
+/**
+ * Parses a YYYY-MM-DD string as local noon, so the calendar day never shifts
+ * with the time zone. Returns null for empty or malformed values.
+ */
+const fromIso = (iso: string): Date | null => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null
+  const date = new Date(`${iso}T12:00:00`)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
 function useMonthView(value: string) {
   const today = new Date()
-  const initial = value === '' ? today : new Date(`${value}T12:00:00`)
+  const initial = fromIso(value) ?? today
   const [viewYear, setViewYear] = useState(initial.getFullYear())
   const [viewMonth, setViewMonth] = useState(initial.getMonth())
 
@@ -164,7 +174,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
   const { today, initial, viewYear, viewMonth, moveView } = useMonthView(value)
   const [pending, setPending] = useState(toIso(initial))
 
-  const pendingDate = new Date(`${pending}T12:00:00`)
+  const pendingDate = fromIso(pending) ?? initial
   const headline = pendingDate.toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
