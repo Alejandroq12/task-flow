@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import { CloseIcon } from '@/features/tasks/icons'
+import { DiscardPrompt } from '@/features/tasks/task-form-discard-prompt'
 import {
   AssigneeField,
   DueDateField,
@@ -73,7 +74,6 @@ export function TaskForm({
   /** The control focused when the discard prompt opened. */
   const promptOpenerRef = useRef<HTMLElement | null>(null)
   const fieldIdPrefix = useId()
-  const discardPromptId = useId()
   const fieldId = (field: TaskFormField) => `${fieldIdPrefix}-${field}`
 
   /** Setter for one draft value, e.g. `setField('estimate')`. */
@@ -325,30 +325,7 @@ export function TaskForm({
             </div>
           )}
           {confirmingDiscard ? (
-            <div
-              role="alertdialog"
-              aria-labelledby={discardPromptId}
-              className="flex flex-wrap items-center justify-end gap-6"
-            >
-              <p id={discardPromptId} className="mr-auto text-body-m text-neutral-1">
-                Discard unsaved changes?
-              </p>
-              <button
-                type="button"
-                autoFocus
-                onClick={keepEditing}
-                className="rounded-lg p-2 text-body-m text-neutral-1"
-              >
-                Keep editing
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-lg bg-primary-4 p-2 text-body-m text-neutral-1"
-              >
-                Discard
-              </button>
-            </div>
+            <DiscardPrompt onKeepEditing={keepEditing} onDiscard={onClose} />
           ) : (
             <div className="hidden items-center gap-6 self-end lg:flex">
               <button
