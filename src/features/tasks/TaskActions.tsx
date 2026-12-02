@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { DotsIcon, EditIcon, TrashIcon } from '@/features/tasks/icons'
 import { EditTaskModal } from '@/features/tasks/EditTaskModal'
 import { DeleteTaskDialog } from '@/features/tasks/DeleteTaskDialog'
@@ -14,6 +14,23 @@ export function TaskActions({ task }: { task: ApiTask }) {
   useEffect(() => {
     if (menuOpen) menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
   }, [menuOpen])
+
+  const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
+    const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    if (items.length === 0) return
+    const current = items.findIndex((item) => item === document.activeElement)
+    const last = items.length - 1
+    const next: Record<string, number> = {
+      ArrowDown: current >= last ? 0 : current + 1,
+      ArrowUp: current <= 0 ? last : current - 1,
+      Home: 0,
+      End: last,
+    }
+    const target = items[next[event.key] ?? -1]
+    if (target === undefined) return
+    event.preventDefault()
+    target.focus()
+  }
 
   const openDialog = (which: 'edit' | 'delete') => {
     setMenuOpen(false)
@@ -63,11 +80,13 @@ export function TaskActions({ task }: { task: ApiTask }) {
           <div
             ref={menuRef}
             role="menu"
+            onKeyDown={moveFocus}
             className="absolute top-full right-0 z-20 mt-1 flex w-max flex-col rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large"
           >
             <button
               type="button"
               role="menuitem"
+              tabIndex={-1}
               onClick={() => {
                 openDialog('edit')
               }}
@@ -79,6 +98,7 @@ export function TaskActions({ task }: { task: ApiTask }) {
             <button
               type="button"
               role="menuitem"
+              tabIndex={-1}
               onClick={() => {
                 openDialog('delete')
               }}
