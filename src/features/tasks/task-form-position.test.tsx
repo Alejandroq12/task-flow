@@ -49,6 +49,16 @@ describe('PositionField', () => {
     expect(input).toHaveAccessibleDescription('Position must be a whole number.')
   })
 
+  it('can be made read-only', async () => {
+    const user = userEvent.setup()
+    const { input, onChange } = renderField({ readOnly: true })
+
+    await user.type(input, '7')
+
+    expect(input).toHaveAttribute('readonly')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
   it('keeps its value when the mouse wheel turns over it while focused', () => {
     const { input } = renderField()
     input.focus()

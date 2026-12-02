@@ -7,6 +7,7 @@ export function PositionField({
   value,
   onChange,
   describedBy,
+  readOnly = false,
   className,
 }: {
   /** Id of the input, so the form can move focus to it. */
@@ -16,6 +17,8 @@ export function PositionField({
   onChange: (position: string) => void
   /** Id of the field's validation message while it is shown; marks it invalid. */
   describedBy?: string
+  /** Shown but not editable, e.g. while a save is in flight. */
+  readOnly?: boolean
   /** Tailwind order classes placing the field in the form's layout. */
   className: string
 }) {
@@ -53,6 +56,7 @@ export function PositionField({
         aria-required="true"
         aria-invalid={describedBy === undefined ? undefined : true}
         aria-describedby={describedBy}
+        readOnly={readOnly}
         value={value}
         onChange={(event) => {
           onChange(event.target.value)

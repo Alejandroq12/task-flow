@@ -179,6 +179,26 @@ describe('TaskForm', () => {
     for (const button of buttons) expect(button).toBeDisabled()
   })
 
+  it('holds the draft still while saving', async () => {
+    const { user } = renderForm({
+      isPending: true,
+      showPosition: true,
+      submitLabel: 'Update',
+      pendingLabel: 'Updating…',
+      initialValues: { ...emptyValues, name: 'Slack', position: '3' },
+    })
+    const name = screen.getByRole('textbox', { name: 'Task name' })
+    const position = screen.getByRole('spinbutton', { name: 'Position' })
+    expect(name).toHaveAttribute('readonly')
+    expect(position).toHaveAttribute('readonly')
+
+    await user.type(name, ' draft')
+    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+
+    expect(name).toHaveValue('Slack')
+    expect(screen.queryByRole('group', { name: 'Estimate' })).not.toBeInTheDocument()
+  })
+
   it('returns focus to the submit button when a save fails', async () => {
     const { rerender, user } = renderForm({
       initialValues: { ...emptyValues, name: 'Slack', estimate: 'TWO', dueDate: '2026-08-10' },
@@ -787,6 +807,20 @@ describe('TaskForm', () => {
       await user.keyboard('sa')
 
       expect(screen.getByRole('button', { name: 'Sam Lee' })).toHaveFocus()
+    })
+
+    it('closes the open menu when Ctrl+Enter saves from inside it', async () => {
+      const { onSubmit, user } = renderForm({
+        initialValues: { ...emptyValues, name: 'Slack', estimate: 'TWO', dueDate: '2026-08-10' },
+      })
+
+      await user.click(screen.getByRole('button', { name: 'Label' }))
+      await user.click(screen.getByRole('button', { name: 'IOS' }))
+      await user.keyboard('{Control>}{Enter}{/Control}')
+
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ tags: ['IOS'] }))
+      expect(screen.queryByRole('group', { name: 'Tag Title' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Labels: IOS' })).toHaveFocus()
     })
 
     it('hides the status picker for new tasks', () => {

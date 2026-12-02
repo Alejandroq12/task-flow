@@ -88,6 +88,10 @@ export function TaskForm({
   const setField =
     <K extends keyof TaskFormValues>(field: K) =>
     (value: TaskFormValues[K]) => {
+      // A save in flight sends the values it started with and closes the form
+      // once it succeeds, so an edit made meanwhile (easy while offline and
+      // waiting for a connection) would be silently lost. Hold the draft still.
+      if (isPending) return
       setValues((current) => ({ ...current, [field]: value }))
     }
 
@@ -179,6 +183,9 @@ export function TaskForm({
     }
     const active = document.activeElement
     saveOriginRef.current = active instanceof HTMLElement ? active : null
+    // Ctrl+Enter can save from inside an open menu, whose options are now
+    // locked along with the rest of the draft.
+    setOpenMenu(null)
     onSubmit({ ...values, name: name.trim(), estimate })
   }
 
@@ -193,7 +200,7 @@ export function TaskForm({
   const menuProps = (menu: MenuName) => ({
     isOpen: openMenu === menu,
     onToggle: () => {
-      toggleMenu(menu)
+      if (!isPending) toggleMenu(menu)
     },
     onClose: closeMenu,
   })
@@ -272,6 +279,7 @@ export function TaskForm({
             aria-describedby={titleMessageId}
             placeholder="Task Name"
             autoComplete="off"
+            readOnly={isPending}
             value={values.name}
             onChange={(event) => {
               setField('name')(event.target.value)
@@ -319,6 +327,7 @@ export function TaskForm({
               <PositionField
                 className="order-6"
                 id={fieldId('position')}
+                readOnly={isPending}
                 value={values.position}
                 onChange={setField('position')}
                 describedBy={describedBy('position')}
