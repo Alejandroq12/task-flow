@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 
 @theme {
+  /* Clear Tailwind's stock palettes so only design-system tokens compile:
+     text-red-500 or shadow-lg are build-time no-ops, not silent drift. */
   --color-*: initial;
   --text-*: initial;
   --shadow-*: initial;
