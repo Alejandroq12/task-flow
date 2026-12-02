@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
@@ -189,7 +190,11 @@ export function AssigneeField({
   const users = useQuery(usersQueryOptions)
 
   const selected = users.data?.users.find((user) => user.id === value)
-  const options = (users.data?.users ?? []).toSorted((a, b) => a.fullName.localeCompare(b.fullName))
+  // The form re-renders on every keystroke in the title; sort only when the users change.
+  const options = useMemo(
+    () => (users.data?.users ?? []).toSorted((a, b) => a.fullName.localeCompare(b.fullName)),
+    [users.data],
+  )
   // Placeholder for an assignee we cannot show yet, so an assigned task never
   // looks unassigned while users load or after that request fails.
   const placeholder =
