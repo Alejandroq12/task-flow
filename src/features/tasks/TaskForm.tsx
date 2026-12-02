@@ -6,6 +6,7 @@ import { graphqlClient } from '@/lib/graphql-client'
 import { UsersDocument } from '@/features/tasks/queries'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
+import { PopoverField } from '@/features/tasks/PopoverField'
 import { POINTS, STATUS_COLUMNS, TAG_META } from '@/features/tasks/task-display'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
 import { UserIcon } from '@/components/ui/icons'
@@ -189,55 +190,52 @@ export function TaskForm({
           className="w-full bg-transparent text-body-xl font-semibold text-neutral-1 placeholder:text-neutral-2"
         />
         <div className="flex flex-col items-stretch gap-4 lg:flex-row lg:flex-wrap lg:items-center">
-          <div className="relative order-1">
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={openMenu === 'estimate'}
-              onClick={() => {
-                toggleMenu('estimate')
-              }}
-              className={`flex w-full items-center gap-2 rounded px-4 py-1 text-body-m text-neutral-1 lg:w-auto ${
-                estimate === null ? 'bg-neutral-2/10 font-semibold' : ''
-              }`}
-            >
-              <EstimateIcon className="size-6" />
-              {estimate === null ? 'Estimate' : `${String(POINTS[estimate])} Points`}
-            </button>
-            {openMenu === 'estimate' && (
-              <MenuPanel title="Estimate" className="w-max min-w-31">
-                {ESTIMATES.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => {
-                      setEstimate(option)
-                      setOpenMenu(null)
-                    }}
-                    className="flex items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
-                  >
-                    <EstimateIcon className="size-6" />
-                    {String(POINTS[option])} Points
-                  </button>
-                ))}
-              </MenuPanel>
-            )}
-          </div>
-          <div className="relative order-2 lg:order-3">
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={openMenu === 'label'}
-              onClick={() => {
-                toggleMenu('label')
-              }}
-              className={
-                tags.length === 0
-                  ? 'flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto'
-                  : 'flex w-full flex-wrap items-center gap-4 lg:w-auto'
-              }
-            >
-              {tags.length === 0 ? (
+          <PopoverField
+            className="order-1"
+            isOpen={openMenu === 'estimate'}
+            onToggle={() => {
+              toggleMenu('estimate')
+            }}
+            triggerClassName={`flex w-full items-center gap-2 rounded px-4 py-1 text-body-m text-neutral-1 lg:w-auto ${
+              estimate === null ? 'bg-neutral-2/10 font-semibold' : ''
+            }`}
+            trigger={
+              <>
+                <EstimateIcon className="size-6" />
+                {estimate === null ? 'Estimate' : `${String(POINTS[estimate])} Points`}
+              </>
+            }
+          >
+            <MenuPanel title="Estimate" className="w-max min-w-31">
+              {ESTIMATES.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => {
+                    setEstimate(option)
+                    setOpenMenu(null)
+                  }}
+                  className="flex items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+                >
+                  <EstimateIcon className="size-6" />
+                  {String(POINTS[option])} Points
+                </button>
+              ))}
+            </MenuPanel>
+          </PopoverField>
+          <PopoverField
+            className="order-2 lg:order-3"
+            isOpen={openMenu === 'label'}
+            onToggle={() => {
+              toggleMenu('label')
+            }}
+            triggerClassName={
+              tags.length === 0
+                ? 'flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto'
+                : 'flex w-full flex-wrap items-center gap-4 lg:w-auto'
+            }
+            trigger={
+              tags.length === 0 ? (
                 <>
                   <LabelIcon className="size-6" />
                   Label
@@ -251,44 +249,41 @@ export function TaskForm({
                     {TAG_META[tag].label}
                   </span>
                 ))
-              )}
-            </button>
-            {openMenu === 'label' && (
-              <MenuPanel title="Tag Title" className="w-max min-w-58">
-                {ALL_TAGS.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={tags.includes(tag)}
-                    onClick={() => {
-                      toggleTag(tag)
-                    }}
-                    className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
-                  >
-                    {tags.includes(tag) ? (
-                      <CheckboxCheckedIcon className="size-6" />
-                    ) : (
-                      <CheckboxBlankIcon className="size-6" />
-                    )}
-                    {TAG_META[tag].label}
-                  </button>
-                ))}
-              </MenuPanel>
-            )}
-          </div>
-          <div className="relative order-3 lg:order-2">
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={openMenu === 'assignee'}
-              onClick={() => {
-                toggleMenu('assignee')
-              }}
-              className={`flex w-full items-center gap-2 rounded px-4 py-1 text-body-m text-neutral-1 lg:w-auto ${
-                selectedAssignee === undefined ? 'bg-neutral-2/10 font-semibold' : ''
-              }`}
-            >
-              {selectedAssignee === undefined ? (
+              )
+            }
+          >
+            <MenuPanel title="Tag Title" className="w-max min-w-58">
+              {ALL_TAGS.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-pressed={tags.includes(tag)}
+                  onClick={() => {
+                    toggleTag(tag)
+                  }}
+                  className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+                >
+                  {tags.includes(tag) ? (
+                    <CheckboxCheckedIcon className="size-6" />
+                  ) : (
+                    <CheckboxBlankIcon className="size-6" />
+                  )}
+                  {TAG_META[tag].label}
+                </button>
+              ))}
+            </MenuPanel>
+          </PopoverField>
+          <PopoverField
+            className="order-3 lg:order-2"
+            isOpen={openMenu === 'assignee'}
+            onToggle={() => {
+              toggleMenu('assignee')
+            }}
+            triggerClassName={`flex w-full items-center gap-2 rounded px-4 py-1 text-body-m text-neutral-1 lg:w-auto ${
+              selectedAssignee === undefined ? 'bg-neutral-2/10 font-semibold' : ''
+            }`}
+            trigger={
+              selectedAssignee === undefined ? (
                 <>
                   <UserIcon className="size-6" />
                   Assignee
@@ -302,68 +297,62 @@ export function TaskForm({
                   />
                   {selectedAssignee.fullName}
                 </>
+              )
+            }
+          >
+            <MenuPanel title="Assign To..." className="max-h-80 w-60 overflow-y-auto">
+              {users.isPending && (
+                <p className="px-4 py-2 text-body-m text-neutral-2">Loading users…</p>
               )}
-            </button>
-            {openMenu === 'assignee' && (
-              <MenuPanel title="Assign To..." className="max-h-80 w-60 overflow-y-auto">
-                {users.isPending && (
-                  <p className="px-4 py-2 text-body-m text-neutral-2">Loading users…</p>
-                )}
-                {users.isError && (
-                  <p className="px-4 py-2 text-body-m text-primary-4">Could not load users.</p>
-                )}
-                {(users.data?.users ?? []).map((user) => (
+              {users.isError && (
+                <p className="px-4 py-2 text-body-m text-primary-4">Could not load users.</p>
+              )}
+              {(users.data?.users ?? []).map((user) => (
+                <button
+                  key={user.id}
+                  type="button"
+                  onClick={() => {
+                    setAssigneeId(user.id)
+                    setOpenMenu(null)
+                  }}
+                  className="flex h-14 w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+                >
+                  <img
+                    className="size-8 rounded-full"
+                    src={avatarSrc(user.avatar) ?? avatarUrl}
+                    alt=""
+                  />
+                  {user.fullName}
+                </button>
+              ))}
+            </MenuPanel>
+          </PopoverField>
+          {showStatus && (
+            <PopoverField
+              className="order-5"
+              isOpen={openMenu === 'status'}
+              onToggle={() => {
+                toggleMenu('status')
+              }}
+              triggerClassName="flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto"
+              trigger={statusTitle}
+            >
+              <MenuPanel title="Status" className="w-max min-w-40">
+                {STATUS_COLUMNS.map((column) => (
                   <button
-                    key={user.id}
+                    key={column.status}
                     type="button"
                     onClick={() => {
-                      setAssigneeId(user.id)
+                      setStatus(column.status)
                       setOpenMenu(null)
                     }}
-                    className="flex h-14 w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+                    className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
                   >
-                    <img
-                      className="size-8 rounded-full"
-                      src={avatarSrc(user.avatar) ?? avatarUrl}
-                      alt=""
-                    />
-                    {user.fullName}
+                    {column.title}
                   </button>
                 ))}
               </MenuPanel>
-            )}
-          </div>
-          {showStatus && (
-            <div className="relative order-5">
-              <button
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded={openMenu === 'status'}
-                onClick={() => {
-                  toggleMenu('status')
-                }}
-                className="flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto"
-              >
-                {statusTitle}
-              </button>
-              {openMenu === 'status' && (
-                <MenuPanel title="Status" className="w-max min-w-40">
-                  {STATUS_COLUMNS.map((column) => (
-                    <button
-                      key={column.status}
-                      type="button"
-                      onClick={() => {
-                        setStatus(column.status)
-                        setOpenMenu(null)
-                      }}
-                      className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
-                    >
-                      {column.title}
-                    </button>
-                  ))}
-                </MenuPanel>
-              )}
-            </div>
+            </PopoverField>
           )}
           {showPosition && (
             <label className="order-6 flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto">
@@ -381,45 +370,43 @@ export function TaskForm({
               />
             </label>
           )}
-          <div className="relative order-4">
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={openMenu === 'date'}
-              onClick={() => {
-                toggleMenu('date')
-              }}
-              className="flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto"
-            >
-              <CalendarIcon className="size-6" />
-              {dueDate === '' ? 'Due Date' : formatDue(dueDate)}
-            </button>
-            {openMenu === 'date' && (
+          <PopoverField
+            className="order-4"
+            haspopup="dialog"
+            isOpen={openMenu === 'date'}
+            onToggle={() => {
+              toggleMenu('date')
+            }}
+            triggerClassName="flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto"
+            trigger={
               <>
-                <div className="absolute top-full left-0 z-10 mt-2 hidden lg:block">
-                  <DatePicker
-                    value={dueDate}
-                    onSelect={(iso) => {
-                      setDueDate(iso)
-                      setOpenMenu(null)
-                    }}
-                  />
-                </div>
-                <div className="fixed inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center px-4 lg:hidden">
-                  <DatePickerDialog
-                    value={dueDate}
-                    onCancel={() => {
-                      setOpenMenu(null)
-                    }}
-                    onConfirm={(iso) => {
-                      setDueDate(iso)
-                      setOpenMenu(null)
-                    }}
-                  />
-                </div>
+                <CalendarIcon className="size-6" />
+                {dueDate === '' ? 'Due Date' : formatDue(dueDate)}
               </>
-            )}
-          </div>
+            }
+          >
+            <div className="absolute top-full left-0 z-10 mt-2 hidden lg:block">
+              <DatePicker
+                value={dueDate}
+                onSelect={(iso) => {
+                  setDueDate(iso)
+                  setOpenMenu(null)
+                }}
+              />
+            </div>
+            <div className="fixed inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center px-4 lg:hidden">
+              <DatePickerDialog
+                value={dueDate}
+                onCancel={() => {
+                  setOpenMenu(null)
+                }}
+                onConfirm={(iso) => {
+                  setDueDate(iso)
+                  setOpenMenu(null)
+                }}
+              />
+            </div>
+          </PopoverField>
         </div>
         {(isError || (showValidation && !canSubmit)) && (
           <div
