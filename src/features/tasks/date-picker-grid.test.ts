@@ -98,9 +98,7 @@ describe('useMonthView', () => {
   })
 
   it('pages by months and years, stopping on the last allowed month', () => {
-    const { result } = renderHook(() =>
-      useMonthView('', { min: '2026-08-06', max: '2027-03-01' }),
-    )
+    const { result } = renderHook(() => useMonthView('', { min: '2026-08-06', max: '2027-03-01' }))
     expect(result.current.canMoveView(-1)).toBe(false)
 
     act(() => {
@@ -118,9 +116,7 @@ describe('useMonthView', () => {
   })
 
   it('cannot page at all when the range fits in one month', () => {
-    const { result } = renderHook(() =>
-      useMonthView('', { min: '2026-08-03', max: '2026-08-20' }),
-    )
+    const { result } = renderHook(() => useMonthView('', { min: '2026-08-03', max: '2026-08-20' }))
     for (const delta of [-12, -1, 1, 12]) expect(result.current.canMoveView(delta)).toBe(false)
   })
 

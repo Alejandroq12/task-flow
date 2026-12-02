@@ -9,8 +9,8 @@ function PageLoadFailed() {
   return (
     <div role="alert" className={ALERT_PANEL_CLASS}>
       <p>
-        This page could not be downloaded. The app may have been updated since you opened it, or
-        the connection dropped.
+        This page could not be downloaded. The app may have been updated since you opened it, or the
+        connection dropped.
       </p>
       <button
         type="button"

@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { isInOpenPanel, isTypingTarget, shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
+import {
+  isInOpenPanel,
+  isTypingTarget,
+  shouldIgnoreShortcut,
+} from '@/components/layout/keyboard-shortcuts'
 
 afterEach(() => {
   document.body.replaceChildren()

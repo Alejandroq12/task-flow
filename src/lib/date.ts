@@ -104,9 +104,8 @@ export function calendarWeeks(year: number, month: number, weekCount?: number): 
   const daysInMonth = localDay(year, month + 1, 0).getDate()
   const count = weekCount ?? Math.ceil((firstWeekday + daysInMonth) / 7)
   return Array.from({ length: count }, (_, week) =>
-    Array.from(
-      { length: 7 },
-      (_, weekday) => localDay(year, month, week * 7 + weekday + 1 - firstWeekday),
+    Array.from({ length: 7 }, (_, weekday) =>
+      localDay(year, month, week * 7 + weekday + 1 - firstWeekday),
     ),
   )
 }

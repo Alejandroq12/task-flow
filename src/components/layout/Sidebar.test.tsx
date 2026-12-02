@@ -64,7 +64,10 @@ describe('Sidebar drawer', () => {
   })
 
   it('keeps focus on the page link when the drawer closes at desktop width', () => {
-    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })))
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true })),
+    )
     const { setOpen } = renderSidebar(false, vi.fn(), '/my-task')
     const opener = screen.getByRole('button', { name: 'Opener' })
     opener.focus()
@@ -82,10 +85,7 @@ describe('Sidebar drawer', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
     setOpen(true)
-    expect(screen.getByRole('dialog', { name: 'Navigation' })).toHaveAttribute(
-      'aria-modal',
-      'true',
-    )
+    expect(screen.getByRole('dialog', { name: 'Navigation' })).toHaveAttribute('aria-modal', 'true')
   })
 
   it('does not steal focus while closed', () => {

@@ -14,7 +14,10 @@ describe('isDesktopViewport', () => {
   })
 
   it('is false below the breakpoint', () => {
-    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })))
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false })),
+    )
     expect(isDesktopViewport()).toBe(false)
   })
 

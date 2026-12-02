@@ -28,7 +28,5 @@ export function apiUrlProblem(
   if (!URL.canParse(apiUrl)) return 'invalid'
   const { protocol, hostname } = new URL(apiUrl)
   if (protocol === 'https:') return null
-  return protocol === 'http:' && allowInsecureLocalhost && isLocalhost(hostname)
-    ? null
-    : 'insecure'
+  return protocol === 'http:' && allowInsecureLocalhost && isLocalhost(hostname) ? null : 'insecure'
 }

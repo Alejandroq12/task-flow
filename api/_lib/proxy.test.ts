@@ -179,10 +179,7 @@ describe('proxyGraphqlRequest', () => {
   })
 
   it('never grants a CORS preflight', async () => {
-    const response = await proxyGraphqlRequest(
-      appRequest(undefined, { method: 'OPTIONS' }),
-      config,
-    )
+    const response = await proxyGraphqlRequest(appRequest(undefined, { method: 'OPTIONS' }), config)
     expect(response.status).toBe(405)
     expect(response.headers.get('access-control-allow-origin')).toBeNull()
   })
@@ -539,10 +536,13 @@ describe('proxyGraphqlRequest', () => {
 
   it.each([429, 503])('relays the Retry-After of an upstream %i', async (status) => {
     fetchMock.mockResolvedValue(
-      Response.json({ errors: [{ message: 'slow down' }] }, {
-        status,
-        headers: { 'retry-after': '30' },
-      }),
+      Response.json(
+        { errors: [{ message: 'slow down' }] },
+        {
+          status,
+          headers: { 'retry-after': '30' },
+        },
+      ),
     )
     const response = await proxyGraphqlRequest(appRequest(), config)
     expect(response.status).toBe(status)

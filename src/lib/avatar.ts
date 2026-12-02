@@ -4,7 +4,8 @@
  * Plain-http links are matched too: the CSP (vercel.json) only loads https
  * images, so leaving one as-is would never load either.
  */
-const LEGACY_DICEBEAR = /^https?:\/\/avatars\.dicebear\.com\/api\/([^/]+)\/([^?#]+)\.svg(?:[?#].*)?$/
+const LEGACY_DICEBEAR =
+  /^https?:\/\/avatars\.dicebear\.com\/api\/([^/]+)\/([^?#]+)\.svg(?:[?#].*)?$/
 
 /**
  * Returns a loadable URL for a user's avatar, or `undefined` when there is

@@ -97,9 +97,8 @@ describe('useSectionExpanded without writable storage', () => {
   it('keeps collapsed sections in memory instead', async () => {
     // A fresh copy of the module: the in-memory fallback, once taken, stays.
     vi.resetModules()
-    const { useSectionExpanded: useFreshSection } = await import(
-      '@/features/tasks/section-collapse'
-    )
+    const { useSectionExpanded: useFreshSection } =
+      await import('@/features/tasks/section-collapse')
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
     })

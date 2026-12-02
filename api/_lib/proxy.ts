@@ -214,9 +214,10 @@ async function forwardToUpstream(
         // Task data is per-account and changes constantly: never let a CDN or
         // the browser cache serve a stale or someone else's response.
         'cache-control': 'no-store',
-        ...(retryAfter !== null && (status === 429 || status === 503) && {
-          'retry-after': retryAfter,
-        }),
+        ...(retryAfter !== null &&
+          (status === 429 || status === 503) && {
+            'retry-after': retryAfter,
+          }),
       },
     })
   } catch (error) {

@@ -17,11 +17,15 @@ export function FilterOwnerOptions({ users, selected, onSelect }: FilterOwnerOpt
   return (
     <>
       {users.isPending && (
-        <p role="status" className="px-4 py-2 text-body-m text-neutral-2">Loading users…</p>
+        <p role="status" className="px-4 py-2 text-body-m text-neutral-2">
+          Loading users…
+        </p>
       )}
       {users.isError && (
         <div className="flex items-center justify-between gap-2 px-4 py-2">
-          <p role="alert" className="text-body-m text-primary-4">Could not load users.</p>
+          <p role="alert" className="text-body-m text-primary-4">
+            Could not load users.
+          </p>
           {/* A failed query keeps its error status while it refetches, so say
               the retry is under way. aria-disabled rather than disabled keeps
               focus on the button instead of dropping it out of the panel. */}

@@ -90,9 +90,7 @@ describe('findAllowedOperation', () => {
 
   it('returns the canonical app document, whatever formatting the caller used', () => {
     const compact = print(DeleteTaskDocument).replace(/\s+/g, ' ')
-    expect(findAllowedOperation(`# comment\n${compact}`)?.document).toBe(
-      print(DeleteTaskDocument),
-    )
+    expect(findAllowedOperation(`# comment\n${compact}`)?.document).toBe(print(DeleteTaskDocument))
   })
 
   it('rejects a fragment-only document, which is not executable', () => {
