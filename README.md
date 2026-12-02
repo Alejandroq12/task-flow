@@ -4,6 +4,8 @@
 
 Task Flow is a complete task management app built on a GraphQL API. You can browse, create, update, and organize tasks on a kanban-style dashboard.
 
+**Contents:** [Live Demo](#live-demo) · [Tech Stack](#tech-stack) · [Setup](#setup--running-locally) · [Project Structure](#project-structure) · [Rationale](#rationale--decisions) · [What's Implemented](#whats-implemented) · [Bonus Points](#bonus-points) · [Accessibility](#accessibility) · [Additional Notes](#additional-notes)
+
 ## Live Demo
 
 The app is deployed on Vercel: **[Task Flow](https://task-flow-iota-lime.vercel.app/)**
