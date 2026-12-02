@@ -2,10 +2,10 @@ import { memo, useEffect, useRef } from 'react'
 import { AlarmIcon } from '@/features/tasks/icons'
 import {
   dueHint,
-  dueInfo,
   pointsLabel,
   TAG_META,
   tagToneClasses,
+  taskDueInfo,
   type DueTone,
 } from '@/features/tasks/task-display'
 import { TaskActions } from '@/features/tasks/TaskActions'
@@ -22,7 +22,7 @@ const toneChip: Record<DueTone, string> = {
 // Memoized: the task query shares unchanged task objects between refetches,
 // so only cards whose task actually changed re-render.
 export const TaskCard = memo(function TaskCard({ task }: { task: ApiTask }) {
-  const due = dueInfo(task.dueDate)
+  const due = taskDueInfo(task)
   const hint = dueHint(due)
   const cardRef = useRef<HTMLElement>(null)
 

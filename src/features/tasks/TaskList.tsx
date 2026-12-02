@@ -5,11 +5,11 @@ import { consumeScrollRequest, pendingScrollTarget } from '@/features/tasks/scro
 import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
 import {
   dueHint,
-  dueInfo,
   pointsLabel,
   TAG_META,
   tagToneClasses,
   taskCountLabel,
+  taskDueInfo,
   twoDigits,
   type DueTone,
 } from '@/features/tasks/task-display'
@@ -47,7 +47,7 @@ const HEADERS = [
 const titleCase = (label: string) => label.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
 
 function TaskRow({ task, index, now }: { task: ApiTask; index: number; now: Date }) {
-  const due = dueInfo(task.dueDate, now)
+  const due = taskDueInfo(task, now)
   const hint = dueHint(due)
   const [firstTag, ...otherTags] = task.tags
   const otherTagLabels = otherTags.map((tag) => TAG_META[tag].label).join(', ')

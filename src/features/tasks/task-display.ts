@@ -105,6 +105,18 @@ export function dueInfo(dueDate: string, now: Date = new Date()): DueInfo {
   }
 }
 
+/** Statuses whose tasks are finished, so their due date needs no attention. */
+const SETTLED_STATUSES: ReadonlySet<Status> = new Set<Status>(['DONE', 'CANCELLED'])
+
+/**
+ * `dueInfo` for a task. A done or cancelled task keeps its date label but is
+ * never flagged as overdue or due soon: nothing is left to do before it.
+ */
+export function taskDueInfo(task: Pick<ApiTask, 'dueDate' | 'status'>, now?: Date): DueInfo {
+  const info = dueInfo(task.dueDate, now)
+  return SETTLED_STATUSES.has(task.status) ? { ...info, overdue: false, tone: 'secondary' } : info
+}
+
 /**
  * Words a screen reader should hear after the due label, since the tone is only
  * conveyed by colour: "overdue", "due soon" (within two days), or null.

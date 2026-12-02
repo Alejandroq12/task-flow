@@ -12,6 +12,7 @@ import {
   tagToneClasses,
   TASK_TAGS,
   taskCountLabel,
+  taskDueInfo,
   twoDigits,
 } from '@/features/tasks/task-display'
 import type { ApiTask } from '@/features/tasks/types'
@@ -185,6 +186,27 @@ describe('dueInfo', () => {
 
   it('falls back for malformed timestamps', () => {
     expect(dueInfo('not a date').label).toBe('NO DUE DATE')
+  })
+})
+
+describe('taskDueInfo', () => {
+  const now = new Date(2026, 7, 6, 9, 0)
+  const yesterday = new Date(2026, 7, 5, 15, 0).toISOString()
+  const today = new Date(2026, 7, 6, 15, 0).toISOString()
+
+  it('flags open tasks like dueInfo does', () => {
+    expect(taskDueInfo(task({ dueDate: yesterday, status: 'IN_PROGRESS' }), now)).toEqual(
+      dueInfo(yesterday, now),
+    )
+  })
+
+  it.each(['DONE', 'CANCELLED'] as const)('never flags a %s task, keeping its label', (status) => {
+    expect(taskDueInfo(task({ dueDate: yesterday, status }), now)).toEqual({
+      label: 'YESTERDAY',
+      overdue: false,
+      tone: 'secondary',
+    })
+    expect(taskDueInfo(task({ dueDate: today, status }), now).tone).toBe('secondary')
   })
 })
 
