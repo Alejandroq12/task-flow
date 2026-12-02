@@ -46,6 +46,16 @@ describe('app routes', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /settings/i })).toBeInTheDocument()
   })
 
+  it('opens the lazily loaded settings page from the sidebar', async () => {
+    const user = userEvent.setup()
+    renderAt('/')
+    const nav = within(screen.getByRole('navigation', { name: /main/i }))
+    await user.click(nav.getByRole('link', { name: /settings/i }))
+    expect(await screen.findByRole('heading', { level: 1, name: /settings/i })).toBeInTheDocument()
+    expect(nav.getByRole('link', { name: /settings/i })).toHaveAttribute('aria-current', 'page')
+    expect(document.title).toBe('Settings · Task Flow')
+  })
+
   it('renders the not-found page for unknown paths', () => {
     renderAt('/does-not-exist')
     expect(screen.getByRole('heading', { level: 1, name: /not found/i })).toBeInTheDocument()
