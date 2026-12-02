@@ -1,3 +1,4 @@
+import { isAllowedQuery } from './allowlist.js'
 import { graphqlError } from './graphql-error.js'
 import { isSameOriginRequest } from './origin.js'
 import { parseGraphqlRequestBody } from './request-body.js'
@@ -63,6 +64,9 @@ export async function proxyGraphqlRequest(
   const graphqlRequest = parseGraphqlRequestBody(body)
   if (graphqlRequest === null) {
     return graphqlError('Expected a JSON body of the form { query, variables }.', 400)
+  }
+  if (!isAllowedQuery(graphqlRequest.query)) {
+    return graphqlError('This operation is not allowed through the proxy.', 403)
   }
   try {
     const upstream = await fetch(apiUrl, {
