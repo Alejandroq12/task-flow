@@ -13,6 +13,7 @@ export const STATUS_COLUMNS: { status: Status; title: string }[] = [
 
 export function groupTasksByStatus(tasks: ApiTask[]): BoardColumn[] {
   return STATUS_COLUMNS.map(({ status, title }) => ({
+    status,
     title,
     tasks: tasks
       .filter((task) => task.status === status)
