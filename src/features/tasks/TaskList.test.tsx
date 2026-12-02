@@ -5,6 +5,7 @@ import { TaskList } from '@/features/tasks/TaskList'
 import { groupTasksByStatus } from '@/features/tasks/task-display'
 import { requestScrollToTask } from '@/features/tasks/scroll-request'
 import { makeFixtureTasks } from '@/test/fixtures'
+import type { ApiTask } from '@/features/tasks/types'
 
 vi.mock('@/lib/graphql-client', () => ({
   graphqlClient: { request: vi.fn() },
@@ -166,7 +167,29 @@ describe('TaskList groups', () => {
   })
 })
 
+/** The fixture tasks plus a new Backlog task, as a refetch after creating it returns them. */
+function withCreatedTask(tasks: ApiTask[]): ApiTask[] {
+  const [template] = tasks
+  if (template === undefined) throw new Error('Missing fixture task')
+  return [...tasks, { ...template, id: 'task-new', name: 'Created', position: 2 }]
+}
+
 describe('TaskList scrolling', () => {
+  it('reopens a collapsed group to show and scroll to a task just created in it', async () => {
+    const user = userEvent.setup()
+    const tasks = makeFixtureTasks()
+    const { rerender } = render(<TaskList columns={groupTasksByStatus(tasks)} />)
+    await user.click(groupToggle('Backlog'))
+
+    requestScrollToTask('task-new')
+    rerender(<TaskList columns={groupTasksByStatus(withCreatedTask(tasks))} />)
+
+    expect(groupToggle('Backlog')).toHaveAttribute('aria-expanded', 'true')
+    expect(scrollIntoView).toHaveBeenCalledOnce()
+    expect(scrollIntoView.mock.contexts[0]).toBe(cellsOf('Created').row)
+  })
+
+
   it('scrolls only the row of the task just created into view', () => {
     requestScrollToTask('task-3')
     renderList()
