@@ -14,7 +14,9 @@ export function MyTask() {
     <TasksPage title="My Task">
       {/* The tasks query needs the profile id, so its skeleton stands in for
           both loads instead of a text line followed by a second placeholder. */}
-      {profile.isPending && <TasksSkeleton layout={layout} />}
+      {profile.isPending && (
+        <TasksSkeleton layout={layout} paused={profile.fetchStatus === 'paused'} />
+      )}
       {profile.isError && (
         <QueryErrorAlert
           message="Something went wrong while loading your profile."
