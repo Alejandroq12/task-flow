@@ -16,6 +16,10 @@ afterEach(() => {
   // matchMedia or fetch for every later test in that file.
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
+  // And for vi.spyOn: a silenced console.error or a faked getClientRects
+  // left in place would hide errors or fake layout for the next test. Only
+  // spies are put back; vi.fn() mocks and vi.mock modules keep their state.
+  vi.restoreAllMocks()
   // TanStack Query's online flag is module state shared by every client in
   // the file; a test that goes offline would leave the next one's queries
   // paused. Set after cleanup() so no mounted query resumes fetching.

@@ -20,12 +20,13 @@ describe('the shared afterEach in setup.ts', () => {
     vi.setSystemTime(new Date('2000-01-01T00:00:00Z'))
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
     vi.stubEnv('VITE_LEFT_OVER', 'yes')
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
     onlineManager.setOnline(false)
 
     expect(screen.getByText('Left over')).toBeInTheDocument()
   })
 
-  it('step 2: starts from a clean page, storage, theme, clock, globals and network', () => {
+  it('step 2: starts from a clean page, storage, theme, clock, globals, spies and network', () => {
     expect(screen.queryByText('Left over')).not.toBeInTheDocument()
     expect(screen.queryByText('Appended by hand')).not.toBeInTheDocument()
     expect(document.body).toBeEmptyDOMElement()
@@ -38,6 +39,7 @@ describe('the shared afterEach in setup.ts', () => {
     // jsdom has no matchMedia of its own.
     expect('matchMedia' in window).toBe(false)
     expect(import.meta.env.VITE_LEFT_OVER).toBeUndefined()
+    expect(vi.isMockFunction(console.error)).toBe(false)
     expect(onlineManager.isOnline()).toBe(true)
   })
 })
