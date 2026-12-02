@@ -35,9 +35,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
+  const clearAll = useCallback(() => {
+    setNotifications([])
+  }, [])
+
   const value = useMemo<NotificationsContextValue>(
-    () => ({ notify, notifications, markAllRead }),
-    [notify, notifications, markAllRead],
+    () => ({ notify, notifications, markAllRead, clearAll }),
+    [notify, notifications, markAllRead, clearAll],
   )
 
   return (

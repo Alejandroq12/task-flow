@@ -1,12 +1,13 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { BellIcon } from '@/components/ui/icons'
 import { useNotifications } from '@/components/ui/notifications-context'
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
 export function NotificationsBell() {
-  const { notifications, markAllRead } = useNotifications()
+  const { notifications, markAllRead, clearAll } = useNotifications()
   const [open, setOpen] = useState(false)
+  const toggleRef = useRef<HTMLButtonElement>(null)
   const panelId = useId()
   const headingId = useId()
   const unreadCount = notifications.filter((item) => !item.read).length
@@ -29,6 +30,7 @@ export function NotificationsBell() {
       }}
     >
       <button
+        ref={toggleRef}
         type="button"
         aria-label={hasUnread ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         aria-expanded={open}
@@ -58,12 +60,24 @@ export function NotificationsBell() {
             aria-labelledby={headingId}
             className="absolute top-full right-0 z-20 mt-2 flex max-h-[70dvh] w-72 flex-col overflow-y-auto rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large"
           >
-            <h2
-              id={headingId}
-              className="flex h-8 items-center px-4 text-body-xl font-semibold text-neutral-2"
-            >
-              Notifications
-            </h2>
+            <div className="flex h-8 items-center justify-between px-4">
+              <h2 id={headingId} className="text-body-xl font-semibold text-neutral-2">
+                Notifications
+              </h2>
+              {notifications.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearAll()
+                    // The button unmounts with the list; keep focus inside the bell.
+                    toggleRef.current?.focus()
+                  }}
+                  className="text-body-s font-semibold text-neutral-2 hover:text-neutral-1"
+                >
+                  Clear all
+                </button>
+              )}
+            </div>
             {notifications.length === 0 ? (
               <p className="px-4 py-2 text-body-m text-neutral-2">No notifications yet.</p>
             ) : (

@@ -15,6 +15,7 @@ export interface NotificationsContextValue {
   notify: Notify
   notifications: AppNotification[]
   markAllRead: () => void
+  clearAll: () => void
 }
 
 export const NotificationsContext = createContext<NotificationsContextValue | null>(null)
@@ -33,8 +34,8 @@ export function useNotify(): Notify {
 
 export function useNotifications(): Pick<
   NotificationsContextValue,
-  'notifications' | 'markAllRead'
+  'notifications' | 'markAllRead' | 'clearAll'
 > {
-  const { notifications, markAllRead } = useNotificationsContext()
-  return { notifications, markAllRead }
+  const { notifications, markAllRead, clearAll } = useNotificationsContext()
+  return { notifications, markAllRead, clearAll }
 }
