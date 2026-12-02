@@ -5,15 +5,17 @@ import { MemoryRouter } from 'react-router'
 import { Sidebar } from '@/components/layout/Sidebar'
 
 function renderSidebar(open: boolean, onClose = vi.fn(), path = '/') {
+  const onShowShortcuts = vi.fn()
   const ui = (isOpen: boolean) => (
     <MemoryRouter initialEntries={[path]}>
       <button type="button">Opener</button>
-      <Sidebar open={isOpen} onClose={onClose} />
+      <Sidebar open={isOpen} onClose={onClose} onShowShortcuts={onShowShortcuts} />
     </MemoryRouter>
   )
   const result = render(ui(open))
   return {
     onClose,
+    onShowShortcuts,
     setOpen: (isOpen: boolean) => {
       result.rerender(ui(isOpen))
     },
@@ -92,5 +94,17 @@ describe('Sidebar drawer', () => {
     const { onClose } = renderSidebar(true)
     await user.click(screen.getByRole('link', { name: /settings/i }))
     expect(onClose).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Sidebar shortcuts button', () => {
+  it('opens the shortcuts dialog and advertises the ? key', async () => {
+    const user = userEvent.setup()
+    const { onShowShortcuts } = renderSidebar(false)
+    const button = screen.getByRole('button', { name: 'Keyboard shortcuts' })
+    expect(button).toHaveAttribute('aria-keyshortcuts', '?')
+
+    await user.click(button)
+    expect(onShowShortcuts).toHaveBeenCalledOnce()
   })
 })

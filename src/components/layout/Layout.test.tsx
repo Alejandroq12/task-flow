@@ -257,6 +257,18 @@ describe('Layout shortcuts dialog', () => {
     expect(bell).toHaveFocus()
   })
 
+  it('opens from the sidebar button and hands focus back to it', async () => {
+    const user = userEvent.setup()
+    renderLayout()
+    const button = screen.getByRole('button', { name: 'Keyboard shortcuts' })
+    await user.click(button)
+    expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).not.toBeInTheDocument()
+    expect(button).toHaveFocus()
+  })
+
   it('lets ? be typed into the search field', async () => {
     const user = userEvent.setup()
     renderLayout()

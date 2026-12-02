@@ -12,9 +12,11 @@ const navItems = [
 interface SidebarProps {
   open: boolean
   onClose: () => void
+  /** Opens the keyboard shortcuts dialog (also bound to `?`). */
+  onShowShortcuts: () => void
 }
 
-export function Sidebar({ open, onClose }: SidebarProps) {
+export function Sidebar({ open, onClose, onShowShortcuts }: SidebarProps) {
   const asideRef = useRef<HTMLElement>(null)
 
   // Move focus into the drawer when it opens and hand it back to whatever
@@ -58,7 +60,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         role={open ? 'dialog' : undefined}
         aria-modal={open ? true : undefined}
         aria-label={open ? 'Navigation' : undefined}
-        className={`${open ? 'visible translate-x-0' : 'invisible -translate-x-full'} fixed inset-y-0 left-0 z-40 w-77.5 overflow-hidden bg-neutral-4 transition-[transform,visibility] motion-reduce:transition-none lg:visible lg:static lg:z-auto lg:h-full lg:w-58 lg:shrink-0 lg:translate-x-0 lg:rounded-3xl`}
+        className={`${open ? 'visible translate-x-0' : 'invisible -translate-x-full'} fixed inset-y-0 left-0 z-40 flex w-77.5 flex-col overflow-hidden bg-neutral-4 transition-[transform,visibility] motion-reduce:transition-none lg:visible lg:static lg:z-auto lg:h-full lg:w-58 lg:shrink-0 lg:translate-x-0 lg:rounded-3xl`}
       >
         <div className="relative flex items-center justify-center pt-9 pb-11">
           <img className="size-10" src={logoUrl} alt="Ravn" />
@@ -105,6 +107,25 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             ))}
           </ul>
         </nav>
+
+        {/* Lets mouse users find the shortcuts too. Desktop only: the drawer
+            is for touch screens, which rarely have a keyboard. */}
+        <div className="mt-auto hidden p-4 lg:block">
+          <button
+            type="button"
+            aria-keyshortcuts="?"
+            onClick={onShowShortcuts}
+            className="flex w-full items-center gap-3 rounded-lg px-4 py-2 text-body-s font-semibold text-neutral-2 hover:text-neutral-1"
+          >
+            <kbd
+              aria-hidden="true"
+              className="inline-flex min-w-6 justify-center rounded border border-neutral-2 px-1"
+            >
+              ?
+            </kbd>
+            Keyboard shortcuts
+          </button>
+        </div>
       </aside>
     </>
   )

@@ -138,6 +138,9 @@ export function Layout() {
         onClose={() => {
           setSidebarOpen(false)
         }}
+        onShowShortcuts={() => {
+          setShortcutsOpen(true)
+        }}
       />
       {/* While the mobile drawer is open, the page behind it is inert so Tab
           and screen readers stay inside the drawer. */}
