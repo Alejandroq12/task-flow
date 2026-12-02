@@ -107,6 +107,19 @@ describe('proxyGraphqlRequest', () => {
     expect((await proxyGraphqlRequest(request, config)).status).toBe(415)
   })
 
+  it('accepts a JSON content type with parameters', async () => {
+    const request = appRequest(undefined, {
+      headers: { 'content-type': 'Application/JSON; charset=utf-8' },
+    })
+    expect((await proxyGraphqlRequest(request, config)).status).toBe(200)
+  })
+
+  it('rejects media types that merely start with application/json', async () => {
+    const request = appRequest(undefined, { headers: { 'content-type': 'application/json-seq' } })
+    expect((await proxyGraphqlRequest(request, config)).status).toBe(415)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('rejects oversized bodies', async () => {
     const request = appRequest({ query: usersQuery, variables: { pad: 'x'.repeat(20_000) } })
     expect((await proxyGraphqlRequest(request, config)).status).toBe(413)
