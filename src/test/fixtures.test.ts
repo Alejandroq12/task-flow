@@ -55,6 +55,14 @@ describe('makeFixtureTasks', () => {
   })
 })
 
+describe('makeFixtureProfile', () => {
+  it('applies the changes it is given over the defaults', () => {
+    const profile = makeFixtureProfile({ avatar: 'https://example.com/me.png' })
+    expect(profile).toEqual({ ...makeFixtureProfile(), avatar: 'https://example.com/me.png' })
+    expect(makeFixtureProfile().avatar).toBeNull()
+  })
+})
+
 describe('mockApiResponses', () => {
   it('answers each query with its fixture in the positional call form', async () => {
     mockApiResponses()

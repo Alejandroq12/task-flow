@@ -85,7 +85,13 @@ export function makeFixtureUsers(): UsersQuery['users'] {
   ]
 }
 
-export function makeFixtureProfile(): ProfileQuery['profile'] {
+type FixtureProfile = ProfileQuery['profile']
+
+/**
+ * The signed-in user, who is assigned none of the fixture tasks. Pass changes
+ * to vary it, e.g. `makeFixtureProfile({ avatar: 'https://example.com/me.png' })`.
+ */
+export function makeFixtureProfile(changes: Partial<FixtureProfile> = {}): FixtureProfile {
   return {
     id: 'user-9',
     fullName: 'Julio Quezada',
@@ -94,6 +100,7 @@ export function makeFixtureProfile(): ProfileQuery['profile'] {
     avatar: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    ...changes,
   }
 }
 
