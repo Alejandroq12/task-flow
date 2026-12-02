@@ -58,7 +58,9 @@ function ProfileField({ label, children, muted = false }: ProfileFieldProps) {
   return (
     <div className="flex flex-col gap-1">
       <dt className="text-body-s text-neutral-2">{label}</dt>
-      <dd className={`text-body-m wrap-anywhere ${muted ? 'text-neutral-2' : 'text-neutral-1'}`}>{children}</dd>
+      <dd className={`text-body-m wrap-anywhere ${muted ? 'text-neutral-2' : 'text-neutral-1'}`}>
+        {children}
+      </dd>
     </div>
   )
 }
