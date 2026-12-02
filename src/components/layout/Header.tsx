@@ -32,6 +32,13 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const searchToggleRef = useRef<HTMLButtonElement>(null)
 
+  /** Writes `value` to `?q=` right away, skipping the debounce. */
+  const applySearchNow = (value: string) => {
+    if (value !== urlQuery) {
+      setSearchParams((current) => withSearchQuery(current, value), { replace: true })
+    }
+  }
+
   const openMobileSearch = () => {
     // Commit the visible field before focusing it — focus() is a no-op on a
     // display:none element.
@@ -82,10 +89,7 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
         onSubmit={(event) => {
           // Enter applies the search immediately instead of waiting out the debounce.
           event.preventDefault()
-          const trimmed = query.trim()
-          if (trimmed !== urlQuery) {
-            setSearchParams((current) => withSearchQuery(current, trimmed), { replace: true })
-          }
+          applySearchNow(query.trim())
         }}
         className="flex min-w-0 flex-1 items-center gap-6"
       >
@@ -107,6 +111,20 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
           }}
           className={`${mobileSearchOpen ? 'block' : 'hidden'} min-w-0 flex-1 bg-transparent text-body-m text-neutral-1 placeholder:text-neutral-2 lg:block`}
         />
+        {query !== '' && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => {
+              setQuery('')
+              applySearchNow('')
+              searchInputRef.current?.focus()
+            }}
+            className={`${mobileSearchOpen ? 'flex' : 'hidden'} size-6 shrink-0 items-center justify-center rounded-full text-body-xl text-neutral-2 hover:text-neutral-1 lg:flex`}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        )}
       </form>
       <div className="ml-auto flex shrink-0 items-center gap-3 lg:gap-6">
         <button
