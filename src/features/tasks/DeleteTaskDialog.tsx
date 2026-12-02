@@ -1,11 +1,11 @@
 import { useId } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { graphqlClient } from '@/lib/graphql-client'
-import { DeleteTaskDocument, taskKeys } from '@/features/tasks/queries'
+import { DeleteTaskDocument, updateCachedTasks } from '@/features/tasks/queries'
 import { useTaskMutation } from '@/features/tasks/use-task-mutation'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import type { ApiTask } from '@/features/tasks/types'
-import type { DeleteTaskInput, TasksQuery } from '@/graphql/generated/graphql'
+import type { DeleteTaskInput } from '@/graphql/generated/graphql'
 
 export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: () => void }) {
   const queryClient = useQueryClient()
@@ -17,9 +17,7 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
     // Drop the card from every cached list right away instead of leaving it
     // on the board until the refetch lands.
     onSuccess: ({ deleteTask: { id } }) => {
-      queryClient.setQueriesData<TasksQuery>({ queryKey: taskKeys.all }, (old) =>
-        old === undefined ? old : { tasks: old.tasks.filter((t) => t.id !== id) },
-      )
+      updateCachedTasks(queryClient, (tasks) => tasks.filter((t) => t.id !== id))
     },
   })
 

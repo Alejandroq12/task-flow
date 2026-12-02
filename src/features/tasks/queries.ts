@@ -1,7 +1,7 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, type QueryClient } from '@tanstack/react-query'
 import { graphql } from '@/graphql/generated'
 import { graphqlClient } from '@/lib/graphql-client'
-import type { FilterTaskInput } from '@/graphql/generated/graphql'
+import type { FilterTaskInput, TasksQuery } from '@/graphql/generated/graphql'
 
 /**
  * Query keys for task lists. Invalidate `taskKeys.all` after any task mutation
@@ -49,6 +49,20 @@ export function tasksQueryOptions(input: FilterTaskInput) {
         ? tasks
         : tasks.filter((task) => task.creator.id === ownerId),
   })
+}
+
+/**
+ * Applies `update` to the tasks of every cached task list, so a mutation's
+ * result shows on the board at once instead of after the refetch lands.
+ * Lists not loaded yet are left alone.
+ */
+export function updateCachedTasks(
+  queryClient: QueryClient,
+  update: (tasks: TasksQuery['tasks']) => TasksQuery['tasks'],
+): void {
+  queryClient.setQueriesData<TasksQuery>({ queryKey: taskKeys.all }, (old) =>
+    old === undefined ? old : { tasks: update(old.tasks) },
+  )
 }
 
 /**
