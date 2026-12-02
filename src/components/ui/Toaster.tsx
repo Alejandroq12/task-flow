@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { AppNotification } from '@/components/ui/notifications-context'
 
 /** How long a success toast stays on screen before dismissing itself. */
@@ -30,19 +30,28 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
     setFocused(false)
   }
 
-  // Closing a toast removes its focused button, which would drop focus to
-  // <body> and leave the stack paused. A keyboard user moves on to the next
-  // toast; otherwise focus goes back to where it was before the stack.
+  // Removing a toast removes its focused button, which would drop focus to
+  // <body> and leave the stack paused. Focus moves to the neighbouring toast,
+  // or back to where it was before the stack.
+  const moveFocusOff = (button: HTMLButtonElement, toNeighbour: boolean) => {
+    const buttons = [...(stackRef.current?.querySelectorAll('button') ?? [])]
+    const index = buttons.indexOf(button)
+    const neighbour = toNeighbour ? (buttons[index + 1] ?? buttons[index - 1]) : undefined
+    const next = neighbour ?? returnFocusRef.current
+    if (next?.isConnected) next.focus()
+    else button.blur()
+  }
+
+  // A keyboard user moves on to the next toast; a pointer user goes back.
   const closeFromButton = (id: number, button: HTMLButtonElement, fromKeyboard: boolean) => {
-    if (button === document.activeElement) {
-      const buttons = [...(stackRef.current?.querySelectorAll('button') ?? [])]
-      const index = buttons.indexOf(button)
-      const neighbour = fromKeyboard ? (buttons[index + 1] ?? buttons[index - 1]) : undefined
-      const next = neighbour ?? returnFocusRef.current
-      if (next?.isConnected) next.focus()
-      else button.blur()
-    }
+    if (button === document.activeElement) moveFocusOff(button, fromKeyboard)
     onDismiss(id)
+  }
+
+  // A toast can also go while focused without its button being used: the
+  // stack cap drops the oldest when a new one arrives.
+  const releaseFocus = (button: HTMLButtonElement) => {
+    moveFocusOff(button, true)
   }
 
   return (
@@ -75,6 +84,7 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
           paused={paused}
           onDismiss={onDismiss}
           onClose={closeFromButton}
+          onRemovedWithFocus={releaseFocus}
         />
       ))}
     </div>
@@ -88,10 +98,27 @@ interface ToastProps {
   onDismiss: (id: number) => void
   /** Called from the close button, or Escape while it has focus. */
   onClose: (id: number, button: HTMLButtonElement, fromKeyboard: boolean) => void
+  /** Called while the toast unmounts with focus on its button, still in the DOM. */
+  onRemovedWithFocus: (button: HTMLButtonElement) => void
 }
 
-function Toast({ toast, paused, onDismiss, onClose }: ToastProps) {
+function Toast({ toast, paused, onDismiss, onClose, onRemovedWithFocus }: ToastProps) {
   const messageId = useId()
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const onRemovedWithFocusRef = useRef(onRemovedWithFocus)
+  useLayoutEffect(() => {
+    onRemovedWithFocusRef.current = onRemovedWithFocus
+  })
+  // A layout cleanup runs before React detaches the toast, so its neighbours
+  // can still be found and focus never passes through <body>.
+  useLayoutEffect(() => {
+    const button = buttonRef.current
+    return () => {
+      if (button !== null && button === document.activeElement) {
+        onRemovedWithFocusRef.current(button)
+      }
+    }
+  }, [])
   useEffect(() => {
     if (paused) return
     const timer = setTimeout(() => {
@@ -110,6 +137,7 @@ function Toast({ toast, paused, onDismiss, onClose }: ToastProps) {
         {toast.message}
       </p>
       <button
+        ref={buttonRef}
         type="button"
         aria-label="Dismiss notification"
         // Several stacked toasts share the label; the message tells them apart.

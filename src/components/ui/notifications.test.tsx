@@ -105,6 +105,23 @@ describe('NotificationsProvider toasts', () => {
     expect(liveRegion().querySelectorAll('p')).toHaveLength(3)
   })
 
+  it('moves focus on when the cap drops the focused toast, keeping the stack held', () => {
+    renderProvider()
+    const succeed = screen.getByRole('button', { name: 'succeed' })
+    for (let i = 0; i < 3; i += 1) fireEvent.click(succeed)
+    const [oldest, next] = screen.getAllByRole('button', { name: /dismiss notification/i })
+    act(() => {
+      oldest?.focus()
+    })
+    fireEvent.click(succeed)
+    expect(oldest).not.toBeInTheDocument()
+    expect(next).toHaveFocus()
+    act(() => {
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(liveRegion().querySelectorAll('p')).toHaveLength(3)
+  })
+
   it('does not toast errors', () => {
     renderProvider()
     fireEvent.click(screen.getByRole('button', { name: 'fail' }))
