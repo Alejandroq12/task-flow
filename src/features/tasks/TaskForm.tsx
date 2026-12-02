@@ -215,6 +215,7 @@ export function TaskForm({
           ref={nameRef}
           autoFocus
           aria-label="Task name"
+          aria-required="true"
           {...invalidProps(nameMissing)}
           placeholder="Task Title"
           value={name}
@@ -451,6 +452,7 @@ export function TaskForm({
                 max={MAX_POSITION}
                 step="1"
                 aria-label="Position"
+                aria-required="true"
                 {...invalidProps(!positionValid)}
                 value={position}
                 onChange={(event) => {
