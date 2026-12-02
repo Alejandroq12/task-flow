@@ -54,7 +54,7 @@ export class ErrorBoundary extends Component<
                 onClick={() => {
                   window.location.reload()
                 }}
-                className="rounded px-4 py-1 font-semibold text-primary-4 underline"
+                className="rounded px-4 py-1 font-semibold text-primary-1 underline"
               >
                 Reload page
               </button>
