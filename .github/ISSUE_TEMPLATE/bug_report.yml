@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in Task Flow does not work as described in the README.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, including any error message or toast text.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a page URL (filters live in the URL, so paste it whole).
+      placeholder: |
+        1. Open /my-task?status=TODO
+        2. Press N
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: input
+    attributes:
+      label: How you were using the app
+      multiple: true
+      options:
+        - Mouse or touch
+        - Keyboard only
+        - Screen reader
+        - Offline or a flaky connection
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, OS and screen width
+      placeholder: Firefox 140 on macOS, 1440px wide, light theme
+    validations:
+      required: true
