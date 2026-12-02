@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, useRouteError } from 'react-router'
+import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
 
 /**
  * Root `errorElement`. It replaces the whole layout (sidebar and header
@@ -7,6 +7,11 @@ import { Link, useRouteError } from 'react-router'
  */
 export function RouteError() {
   const error = useRouteError()
+  // Responses thrown by the router (e.g. a 404 from a loader) carry a status
+  // worth naming; anything else is an unexpected crash.
+  const title = isRouteErrorResponse(error)
+    ? `${error.status} ${error.statusText}`.trim()
+    : 'Something went wrong.'
 
   useEffect(() => {
     console.error('Route error:', error)
@@ -15,7 +20,7 @@ export function RouteError() {
   return (
     <main className="flex min-h-dvh items-center justify-center p-8">
       <div role="alert" className="flex max-w-md flex-col items-start gap-4">
-        <h1 className="text-body-xl font-semibold text-neutral-1">Something went wrong.</h1>
+        <h1 className="text-body-xl font-semibold text-neutral-1">{title}</h1>
         <p className="text-body-m text-neutral-2">
           The page hit an unexpected error. Reloading often fixes it; otherwise head back to
           the dashboard.
