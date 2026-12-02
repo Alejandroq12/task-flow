@@ -120,7 +120,7 @@ export function TaskActions({ task }: { task: ApiTask }) {
           initialFocusRef.current = event.key === 'ArrowUp' ? 'last' : 'first'
           setMenuOpen(true)
         }}
-        className="flex size-8 items-center justify-center rounded text-neutral-2"
+        className="flex size-8 items-center justify-center rounded text-neutral-2 hover:bg-neutral-2/10 hover:text-neutral-1 aria-expanded:bg-neutral-2/10 aria-expanded:text-neutral-1"
       >
         <DotsIcon className="size-6" />
       </button>
