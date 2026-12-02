@@ -23,7 +23,13 @@ export function Sidebar({ open, onClose }: SidebarProps) {
   useEffect(() => {
     if (!open) return
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    asideRef.current?.querySelector<HTMLElement>('a[href]')?.focus()
+    // Start on the current page's link so tabbing continues from where the
+    // user is; fall back to the first link on pages outside the nav.
+    const aside = asideRef.current
+    const target =
+      aside?.querySelector<HTMLElement>('a[aria-current="page"]') ??
+      aside?.querySelector<HTMLElement>('a[href]')
+    target?.focus()
     return () => {
       opener?.focus()
     }
