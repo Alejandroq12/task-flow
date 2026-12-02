@@ -31,9 +31,11 @@ updates:
           - minor
           - patch
     ignore:
-      # typescript-eslint supports typescript <6.1.0; unpin when it adds TS 7.
+      # typescript-eslint peer-requires typescript <6.1.0, so a 6.1 bump would
+      # fail npm ci and sink the whole minor-and-patch group with it. Only
+      # patches go through; widen this when typescript-eslint's range does.
       - dependency-name: typescript
-        update-types: ['version-update:semver-major']
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
       # graphql-request@7 peer-requires graphql '14 - 16'; unpin when widened.
       - dependency-name: graphql
         update-types: ['version-update:semver-major']
