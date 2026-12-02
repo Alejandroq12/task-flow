@@ -152,6 +152,14 @@ export function TasksView({
       aria-busy={isPlaceholderData}
       className={`flex min-h-0 flex-1 flex-col gap-4 transition-opacity focus:outline-none ${isPlaceholderData ? 'opacity-60' : ''}`}
     >
+      {/* Filtering redraws the board silently; tell screen reader users how
+          many tasks are left. An empty result has its own status below, and
+          nothing is said while the old results are still standing in. */}
+      <p aria-live="polite" aria-atomic="true" className="sr-only">
+        {filtered && !isPlaceholderData && tasks.length > 0
+          ? `${String(tasks.length)} ${tasks.length === 1 ? 'task matches' : 'tasks match'} your filters.`
+          : ''}
+      </p>
       {isError && (
         <QueryErrorAlert
           message="The tasks could not be refreshed. Showing the last loaded results."

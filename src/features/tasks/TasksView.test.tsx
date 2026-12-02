@@ -183,6 +183,37 @@ describe('TasksView', () => {
     expect(await screen.findByText('Slack')).toBeInTheDocument()
   })
 
+  it('announces how many tasks match once a new filter has loaded', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const view = (input: FilterTaskInput, filtered: boolean) => (
+      <QueryClientProvider client={queryClient}>
+        <TasksView input={input} filtered={filtered} />
+      </QueryClientProvider>
+    )
+    const { container, rerender } = render(view({}, false))
+    expect(await screen.findByText('Slack')).toBeInTheDocument()
+    const announcer = container.querySelector('[aria-live="polite"]')
+    expect(announcer).toBeEmptyDOMElement()
+
+    let resolve: (value: unknown) => void = () => undefined
+    tasksRequestMock().mockImplementation(
+      () =>
+        new Promise((settle) => {
+          resolve = settle
+        }),
+    )
+    rerender(view({ status: 'IN_PROGRESS' }, true))
+    // The old board is still standing in for the results.
+    expect(announcer).toBeEmptyDOMElement()
+
+    act(() => {
+      resolve({ tasks: makeFixtureTasks().filter((task) => task.status === 'IN_PROGRESS') })
+    })
+    await vi.waitFor(() => {
+      expect(announcer).toHaveTextContent('2 tasks match your filters.')
+    })
+  })
+
   describe('sort order', () => {
     function renderSorted(sort: TaskSort | null) {
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
