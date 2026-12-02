@@ -1,9 +1,16 @@
 import { useProfile } from '@/lib/profile'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
 import { TasksPage } from '@/features/tasks/TasksPage'
-import { TasksSkeleton, TasksView } from '@/features/tasks/TasksView'
+import { TasksSkeleton, TasksView, type TasksEmptyMessage } from '@/features/tasks/TasksView'
 import { useTaskFilters } from '@/features/tasks/use-task-filters'
 import { useViewLayout } from '@/components/layout/view-layout'
+
+// A task created with the + button is not assigned to anyone by default, so
+// the board's "create a task" hint would not make one appear here.
+const MY_TASK_EMPTY_MESSAGE: TasksEmptyMessage = {
+  title: 'No tasks assigned to you',
+  hint: 'Tasks show up here once they are assigned to you.',
+}
 
 export function MyTask() {
   const { layout } = useViewLayout()
@@ -33,6 +40,7 @@ export function MyTask() {
           input={{ ...input, assigneeId: profile.data.profile.id }}
           layout={layout}
           filtered={filtered}
+          emptyMessage={MY_TASK_EMPTY_MESSAGE}
           sort={sort}
         />
       )}

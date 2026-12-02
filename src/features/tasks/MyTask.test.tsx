@@ -75,6 +75,14 @@ describe('MyTask', () => {
     expect(taskInputs()).toEqual([{ name: 'twit', status: 'TODO', assigneeId: 'user-9' }])
   })
 
+  it('says no tasks are assigned when the user has none', async () => {
+    mockApiResponses({ tasks: [] })
+    renderAt('/my-task')
+    const empty = await screen.findByText('No tasks assigned to you')
+    expect(empty.closest('[role="status"]')).toHaveTextContent(/once they are assigned to you/i)
+    expect(screen.queryByText(/create a task/i)).not.toBeInTheDocument()
+  })
+
   it('shows the task skeleton and sends no task query until the profile loads', () => {
     tasksRequestMock().mockImplementation((document: unknown) =>
       document === ProfileDocument

@@ -47,10 +47,28 @@ export function TasksSkeleton({ layout, paused = false }: TasksSkeletonProps) {
   )
 }
 
+/** What the empty state says when no filter narrows the results. */
+export interface TasksEmptyMessage {
+  title: string
+  hint: string
+}
+
+const BOARD_EMPTY_MESSAGE: TasksEmptyMessage = {
+  title: 'No tasks found',
+  hint: 'Create a task with the + button to get started.',
+}
+
+const FILTERED_EMPTY_MESSAGE: TasksEmptyMessage = {
+  title: 'No tasks match your filters',
+  hint: 'Try removing or changing some filters to see more results.',
+}
+
 interface TasksViewProps {
   input?: FilterTaskInput
   layout?: BoardLayout
   filtered?: boolean
+  /** Empty-state wording for this view when nothing is filtered. */
+  emptyMessage?: TasksEmptyMessage
   /** Order of the tasks inside each status column; null keeps board order. */
   sort?: TaskSort | null
 }
@@ -59,6 +77,7 @@ export function TasksView({
   input = {},
   layout = 'grid',
   filtered = false,
+  emptyMessage = BOARD_EMPTY_MESSAGE,
   sort = null,
 }: TasksViewProps) {
   const {
@@ -109,6 +128,8 @@ export function TasksView({
     )
   }
 
+  const empty = filtered ? FILTERED_EMPTY_MESSAGE : emptyMessage
+
   return (
     // While a new filter loads, the previous results stay visible but dimmed
     // and marked busy so it is clear they are about to change.
@@ -125,14 +146,8 @@ export function TasksView({
       )}
       {tasks.length === 0 ? (
         <div role="status" className="flex flex-col items-start gap-2 p-4">
-          <p className="text-body-l font-semibold text-neutral-1">
-            {filtered ? 'No tasks match your filters' : 'No tasks found'}
-          </p>
-          <p className="text-body-m text-neutral-2">
-            {filtered
-              ? 'Try removing or changing some filters to see more results.'
-              : 'Create a task with the + button to get started.'}
-          </p>
+          <p className="text-body-l font-semibold text-neutral-1">{empty.title}</p>
+          <p className="text-body-m text-neutral-2">{empty.hint}</p>
         </div>
       ) : layout === 'grid' ? (
         <TaskBoard columns={columns} />
