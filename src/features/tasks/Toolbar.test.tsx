@@ -124,4 +124,20 @@ describe('Toolbar add task', () => {
     expect(screen.queryByRole('dialog', { name: 'Create task' })).not.toBeInTheDocument()
   })
 
+  it('ignores an N press another control already handled', async () => {
+    const { user } = renderToolbar(
+      'grid',
+      <button
+        type="button"
+        onKeyDown={(event) => {
+          event.preventDefault()
+        }}
+      >
+        Menu option
+      </button>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Menu option' }))
+    await user.keyboard('n')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
 })
