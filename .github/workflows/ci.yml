@@ -6,10 +6,11 @@ on:
   push:
     branches: [main, dev]
 
-# One run per branch. A new push supersedes an in-flight run for the same ref.
+# One run per ref. On a PR a new push supersedes the in-flight run; on main
+# and dev every pushed commit keeps its own result so a red commit is visible.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
