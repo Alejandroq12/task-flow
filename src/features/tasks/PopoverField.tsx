@@ -30,6 +30,8 @@ interface PopoverFieldProps {
   triggerClassName: string
   /** Id for the trigger button, so the form can move focus to it. */
   triggerId?: string
+  /** Id of text that describes the trigger, e.g. its validation message. */
+  triggerDescribedBy?: string
   /**
    * Set to 'dialog' when the popover is a dialog. Option panels are plain groups
    * of buttons (a disclosure), so they must not claim to be listboxes.
@@ -58,6 +60,7 @@ export function PopoverField({
   className,
   triggerClassName,
   triggerId,
+  triggerDescribedBy,
   haspopup,
   isOpen,
   onToggle,
@@ -94,6 +97,7 @@ export function PopoverField({
         id={triggerId}
         type="button"
         aria-label={triggerLabel}
+        aria-describedby={triggerDescribedBy}
         aria-haspopup={haspopup}
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}

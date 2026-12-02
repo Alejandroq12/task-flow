@@ -206,4 +206,22 @@ describe('TaskForm', () => {
       expect(screen.getByRole('button', { name: 'Due Date' })).toHaveFocus()
     })
   })
+
+  it('describes each invalid field by its own message', async () => {
+    const { user } = renderForm({ initialValues: { ...emptyValues, name: 'Slack' } })
+    const submit = submitButton()
+    if (submit === undefined) throw new Error('submit button missing')
+
+    await user.click(submit)
+
+    expect(screen.getByRole('button', { name: 'Estimate' })).toHaveAccessibleDescription(
+      'An estimate is required.',
+    )
+    expect(screen.getByRole('button', { name: 'Due Date' })).toHaveAccessibleDescription(
+      'A due date is required.',
+    )
+    const name = screen.getByRole('textbox', { name: 'Task name' })
+    expect(name).not.toHaveAttribute('aria-invalid')
+    expect(name).not.toHaveAttribute('aria-describedby')
+  })
 })

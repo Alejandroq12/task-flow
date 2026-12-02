@@ -86,7 +86,6 @@ export function TaskForm({
   const [position, setPosition] = useState(initialValues.position)
   const [openMenu, setOpenMenu] = useState<MenuName>(null)
   const [showValidation, setShowValidation] = useState(false)
-  const errorId = useId()
   const fieldIdPrefix = useId()
   const fieldId = (field: TaskFormField) => `${fieldIdPrefix}-${field}`
 
@@ -123,8 +122,12 @@ export function TaskForm({
   // Problems are listed only once a submit has asked for them, so a title
   // cleared after a failed save keeps showing the save error, not the checklist.
   const showMissing = showValidation && !canSubmit
-  const invalidProps = (invalid: boolean) =>
-    showValidation && invalid ? { 'aria-invalid': true, 'aria-describedby': errorId } : {}
+  const messageId = (field: TaskFormField) => `${fieldId(field)}-message`
+  /** Whether a field is invalid and the user has already been told so. */
+  const flagged = (field: TaskFormField) => showValidation && isInvalid(field)
+  // Each control points at its own message rather than at the whole list.
+  const invalidProps = (field: TaskFormField) =>
+    flagged(field) ? { 'aria-invalid': true, 'aria-describedby': messageId(field) } : {}
   // Both submit buttons (mobile header and desktop footer) share this state so
   // they can never disagree. Validation problems are reported on click instead.
   const submitDisabled = isPending
@@ -210,7 +213,7 @@ export function TaskForm({
           autoFocus
           aria-label="Task name"
           aria-required="true"
-          {...invalidProps(isInvalid('name'))}
+          {...invalidProps('name')}
           placeholder="Task Title"
           value={name}
           onChange={(event) => {
@@ -226,6 +229,7 @@ export function TaskForm({
           <PopoverField
             className="order-1"
             triggerId={fieldId('estimate')}
+            triggerDescribedBy={flagged('estimate') ? messageId('estimate') : undefined}
             triggerLabel={estimate === null ? undefined : `Estimate: ${pointsLabel(estimate)}`}
             isOpen={openMenu === 'estimate'}
             onFocusLeave={closeMenu}
@@ -414,6 +418,7 @@ export function TaskForm({
             className="order-4"
             haspopup="dialog"
             triggerId={fieldId('dueDate')}
+            triggerDescribedBy={flagged('dueDate') ? messageId('dueDate') : undefined}
             triggerLabel={dueDate === '' ? undefined : `Due date: ${formatDue(dueDate)}`}
             isOpen={openMenu === 'date'}
             onFocusLeave={closeMenu}
@@ -491,7 +496,7 @@ export function TaskForm({
                 step="1"
                 aria-label="Position"
                 aria-required="true"
-                {...invalidProps(isInvalid('position'))}
+                {...invalidProps('position')}
                 value={position}
                 onChange={(event) => {
                   setPosition(event.target.value)
@@ -503,14 +508,15 @@ export function TaskForm({
         </div>
         {(isError || showMissing) && (
           <div
-            id={errorId}
             role="alert"
             className="w-full rounded bg-primary-4/10 px-4 py-2 text-body-m text-primary-4"
           >
             {showMissing ? (
               <ul className="space-y-1">
                 {issues.map((issue) => (
-                  <li key={issue.field}>{issue.message}</li>
+                  <li key={issue.field} id={messageId(issue.field)}>
+                    {issue.message}
+                  </li>
                 ))}
               </ul>
             ) : (
