@@ -70,6 +70,18 @@ describe('logEvent', () => {
     })
   })
 
+  it('stops following a cyclic cause chain', () => {
+    const { spy, lastLine } = captureConsole('error')
+    const first = new Error('first')
+    const second = new Error('second', { cause: first })
+    first.cause = second
+    logEvent('error', 'upstream_failed', { error: first })
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(lastLine()).toMatchObject({
+      error: { message: 'first', cause: { message: 'second', cause: { message: 'first' } } },
+    })
+  })
+
   it('passes non-Error values through unchanged', () => {
     const { lastLine } = captureConsole('error')
     logEvent('error', 'upstream_failed', { error: 'socket hang up' })

@@ -2,16 +2,22 @@
 // the proxy is either a refused request or a failure.
 type LogLevel = 'warn' | 'error'
 
+// Real cause chains are two or three links long (fetch failed → socket error).
+// The cap keeps a cyclic chain (`a.cause = b; b.cause = a`) from recursing
+// until the stack overflows inside the request that is being logged.
+const MAX_CAUSE_DEPTH = 5
+
 /** Error fields worth keeping; `JSON.stringify(error)` would print `{}`. */
-function serializeError(error: unknown): unknown {
+function serializeError(error: unknown, depth = 0): unknown {
   if (!(error instanceof Error)) return error
+  if (depth >= MAX_CAUSE_DEPTH) return { name: error.name, message: error.message }
   return {
     name: error.name,
     message: error.message,
     // Node's network errors say what went wrong in `code` (ECONNREFUSED,
     // ENOTFOUND, UND_ERR_CONNECT_TIMEOUT), often more precisely than `message`.
     ...('code' in error && typeof error.code === 'string' && { code: error.code }),
-    ...(error.cause !== undefined && { cause: serializeError(error.cause) }),
+    ...(error.cause !== undefined && { cause: serializeError(error.cause, depth + 1) }),
   }
 }
 
