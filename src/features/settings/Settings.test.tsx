@@ -76,6 +76,13 @@ describe('Settings', () => {
     expect(avatar.getAttribute('src')).toMatch(/avatar\.png$/)
   })
 
+  it('keeps the theme picker available while the profile cannot load', async () => {
+    tasksRequestMock().mockRejectedValue(new Error('network down'))
+    renderSettings()
+    await screen.findByRole('alert')
+    expect(screen.getByRole('group', { name: 'Theme' })).toBeInTheDocument()
+  })
+
   it('reports a failed load and recovers on retry', async () => {
     const user = userEvent.setup()
     mockProfile()
