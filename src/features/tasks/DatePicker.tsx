@@ -13,6 +13,7 @@ import {
   formatMonthYear,
   formatShortDay,
   isDayInRange,
+  localDay,
   parseIsoDay,
   toIsoDay,
   type DayRange,
@@ -128,7 +129,7 @@ export function DatePicker({ value, onSelect, min, max }: DatePickerProps) {
     range,
   )
 
-  const monthLabel = formatMonthYear(new Date(viewYear, viewMonth, 1), 'short')
+  const monthLabel = formatMonthYear(localDay(viewYear, viewMonth, 1), 'short')
   const weeks = calendarWeeks(viewYear, viewMonth, 6)
   const monthLabelId = useId()
 
@@ -300,7 +301,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm, min, max }: DateP
   )
 
   const pendingDate = parseIsoDay(pending) ?? initial
-  const monthLabel = formatMonthYear(new Date(viewYear, viewMonth, 1), 'long')
+  const monthLabel = formatMonthYear(localDay(viewYear, viewMonth, 1), 'long')
   const weeks = calendarWeeks(viewYear, viewMonth)
   const monthLabelId = useId()
 

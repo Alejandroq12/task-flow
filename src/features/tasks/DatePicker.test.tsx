@@ -147,6 +147,20 @@ describe('DatePicker', () => {
     expect(screen.getByText('Sep 2026')).toBeInTheDocument()
   })
 
+  it('shows and navigates a first-century value without jumping to the 1900s', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<DatePicker value="0050-08-10" onSelect={vi.fn()} />)
+    expect(screen.getByRole('grid', { name: 'Aug 50' })).toBeInTheDocument()
+    const tabbable = container.querySelectorAll<HTMLElement>('[data-iso][tabindex="0"]')
+    expect(tabbable).toHaveLength(1)
+    expect(tabbable[0]).toHaveAttribute('data-iso', '0050-08-10')
+
+    tabbable[0]?.focus()
+    await user.keyboard('{PageDown}')
+    expect(screen.getByRole('grid', { name: 'Sep 50' })).toBeInTheDocument()
+    expect(document.activeElement).toHaveAttribute('data-iso', '0050-09-10')
+  })
+
   it('opens on the current month when the value is malformed', () => {
     render(<DatePicker value="not-a-date" onSelect={vi.fn()} />)
     expect(screen.getByText('Aug 2026')).toBeInTheDocument()

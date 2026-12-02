@@ -4,6 +4,7 @@ import {
   addMonths,
   clampDay,
   isDayInRange,
+  localDay,
   parseIsoDay,
   toIsoDay,
   type DayRange,
@@ -32,7 +33,7 @@ export function useMonthView(value: string, range: DayRange) {
   // Clamping the first of the target month into the range yields a day in the
   // nearest month that has a selectable day.
   const pageTarget = (deltaMonths: number) =>
-    parseIsoDay(clampDay(toIsoDay(new Date(viewYear, viewMonth + deltaMonths, 1)), range))
+    parseIsoDay(clampDay(toIsoDay(localDay(viewYear, viewMonth + deltaMonths, 1)), range))
 
   const canMoveView = (deltaMonths: number) => {
     const target = pageTarget(deltaMonths)
@@ -103,7 +104,7 @@ export function useDayGrid(
   // Roving tab stop: only one selectable day of the visible month is in the
   // Tab order, preferring the last focused day, then the caller's picks, then
   // the first selectable day.
-  const monthPrefix = toIsoDay(new Date(viewYear, viewMonth, 1)).slice(0, 8)
+  const monthPrefix = toIsoDay(localDay(viewYear, viewMonth, 1)).slice(0, 8)
   const tabStop =
     [focusedIso, ...preferredStops].find(
       (iso) => iso?.startsWith(monthPrefix) === true && isDayInRange(iso, range),
