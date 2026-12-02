@@ -206,6 +206,9 @@ export function AssigneeField({
   disabled,
 }: FieldMenuProps & { value: string | null; onChange: (assigneeId: string | null) => void }) {
   const users = useQuery(usersQueryOptions)
+  // A retry of a failed first load puts the query back in pending and clears
+  // its error; keep the error row (and the focused Retry) up while it runs.
+  const loadFailed = users.isLoadingError || (users.isPending && users.errorUpdateCount > 0)
 
   const selected = users.data?.users.find((user) => user.id === value)
   // The form re-renders on every keystroke in the title; sort only when the users change.
@@ -270,14 +273,14 @@ export function AssigneeField({
           <UserIcon className="size-8" />
           Unassigned
         </button>
-        {users.isPending && (
+        {users.isPending && !loadFailed && (
           <p role="status" className="px-4 py-2 text-body-m text-neutral-2">
             Loading users…
           </p>
         )}
         {/* Only a failed first load: a failed background refetch keeps the
             users already listed, which are still worth picking from. */}
-        {users.isLoadingError && (
+        {loadFailed && (
           <div className="flex items-center justify-between gap-2 px-4 py-2 text-body-m">
             <p role="alert" className="text-primary-4">
               Could not load users.
