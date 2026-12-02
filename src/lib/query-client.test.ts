@@ -3,7 +3,10 @@ import { ClientError } from 'graphql-request'
 import { shouldRetry } from '@/lib/query-client'
 
 const clientError = (status: number) =>
-  new ClientError({ status, headers: new Headers(), body: '' }, { query: 'query Tasks { tasks { id } }' })
+  new ClientError(
+    { status, headers: new Headers(), body: '' },
+    { query: 'query Tasks { tasks { id } }' },
+  )
 
 describe('shouldRetry', () => {
   it('retries a network failure once', () => {

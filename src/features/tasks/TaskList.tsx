@@ -180,7 +180,9 @@ export function TaskList({ columns }: { columns: BoardColumn[] }) {
             </div>
           ))}
         </div>
-        {columns.map((column) => <TaskGroup key={column.status} column={column} now={now} />)}
+        {columns.map((column) => (
+          <TaskGroup key={column.status} column={column} now={now} />
+        ))}
       </div>
     </div>
   )

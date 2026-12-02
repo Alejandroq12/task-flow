@@ -105,8 +105,12 @@ function ProfileCard({ user }: { user: ProfileQuery['profile'] }) {
         <ProfileField label="Position" muted>
           Not provided by the API
         </ProfileField>
-        <ProfileField label="Created at"><ProfileDate iso={user.createdAt} /></ProfileField>
-        <ProfileField label="Updated at"><ProfileDate iso={user.updatedAt} /></ProfileField>
+        <ProfileField label="Created at">
+          <ProfileDate iso={user.createdAt} />
+        </ProfileField>
+        <ProfileField label="Updated at">
+          <ProfileDate iso={user.updatedAt} />
+        </ProfileField>
       </dl>
     </section>
   )

@@ -197,7 +197,12 @@ function NavButton({
 export function DatePicker({ value, onSelect }: DatePickerProps) {
   const { today, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
   const todayIso = toIso(today)
-  const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid(viewYear, viewMonth, showMonthOf, [value, todayIso])
+  const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid(
+    viewYear,
+    viewMonth,
+    showMonthOf,
+    [value, todayIso],
+  )
 
   const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', {
     month: 'short',
@@ -309,7 +314,12 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
   const { today, initial, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
   const [pending, setPending] = useState(toIso(initial))
   const todayIso = toIso(today)
-  const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid(viewYear, viewMonth, showMonthOf, [pending, todayIso])
+  const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid(
+    viewYear,
+    viewMonth,
+    showMonthOf,
+    [pending, todayIso],
+  )
 
   const pendingDate = fromIso(pending) ?? initial
   const headline = pendingDate.toLocaleDateString('en-US', {

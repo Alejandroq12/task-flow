@@ -13,7 +13,9 @@ function isDocumentNode(value: unknown): value is DocumentNode {
 }
 
 const allowedQueries: ReadonlySet<string> = new Set(
-  Object.values(generated).filter(isDocumentNode).map((document) => print(document)),
+  Object.values(generated)
+    .filter(isDocumentNode)
+    .map((document) => print(document)),
 )
 
 /**

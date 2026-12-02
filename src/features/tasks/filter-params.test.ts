@@ -123,9 +123,7 @@ describe('filterInputFromParams', () => {
   })
 
   it('keeps the inner spacing of a search term', () => {
-    expect(filterInputFromParams(params('q=%20design%20%20review%20')).name).toBe(
-      'design  review',
-    )
+    expect(filterInputFromParams(params('q=%20design%20%20review%20')).name).toBe('design  review')
   })
 
   it('reads the first value of a repeated param', () => {

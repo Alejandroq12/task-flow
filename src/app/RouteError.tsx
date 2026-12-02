@@ -11,7 +11,9 @@ export function RouteError() {
   // Responses thrown by the router (e.g. a 404 from a loader) carry a status
   // worth naming; anything else is an unexpected crash.
   const isResponse = isRouteErrorResponse(error)
-  const title = isResponse ? `${String(error.status)} ${error.statusText}`.trim() : 'Something went wrong.'
+  const title = isResponse
+    ? `${String(error.status)} ${error.statusText}`.trim()
+    : 'Something went wrong.'
   useDocumentTitle(isResponse ? title : 'Error')
   const cause = isResponse ? 'This page could not be loaded.' : 'The page hit an unexpected error.'
 
