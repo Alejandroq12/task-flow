@@ -3,7 +3,8 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { isLocalhost, proxyGraphqlRequest, type GraphqlProxyConfig } from './api/_lib/proxy.ts'
+import { isLocalhost } from './api/_lib/loopback.ts'
+import { proxyGraphqlRequest, type GraphqlProxyConfig } from './api/_lib/proxy.ts'
 import { toNodeMiddleware } from './api/_lib/node-middleware.ts'
 
 /**

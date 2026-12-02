@@ -2,6 +2,7 @@ import { OperationTypeNode } from 'graphql'
 import { findAllowedOperation } from './allowlist.js'
 import { graphqlError } from './graphql-error.js'
 import { logEvent } from './log.js'
+import { isLocalhost } from './loopback.js'
 import { isSameOriginRequest } from './origin.js'
 import { clientIp, type RateLimiter } from './rate-limit.js'
 import { readBodyWithLimit } from './read-body.js'
@@ -33,11 +34,6 @@ export interface GraphqlProxyConfig {
    * to repeat and the UI refetches them on focus and after every change.
    */
   mutationRateLimiter?: RateLimiter
-}
-
-/** Loopback hostnames, as `URL#hostname` spells them (IPv6 keeps its brackets). */
-export function isLocalhost(hostname: string): boolean {
-  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]'
 }
 
 /**
