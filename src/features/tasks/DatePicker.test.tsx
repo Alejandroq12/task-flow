@@ -22,6 +22,13 @@ describe('DatePicker', () => {
     expect(day('Thursday, August 6, 2026')).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it('marks a selected today as both current and pressed', () => {
+    render(<DatePicker value="2026-08-06" onSelect={vi.fn()} />)
+    const today = day('Thursday, August 6, 2026')
+    expect(today).toHaveAttribute('aria-current', 'date')
+    expect(today).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('exposes the month as a grid with named weekday columns', () => {
     render(<DatePicker value="" onSelect={vi.fn()} />)
     const grid = screen.getByRole('grid', { name: 'Aug 2026' })
@@ -228,6 +235,38 @@ describe('DatePicker navigation', () => {
     await user.keyboard('{ArrowRight}')
     expect(tabStops(container)).toHaveLength(1)
     expect(tabStops(container)[0]).toBe(day('Tuesday, August 11, 2026'))
+  })
+
+  it('selects the focused day with Enter or Space', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    render(<DatePicker value="2026-08-10" onSelect={onSelect} />)
+    day('Monday, August 10, 2026').focus()
+
+    await user.keyboard('{ArrowRight}{Enter}')
+    expect(onSelect).toHaveBeenLastCalledWith('2026-08-11')
+    await user.keyboard('{ArrowRight}[Space]')
+    expect(onSelect).toHaveBeenLastCalledWith('2026-08-12')
+  })
+
+  it('leaves the month with Home when the week starts in the previous one', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="2026-08-01" onSelect={vi.fn()} />)
+    day('Saturday, August 1, 2026').focus()
+
+    await user.keyboard('{Home}')
+    expect(screen.getByRole('grid', { name: 'Jul 2026' })).toBeInTheDocument()
+    expect(day('Sunday, July 26, 2026')).toHaveFocus()
+  })
+
+  it('leaves the month with End when the week ends in the next one', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="2026-08-31" onSelect={vi.fn()} />)
+    day('Monday, August 31, 2026').focus()
+
+    await user.keyboard('{End}')
+    expect(screen.getByRole('grid', { name: 'Sep 2026' })).toBeInTheDocument()
+    expect(day('Saturday, September 5, 2026')).toHaveFocus()
   })
 
   it('reports a day shown from the neighbouring month', async () => {
