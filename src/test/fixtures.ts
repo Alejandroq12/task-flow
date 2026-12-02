@@ -12,8 +12,20 @@ function daysFromNow(days: number): string {
   return date.toISOString()
 }
 
-export function makeFixtureTasks(): TasksQuery['tasks'] {
-  return [
+type FixtureTask = TasksQuery['tasks'][number]
+
+/** Names of the four fixture tasks, which tests use to pick one out. */
+export type FixtureTaskName = 'Slack' | 'Twitter' | 'Samsung' | 'Tesla'
+
+/**
+ * The four fixture tasks: Slack in Backlog, Twitter in To Do, Samsung and
+ * Tesla in In Progress. Pass changes keyed by task name to vary some, e.g.
+ * `makeFixtureTasks({ Twitter: { status: 'CANCELLED' } })`.
+ */
+export function makeFixtureTasks(
+  changes: Partial<Record<FixtureTaskName, Partial<FixtureTask>>> = {},
+): TasksQuery['tasks'] {
+  const tasks: (FixtureTask & { name: FixtureTaskName })[] = [
     {
       id: 'task-1',
       creator: { id: 'user-1' },
@@ -63,6 +75,7 @@ export function makeFixtureTasks(): TasksQuery['tasks'] {
       assignee: null,
     },
   ]
+  return tasks.map((task) => ({ ...task, ...changes[task.name] }))
 }
 
 export function makeFixtureUsers(): UsersQuery['users'] {

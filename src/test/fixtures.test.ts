@@ -32,6 +32,15 @@ describe('makeFixtureTasks', () => {
     ])
   })
 
+  it('applies changes to the tasks they name and leaves the rest alone', () => {
+    const tasks = makeFixtureTasks({ Twitter: { status: 'CANCELLED' }, Tesla: { tags: [] } })
+    const byName = new Map(tasks.map((task) => [task.name, task]))
+    expect(byName.get('Twitter')?.status).toBe('CANCELLED')
+    expect(byName.get('Tesla')?.tags).toEqual([])
+    expect(byName.get('Slack')).toEqual(makeFixtureTasks()[0])
+    expect(tasks.map((task) => task.id)).toEqual(['task-1', 'task-2', 'task-3', 'task-4'])
+  })
+
   it('dates tasks relative to today', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-08-06T12:00:00Z'))
