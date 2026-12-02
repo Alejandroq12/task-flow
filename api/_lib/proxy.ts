@@ -1,4 +1,5 @@
 import { graphqlError } from './graphql-error.js'
+import { isSameOriginRequest } from './origin.js'
 import { parseGraphqlRequestBody } from './request-body.js'
 
 // Upper bound for a single upstream round trip. Vercel would otherwise keep
@@ -40,6 +41,9 @@ export async function proxyGraphqlRequest(
       'API_URL must use https — the Bearer token must never travel over plaintext.',
       500,
     )
+  }
+  if (!isSameOriginRequest(request)) {
+    return graphqlError('Cross-origin requests are not allowed.', 403)
   }
   // Forms and other "simple" cross-site requests cannot send application/json
   // without a CORS preflight, which this endpoint never grants.
