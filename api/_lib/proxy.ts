@@ -27,6 +27,11 @@ export async function proxyGraphqlRequest(
   request: Request,
   { apiUrl, apiToken }: GraphqlProxyConfig,
 ): Promise<Response> {
+  // Vercel only routes POST to this handler, but the dev server passes every
+  // method through, so check here to behave the same in both.
+  if (request.method !== 'POST') {
+    return graphqlError('Only POST is supported.', 405, { allow: 'POST' })
+  }
   // Empty strings count as missing: Vercel lets you save a variable with no value.
   if (!apiUrl || !apiToken) {
     return graphqlError(
