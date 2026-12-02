@@ -88,6 +88,11 @@ export function TaskActions({ task }: { task: ApiTask }) {
         onClick={() => {
           setMenuOpen((current) => !current)
         }}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowDown' || menuOpen) return
+          event.preventDefault()
+          setMenuOpen(true)
+        }}
         className="flex size-8 items-center justify-center rounded text-neutral-2"
       >
         <DotsIcon className="size-6" />
