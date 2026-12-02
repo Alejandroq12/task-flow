@@ -160,10 +160,13 @@ const QUICK_PICKS = [
   { label: 'Next week', days: 7 },
 ] as const
 
+/** Hover tint for days that are neither selected nor disabled. */
+const DAY_HOVER = 'enabled:hover:bg-neutral-2/10'
+
 const dayTone = (selected: boolean, isToday: boolean, inMonth: boolean) => {
   if (selected) return 'bg-primary-4 text-neutral-1'
-  if (isToday) return 'border border-primary-4 text-neutral-1'
-  return inMonth ? 'text-neutral-1' : 'text-neutral-2'
+  if (isToday) return `border border-primary-4 text-neutral-1 ${DAY_HOVER}`
+  return `${inMonth ? 'text-neutral-1' : 'text-neutral-2'} ${DAY_HOVER}`
 }
 
 interface DatePickerProps extends DayRange {
@@ -383,8 +386,8 @@ export function DatePicker({ value, onSelect, min, max }: DatePickerProps) {
 
 const dialogDayTone = (selected: boolean, isToday: boolean) => {
   if (selected) return 'bg-primary-4'
-  if (isToday) return 'border-2 border-primary-3'
-  return ''
+  if (isToday) return `border-2 border-primary-3 ${DAY_HOVER}`
+  return DAY_HOVER
 }
 
 interface DatePickerDialogProps extends DayRange {
