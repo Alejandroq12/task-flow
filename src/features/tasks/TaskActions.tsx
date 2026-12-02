@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ComponentType, type KeyboardEvent } from 'react'
+import { createPortal } from 'react-dom'
 import type { IconProps } from '@/components/ui/icons'
 import { DotsIcon, EditIcon, TrashIcon } from '@/features/tasks/icons'
 import { EditTaskModal } from '@/features/tasks/EditTaskModal'
@@ -134,8 +135,18 @@ export function TaskActions({ task }: { task: ApiTask }) {
           </div>
         </>
       )}
-      {dialog === 'edit' && <EditTaskModal task={task} onClose={closeDialog} />}
-      {dialog === 'delete' && <DeleteTaskDialog task={task} onClose={closeDialog} />}
+      {/* Portalled to <body> so the modal is not announced as part of the card
+          or a list-view table cell, and no ancestor's transform or overflow can
+          clip its fixed overlay. */}
+      {dialog !== null &&
+        createPortal(
+          dialog === 'edit' ? (
+            <EditTaskModal task={task} onClose={closeDialog} />
+          ) : (
+            <DeleteTaskDialog task={task} onClose={closeDialog} />
+          ),
+          document.body,
+        )}
     </div>
   )
 }
