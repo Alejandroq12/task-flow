@@ -35,6 +35,29 @@ describe('findAllowedOperation', () => {
     expect(findAllowedOperation(widened)).toBeNull()
   })
 
+  it('rejects an app document with a second operation appended', () => {
+    const smuggled = `${print(TasksDocument)}\nquery Introspect { __schema { types { name } } }`
+    expect(findAllowedOperation(smuggled)).toBeNull()
+  })
+
+  it('rejects an app operation under another name', () => {
+    const renamed = print(DeleteTaskDocument).replace('mutation DeleteTask', 'mutation Wipe')
+    expect(findAllowedOperation(renamed)).toBeNull()
+  })
+
+  it('rejects an app operation with a directive added', () => {
+    const directed = print(DeleteTaskDocument).replace(
+      'deleteTask(input: $input)',
+      'deleteTask(input: $input) @include(if: true)',
+    )
+    expect(directed).not.toBe(print(DeleteTaskDocument))
+    expect(findAllowedOperation(directed)).toBeNull()
+  })
+
+  it('rejects an empty query', () => {
+    expect(findAllowedOperation('')).toBeNull()
+  })
+
   it('rejects syntax errors', () => {
     expect(findAllowedOperation('query {')).toBeNull()
   })
