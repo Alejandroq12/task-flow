@@ -22,10 +22,7 @@ afterEach(() => {
 
 /** Makes every media query match, as on a desktop-width viewport. */
 function stubDesktopViewport() {
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn(() => ({ matches: true })),
-  )
+  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })))
 }
 
 function LocationProbe() {
@@ -149,5 +146,53 @@ describe('Header search', () => {
     expect(screen.getByRole('button', { name: /open search/i })).toHaveAccessibleName(
       'Open search (filtering by “slack”)',
     )
+  })
+})
+
+describe('Header search shortcut', () => {
+  it('opens and focuses the search field on /', async () => {
+    const user = userEvent.setup()
+    renderHeader()
+    await user.keyboard('/')
+
+    expect(searchField()).toHaveFocus()
+    expect(searchField()).not.toHaveClass('hidden')
+    expect(searchField()).toHaveValue('')
+  })
+
+  it('selects the current query so typing replaces it', async () => {
+    const user = userEvent.setup()
+    renderHeader('/?q=slack')
+    await user.keyboard('/')
+    await user.keyboard('twitter')
+    expect(searchField()).toHaveValue('twitter')
+  })
+
+  it('types a slash when the field already has focus', async () => {
+    const user = userEvent.setup()
+    renderHeader()
+    await user.type(searchField(), 'a/b')
+    expect(searchField()).toHaveValue('a/b')
+  })
+
+  it('stands down while a modal dialog is open', async () => {
+    const user = userEvent.setup()
+    renderHeader()
+    const modal = document.createElement('div')
+    modal.setAttribute('aria-modal', 'true')
+    document.body.append(modal)
+    try {
+      await user.keyboard('/')
+      expect(searchField()).not.toHaveFocus()
+    } finally {
+      modal.remove()
+    }
+  })
+
+  it('ignores / pressed with a modifier', async () => {
+    const user = userEvent.setup()
+    renderHeader()
+    await user.keyboard('{Control>}/{/Control}')
+    expect(searchField()).not.toHaveFocus()
   })
 })

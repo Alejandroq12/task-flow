@@ -5,11 +5,15 @@ import avatarUrl from '@/assets/avatar.png'
 import { SearchIcon } from '@/components/ui/icons'
 import { NotificationsBell } from '@/components/layout/NotificationsBell'
 import { isDesktopViewport } from '@/components/layout/breakpoints'
+import { shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
 import { avatarSrc } from '@/lib/avatar'
 import { useProfile } from '@/lib/profile'
 
 /** How long typing must pause before the search draft is written to `?q=`. */
 const SEARCH_DEBOUNCE_MS = 300
+
+/** Key that jumps to the search field from anywhere on the page. */
+const SEARCH_SHORTCUT_KEY = '/'
 
 /** Returns a copy of `params` with `q` set to `query`, or removed when empty. */
 function withSearchQuery(params: URLSearchParams, query: string): URLSearchParams {
@@ -94,6 +98,26 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
     }
   }, [query, urlQuery, setSearchParams])
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== SEARCH_SHORTCUT_KEY || shouldIgnoreShortcut(event)) return
+      // Keep the slash out of the field it is about to focus.
+      event.preventDefault()
+      // Below lg the field may be collapsed; show it before focusing it.
+      if (!isDesktopViewport()) {
+        flushSync(() => {
+          setMobileSearchOpen(true)
+        })
+      }
+      searchInputRef.current?.focus()
+      searchInputRef.current?.select()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+
   return (
     <header className="flex items-center gap-3 bg-neutral-4 px-6 py-4 lg:gap-6 lg:rounded-2xl lg:py-3">
       <button
@@ -121,6 +145,7 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
           id="header-search"
           type="text"
           aria-label="Search"
+          aria-keyshortcuts="/"
           placeholder="Search"
           enterKeyHint="search"
           autoComplete="off"
