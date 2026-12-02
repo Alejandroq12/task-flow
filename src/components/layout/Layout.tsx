@@ -27,6 +27,12 @@ export function Layout() {
     }
   }, [sidebarOpen])
 
+  // <main> is the scroll container and survives navigation, so without this a
+  // new page would open at the previous page's scroll offset.
+  useEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0
+  }, [location.pathname])
+
   // The drawer only exists below lg. If the viewport grows past it while the
   // drawer is open (rotation, window resize), drop the stale open state so the
   // trigger's aria-expanded and the Escape listener don't linger.
