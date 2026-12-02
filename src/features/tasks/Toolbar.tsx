@@ -16,6 +16,9 @@ interface ToolbarProps {
 
 export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
   const [createOpen, setCreateOpen] = useState(false)
+  const openCreate = () => {
+    setCreateOpen(true)
+  }
   return (
     <div>
       <div className="-mx-4 flex lg:hidden">
@@ -73,9 +76,7 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
           type="button"
           aria-label="Add task"
           aria-haspopup="dialog"
-          onClick={() => {
-            setCreateOpen(true)
-          }}
+          onClick={openCreate}
           className="flex size-10 items-center justify-center rounded-lg bg-primary-4"
         >
           <PlusIcon className="size-6 text-neutral-1" />
@@ -85,9 +86,7 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
         type="button"
         aria-label="Add task"
         aria-haspopup="dialog"
-        onClick={() => {
-          setCreateOpen(true)
-        }}
+        onClick={openCreate}
         className="fixed right-4 bottom-4 z-20 flex size-16 items-center justify-center rounded-full bg-primary-4 lg:hidden"
       >
         <PlusIcon className="size-7 text-neutral-1" />
