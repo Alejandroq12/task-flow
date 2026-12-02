@@ -23,7 +23,16 @@ afterEach(() => {
 function renderLayout() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter(
-    [{ path: '/', element: <Layout />, children: [{ index: true, element: <h1>Page</h1> }] }],
+    [
+      {
+        path: '/',
+        element: <Layout />,
+        children: [
+          { index: true, element: <h1>Page</h1> },
+          { path: 'other', element: <h1>Other</h1> },
+        ],
+      },
+    ],
     { initialEntries: ['/'] },
   )
   render(
@@ -33,6 +42,7 @@ function renderLayout() {
       </NotificationsProvider>
     </QueryClientProvider>,
   )
+  return router
 }
 
 /** Minimal MediaQueryList stub whose `change` listeners the test can fire. */
@@ -80,6 +90,22 @@ describe('Layout', () => {
     await user.click(screen.getByRole('link', { name: /skip to main content/i }))
     expect(screen.getByRole('main')).toHaveFocus()
     expect(window.location.hash).toBe('')
+  })
+
+  it('scrolls the content back to the top on page change but not on query change', async () => {
+    const router = renderLayout()
+    const main = screen.getByRole('main')
+
+    main.scrollTop = 200
+    await act(async () => {
+      await router.navigate('/?q=slack')
+    })
+    expect(main.scrollTop).toBe(200)
+
+    await act(async () => {
+      await router.navigate('/other')
+    })
+    expect(main.scrollTop).toBe(0)
   })
 
   it('closes the drawer when the viewport grows to the desktop breakpoint', async () => {
