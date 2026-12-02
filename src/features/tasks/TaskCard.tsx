@@ -56,6 +56,7 @@ export const TaskCard = memo(function TaskCard({ task }: { task: ApiTask }) {
           <AlarmIcon className="size-6" />
           <span className="sr-only">Due </span>
           <time dateTime={task.dueDate}>{due.label}</time>
+          {due.overdue && <span className="sr-only"> (overdue)</span>}
         </span>
       </div>
       {task.tags.length > 0 && (
