@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type { AppNotification } from '@/components/ui/notifications-context'
 
 /** How long a success toast stays on screen before dismissing itself. */
@@ -14,6 +14,10 @@ interface ToasterProps {
  * screen readers pick up toasts added to it later; the bell keeps the history.
  */
 export function Toaster({ toasts, onDismiss }: ToasterProps) {
+  const stackRef = useRef<HTMLDivElement>(null)
+  // Where focus came from before entering the stack, to hand it back once the
+  // toast holding it is closed.
+  const returnFocusRef = useRef<HTMLElement | null>(null)
   // Hovering or focusing the stack holds every toast so nobody loses a message
   // mid-read (WCAG 2.2.1); timers restart in full once the pointer/focus leaves.
   const [hovered, setHovered] = useState(false)
@@ -26,8 +30,27 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
     setFocused(false)
   }
 
+  // Closing a toast removes its focused button, which would drop focus to
+  // <body> and leave the stack paused. A keyboard user moves on to the next
+  // toast; otherwise focus goes back to where it was before the stack.
+  const closeFromButton = (id: number, event: MouseEvent<HTMLButtonElement>) => {
+    const button = event.currentTarget
+    if (button === document.activeElement) {
+      // detail is 0 for a click synthesised from Enter/Space.
+      const fromKeyboard = event.detail === 0
+      const buttons = [...(stackRef.current?.querySelectorAll('button') ?? [])]
+      const index = buttons.indexOf(button)
+      const neighbour = fromKeyboard ? (buttons[index + 1] ?? buttons[index - 1]) : undefined
+      const next = neighbour ?? returnFocusRef.current
+      if (next?.isConnected) next.focus()
+      else button.blur()
+    }
+    onDismiss(id)
+  }
+
   return (
     <div
+      ref={stackRef}
       aria-live="polite"
       aria-atomic="false"
       onMouseEnter={() => {
@@ -36,7 +59,11 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
       onMouseLeave={() => {
         setHovered(false)
       }}
-      onFocus={() => {
+      onFocus={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          returnFocusRef.current =
+            event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null
+        }
         setFocused(true)
       }}
       onBlur={(event) => {
@@ -45,7 +72,13 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
       className="pointer-events-none fixed right-4 bottom-4 z-50 flex flex-col items-end gap-2"
     >
       {toasts.map((toast) => (
-        <Toast key={toast.id} toast={toast} paused={paused} onDismiss={onDismiss} />
+        <Toast
+          key={toast.id}
+          toast={toast}
+          paused={paused}
+          onDismiss={onDismiss}
+          onClose={closeFromButton}
+        />
       ))}
     </div>
   )
@@ -54,10 +87,13 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
 interface ToastProps {
   toast: AppNotification
   paused: boolean
+  /** Called when the toast times out. */
   onDismiss: (id: number) => void
+  /** Called from the close button. */
+  onClose: (id: number, event: MouseEvent<HTMLButtonElement>) => void
 }
 
-function Toast({ toast, paused, onDismiss }: ToastProps) {
+function Toast({ toast, paused, onDismiss, onClose }: ToastProps) {
   useEffect(() => {
     if (paused) return
     const timer = setTimeout(() => {
@@ -74,8 +110,8 @@ function Toast({ toast, paused, onDismiss }: ToastProps) {
       <button
         type="button"
         aria-label="Dismiss notification"
-        onClick={() => {
-          onDismiss(toast.id)
+        onClick={(event) => {
+          onClose(toast.id, event)
         }}
         className="flex size-6 shrink-0 items-center justify-center rounded text-neutral-2 hover:text-neutral-1"
       >
