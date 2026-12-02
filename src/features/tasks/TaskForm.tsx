@@ -111,6 +111,10 @@ export function TaskForm({
     positionValid ? null : 'Position must be a whole number, zero or greater.',
   ].filter((message): message is string => message !== null)
   const canSubmit = missing.length === 0
+  // Both submit buttons (mobile header and desktop footer) share this state so
+  // they can never disagree. Validation problems are reported on click instead.
+  const submitDisabled = isPending
+  const submitText = isPending ? pendingLabel : submitLabel
 
   const submit = () => {
     if (isPending) return
@@ -172,11 +176,11 @@ export function TaskForm({
           </button>
           <button
             type="button"
-            disabled={isPending}
+            disabled={submitDisabled}
             onClick={submit}
             className="rounded-lg p-2 text-body-m text-neutral-1 disabled:text-neutral-2"
           >
-            {isPending ? pendingLabel : submitLabel}
+            {submitText}
           </button>
         </div>
         <input
@@ -434,11 +438,11 @@ export function TaskForm({
           </button>
           <button
             type="button"
-            disabled={isPending}
+            disabled={submitDisabled}
             onClick={submit}
             className="rounded-lg bg-primary-4 p-2 text-body-m text-neutral-1 disabled:bg-primary-2"
           >
-            {isPending ? pendingLabel : submitLabel}
+            {submitText}
           </button>
         </div>
       </div>
