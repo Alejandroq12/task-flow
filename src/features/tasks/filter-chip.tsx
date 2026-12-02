@@ -20,6 +20,8 @@ interface FilterChipProps {
   onDismiss: () => void
   /** Removes this filter; shown as a small × button while the chip is active. */
   onClear?: () => void
+  /** Accessible name of the × button; defaults to "Remove <name> filter". */
+  clearLabel?: string
   /** Popup content, rendered only while the chip is expanded. */
   children: ReactNode
 }
@@ -34,6 +36,7 @@ export function FilterChip({
   onToggle,
   onDismiss,
   onClear,
+  clearLabel = `Remove ${name.toLowerCase()} filter`,
   children,
 }: FilterChipProps) {
   const panelId = useId()
@@ -65,8 +68,8 @@ export function FilterChip({
       {active && onClear !== undefined && (
         <button
           type="button"
-          aria-label={`Remove ${name.toLowerCase()} filter`}
-          title={`Remove ${name.toLowerCase()} filter`}
+          aria-label={clearLabel}
+          title={clearLabel}
           onClick={() => {
             // This button unmounts once the filter is gone; keep focus on the chip.
             chipRef.current?.focus()

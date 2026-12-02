@@ -21,14 +21,19 @@ import {
   parseDueParam,
   parseEstimateParam,
   parseOwnerParam,
+  parseSortParam,
   parseStatusParam,
   parseTagsParam,
 } from '@/features/tasks/filter-params'
+import { TASK_SORT_LABELS, TASK_SORTS } from '@/features/tasks/sort-tasks'
 import { useTaskFilters } from '@/features/tasks/use-task-filters'
 import type { TaskTag } from '@/graphql/generated/graphql'
 
-/** Every filter except the header's free-text search has a chip with a panel. */
-type MenuName = Exclude<FilterParamKey, 'q'>
+/**
+ * Every filter except the header's free-text search has a chip with a panel,
+ * and so does the sort order.
+ */
+type MenuName = Exclude<FilterParamKey, 'q'> | 'sort'
 
 /** Chip label for a YYYY-MM-DD day, e.g. "Aug. 6 2026" (no stray dot after "May"). */
 const formatDay = (day: string) => {
@@ -39,8 +44,8 @@ const formatDay = (day: string) => {
   return `${month} ${String(date.getDate())} ${String(date.getFullYear())}`
 }
 
-/** Sets a filter param, removing it entirely when the value is empty. */
-const writeParam = (params: URLSearchParams, key: FilterParamKey, value: string | null) => {
+/** Sets a filter or sort param, removing it entirely when the value is empty. */
+const writeParam = (params: URLSearchParams, key: MenuName | 'q', value: string | null) => {
   if (value === null || value === '') params.delete(key)
   else params.set(key, value)
 }
@@ -73,7 +78,7 @@ export function FilterBar() {
     setOpenMenu(null)
   }
 
-  const setParam = (key: FilterParamKey, value: string | null) => {
+  const setParam = (key: MenuName, value: string | null) => {
     updateParams((params) => {
       writeParam(params, key, value)
     })
@@ -100,6 +105,7 @@ export function FilterBar() {
   const selectedTags = parseTagsParam(searchParams)
   const due = parseDueParam(searchParams)
   const owner = parseOwnerParam(searchParams)
+  const sort = parseSortParam(searchParams)
   // Users are only needed to name the selected owner or to fill the owner
   // panel, so most page loads skip the request entirely.
   const users = useQuery({
@@ -324,6 +330,34 @@ export function FilterBar() {
                 alt=""
               />
               {user.fullName}
+            </FilterOption>
+          ))}
+        </MenuPanel>
+      </FilterChip>
+      <FilterChip
+        name="Sort"
+        label={sort !== null ? TASK_SORT_LABELS[sort] : 'Sort'}
+        active={sort !== null}
+        expanded={openMenu === 'sort'}
+        onToggle={() => {
+          toggleMenu('sort')
+        }}
+        onDismiss={dismissMenu}
+        onClear={() => {
+          clearFilter('sort')
+        }}
+        clearLabel="Reset sort order"
+      >
+        <MenuPanel title="Sort by" className="w-max min-w-40">
+          {TASK_SORTS.map((option) => (
+            <FilterOption
+              key={option}
+              selected={option === sort}
+              onSelect={() => {
+                setParam('sort', option === sort ? null : option)
+              }}
+            >
+              {TASK_SORT_LABELS[option]}
             </FilterOption>
           ))}
         </MenuPanel>
