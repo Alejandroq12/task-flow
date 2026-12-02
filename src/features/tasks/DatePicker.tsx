@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type ComponentType,
@@ -23,8 +24,7 @@ import {
   toIsoDay,
 } from '@/lib/date'
 
-const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
-const DIALOG_WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 function useMonthView(value: string) {
   const today = new Date()
@@ -184,6 +184,7 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
     year: 'numeric',
   })
   const weeks = calendarWeeks(viewYear, viewMonth, 6)
+  const monthLabelId = useId()
 
   return (
     <div
@@ -196,7 +197,11 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
           <NavButton label="Previous year" delta={-12} Icon={ChevronsLeftIcon} onNav={moveView} />
           <NavButton label="Previous month" delta={-1} Icon={ChevronLeftIcon} onNav={moveView} />
         </div>
-        <span aria-live="polite" className="text-picker font-semibold text-neutral-1">
+        <span
+          id={monthLabelId}
+          aria-live="polite"
+          className="text-picker font-semibold text-neutral-1"
+        >
           {monthLabel}
         </span>
         <div className="flex items-center gap-1">
@@ -207,23 +212,36 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
       <div className="h-px w-full bg-neutral-2" />
       <div
         ref={gridRef}
+        role="grid"
+        aria-labelledby={monthLabelId}
         onKeyDown={onKeyDown}
         onFocus={onFocus}
         className="flex w-full flex-col px-3 py-2"
       >
-        <div aria-hidden="true" className="flex w-full">
+        <div role="row" className="flex w-full">
           {WEEKDAYS.map((weekday) => (
-            <div key={weekday} className="flex flex-1 justify-center px-1.5 py-0.75">
-              <span className="w-6 text-center text-picker text-neutral-1">{weekday}</span>
+            <div
+              key={weekday}
+              role="columnheader"
+              aria-label={weekday}
+              className="flex flex-1 justify-center px-1.5 py-0.75"
+            >
+              <span className="w-6 text-center text-picker text-neutral-1">
+                {weekday.slice(0, 2)}
+              </span>
             </div>
           ))}
         </div>
         {weeks.map((week, row) => (
-          <div key={row} className="flex w-full">
+          <div key={row} role="row" className="flex w-full">
             {week.map((day) => {
               const iso = toIsoDay(day)
               return (
-                <div key={iso} className="flex flex-1 justify-center px-1.5 py-0.75">
+                <div
+                  key={iso}
+                  role="gridcell"
+                  className="flex flex-1 justify-center px-1.5 py-0.75"
+                >
                   <button
                     type="button"
                     aria-label={formatDayLabel(day)}
@@ -304,6 +322,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
     year: 'numeric',
   })
   const weeks = calendarWeeks(viewYear, viewMonth)
+  const monthLabelId = useId()
 
   return (
     <div role="dialog" aria-label="Choose due date" className="flex w-80 flex-col bg-neutral-5">
@@ -313,12 +332,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
         </span>
         <span className="text-date-display font-bold text-neutral-1">{headline}</span>
       </div>
-      <div
-        ref={gridRef}
-        onKeyDown={onKeyDown}
-        onFocus={onFocus}
-        className="flex w-full flex-col items-center border-x border-b border-neutral-2 px-5 py-6"
-      >
+      <div className="flex w-full flex-col items-center border-x border-b border-neutral-2 px-5 py-6">
         <div className="flex w-full items-center">
           <button
             type="button"
@@ -331,6 +345,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
             <ChevronThinRightIcon className="size-6 rotate-180" />
           </button>
           <span
+            id={monthLabelId}
             aria-live="polite"
             className="flex-1 px-3 py-2 text-center text-body-s leading-6 font-bold text-neutral-2"
           >
@@ -347,46 +362,58 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
             <ChevronThinRightIcon className="size-6" />
           </button>
         </div>
-        <div aria-hidden="true" className="flex w-full">
-          {DIALOG_WEEKDAYS.map((letter, index) => (
-            <span
-              key={`${letter}-${String(index)}`}
-              className="flex h-10 flex-1 items-center justify-center text-body-s leading-6 font-bold text-neutral-2"
-            >
-              {letter}
-            </span>
+        <div
+          ref={gridRef}
+          role="grid"
+          aria-labelledby={monthLabelId}
+          onKeyDown={onKeyDown}
+          onFocus={onFocus}
+          className="flex w-full flex-col"
+        >
+          <div role="row" className="flex w-full">
+            {WEEKDAYS.map((weekday) => (
+              <span
+                key={weekday}
+                role="columnheader"
+                aria-label={weekday}
+                className="flex h-10 flex-1 items-center justify-center text-body-s leading-6 font-bold text-neutral-2"
+              >
+                {weekday.charAt(0)}
+              </span>
+            ))}
+          </div>
+          {weeks.map((week, row) => (
+            <div key={row} role="row" className="flex w-full">
+              {week.map((date, column) => {
+                if (date.getMonth() !== viewMonth) {
+                  return <span key={column} role="gridcell" className="h-10 flex-1" />
+                }
+                const iso = toIsoDay(date)
+                return (
+                  <span key={column} role="gridcell" className="flex h-10 flex-1">
+                    <button
+                      type="button"
+                      aria-label={formatDayLabel(date)}
+                      data-iso={iso}
+                      tabIndex={tabIndexFor(iso)}
+                      aria-current={iso === todayIso ? 'date' : undefined}
+                      aria-pressed={iso === pending}
+                      onClick={() => {
+                        setPending(iso)
+                      }}
+                      className={`flex h-10 flex-1 items-center justify-center rounded text-body-s leading-6 font-bold text-neutral-1 ${dialogDayTone(
+                        iso === pending,
+                        iso === todayIso,
+                      )}`}
+                    >
+                      {date.getDate()}
+                    </button>
+                  </span>
+                )
+              })}
+            </div>
           ))}
         </div>
-        {weeks.map((week, row) => (
-          <div key={row} className="flex w-full">
-            {week.map((date, column) => {
-              if (date.getMonth() !== viewMonth) {
-                return <span key={column} className="h-10 flex-1" />
-              }
-              const iso = toIsoDay(date)
-              return (
-                <button
-                  key={column}
-                  type="button"
-                  aria-label={formatDayLabel(date)}
-                  data-iso={iso}
-                  tabIndex={tabIndexFor(iso)}
-                  aria-current={iso === todayIso ? 'date' : undefined}
-                  aria-pressed={iso === pending}
-                  onClick={() => {
-                    setPending(iso)
-                  }}
-                  className={`flex h-10 flex-1 items-center justify-center rounded text-body-s leading-6 font-bold text-neutral-1 ${dialogDayTone(
-                    iso === pending,
-                    iso === todayIso,
-                  )}`}
-                >
-                  {date.getDate()}
-                </button>
-              )
-            })}
-          </div>
-        ))}
         <div className="flex w-full items-center justify-end gap-2.5 px-1 pt-2">
           <button
             type="button"

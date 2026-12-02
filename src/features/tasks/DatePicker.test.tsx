@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
 
@@ -20,6 +20,23 @@ describe('DatePicker', () => {
     expect(day('Monday, August 10, 2026')).toHaveAttribute('aria-pressed', 'true')
     expect(day('Thursday, August 6, 2026')).toHaveAttribute('aria-current', 'date')
     expect(day('Thursday, August 6, 2026')).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('exposes the month as a grid with named weekday columns', () => {
+    render(<DatePicker value="" onSelect={vi.fn()} />)
+    const grid = screen.getByRole('grid', { name: 'Aug 2026' })
+    const headers = within(grid).getAllByRole('columnheader')
+    expect(headers.map((header) => header.getAttribute('aria-label'))).toEqual([
+      'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+    ])
+    // A weekday row plus six weeks.
+    expect(within(grid).getAllByRole('row')).toHaveLength(7)
   })
 
   it('reports the clicked day', async () => {
@@ -91,6 +108,14 @@ describe('DatePicker', () => {
 })
 
 describe('DatePickerDialog', () => {
+  it('lays out only the weeks the month touches as a labelled grid', () => {
+    render(<DatePickerDialog value="2026-02-10" onCancel={vi.fn()} onConfirm={vi.fn()} />)
+    const grid = screen.getByRole('grid', { name: 'February 2026' })
+    // February 2026 fills exactly four weeks, under one weekday row.
+    expect(within(grid).getAllByRole('row')).toHaveLength(5)
+    expect(within(grid).getAllByRole('columnheader')[0]).toHaveAttribute('aria-label', 'Sunday')
+  })
+
   it('confirms the day picked before pressing OK', async () => {
     const user = userEvent.setup()
     const onConfirm = vi.fn()
