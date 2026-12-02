@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import avatarUrl from '@/assets/avatar.png'
@@ -37,6 +37,34 @@ const formatDay = (day: string) => {
   const date = new Date(`${day}T12:00:00`)
   const month = date.toLocaleDateString('en-US', { month: 'short' })
   return `${month}. ${String(date.getDate())} ${String(date.getFullYear())}`
+}
+
+interface FilterChipProps {
+  /** Visible chip text: the selected value, or the filter name when unset. */
+  label: string
+  active: boolean
+  popup: 'listbox' | 'dialog'
+  expanded: boolean
+  onToggle: () => void
+  /** Popup content, rendered only while the chip is expanded. */
+  children: ReactNode
+}
+
+function FilterChip({ label, active, popup, expanded, onToggle, children }: FilterChipProps) {
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        aria-haspopup={popup}
+        aria-expanded={expanded}
+        onClick={onToggle}
+        className={chipClasses(active)}
+      >
+        {label}
+      </button>
+      {expanded && children}
+    </div>
+  )
 }
 
 /** Sets a filter param, removing it entirely when the value is empty. */
@@ -119,174 +147,149 @@ export function FilterBar() {
           className="fixed inset-0 z-0 cursor-default"
         />
       )}
-      <div className="relative">
-        <button
-          type="button"
-          aria-haspopup="listbox"
-          aria-expanded={openMenu === 'status'}
-          onClick={() => {
-            toggleMenu('status')
-          }}
-          className={chipClasses(status !== null)}
-        >
-          {STATUS_COLUMNS.find((column) => column.status === status)?.title ?? 'Status'}
-        </button>
-        {openMenu === 'status' && (
-          <MenuPanel title="Status" className="w-max min-w-40">
-            {STATUS_COLUMNS.map((column) => (
-              <button
-                key={column.status}
-                type="button"
-                onClick={() => {
-                  setParam('status', column.status === status ? null : column.status)
-                }}
-                className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
-              >
-                {column.title}
-              </button>
-            ))}
-          </MenuPanel>
-        )}
-      </div>
-      <div className="relative">
-        <button
-          type="button"
-          aria-haspopup="listbox"
-          aria-expanded={openMenu === 'estimate'}
-          onClick={() => {
-            toggleMenu('estimate')
-          }}
-          className={chipClasses(estimate !== null)}
-        >
-          {estimate !== null ? pointsLabel(estimate) : 'Estimate'}
-        </button>
-        {openMenu === 'estimate' && (
-          <MenuPanel title="Estimate" className="w-max min-w-31">
-            {POINT_ESTIMATES.map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => {
-                  setParam('estimate', option === estimate ? null : option)
-                }}
-                className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
-              >
-                {pointsLabel(option)}
-              </button>
-            ))}
-          </MenuPanel>
-        )}
-      </div>
-      <div className="relative">
-        <button
-          type="button"
-          aria-haspopup="listbox"
-          aria-expanded={openMenu === 'tags'}
-          onClick={() => {
-            toggleMenu('tags')
-          }}
-          className={chipClasses(selectedTags.length > 0)}
-        >
-          {selectedTags.length > 0
+      <FilterChip
+        label={STATUS_COLUMNS.find((column) => column.status === status)?.title ?? 'Status'}
+        active={status !== null}
+        popup="listbox"
+        expanded={openMenu === 'status'}
+        onToggle={() => {
+          toggleMenu('status')
+        }}
+      >
+        <MenuPanel title="Status" className="w-max min-w-40">
+          {STATUS_COLUMNS.map((column) => (
+            <button
+              key={column.status}
+              type="button"
+              onClick={() => {
+                setParam('status', column.status === status ? null : column.status)
+              }}
+              className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+            >
+              {column.title}
+            </button>
+          ))}
+        </MenuPanel>
+      </FilterChip>
+      <FilterChip
+        label={estimate !== null ? pointsLabel(estimate) : 'Estimate'}
+        active={estimate !== null}
+        popup="listbox"
+        expanded={openMenu === 'estimate'}
+        onToggle={() => {
+          toggleMenu('estimate')
+        }}
+      >
+        <MenuPanel title="Estimate" className="w-max min-w-31">
+          {POINT_ESTIMATES.map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => {
+                setParam('estimate', option === estimate ? null : option)
+              }}
+              className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+            >
+              {pointsLabel(option)}
+            </button>
+          ))}
+        </MenuPanel>
+      </FilterChip>
+      <FilterChip
+        label={
+          selectedTags.length > 0
             ? selectedTags.map((tag) => TAG_META[tag].label).join(', ')
-            : 'Tags'}
-        </button>
-        {openMenu === 'tags' && (
-          <MenuPanel title="Tags" className="w-max min-w-40">
-            {TASK_TAGS.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                aria-pressed={selectedTags.includes(tag)}
-                onClick={() => {
-                  toggleTag(tag)
-                }}
-                className={`flex w-full items-center gap-2 px-4 py-1 text-left text-body-m hover:bg-neutral-2/10 ${
-                  selectedTags.includes(tag) ? 'font-semibold text-neutral-1' : 'text-neutral-1'
-                }`}
-              >
-                {TAG_META[tag].label}
-              </button>
-            ))}
-          </MenuPanel>
-        )}
-      </div>
-      <div className="relative">
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={openMenu === 'due'}
-          onClick={() => {
-            toggleMenu('due')
-          }}
-          className={chipClasses(due !== null)}
-        >
-          {due !== null ? formatDay(due) : 'Due date'}
-        </button>
-        {openMenu === 'due' && (
-          <>
-            <div className="absolute top-full left-0 z-10 mt-2 hidden lg:block">
-              <DatePicker
-                value={due ?? ''}
-                onSelect={(iso) => {
-                  setParam('due', iso === due ? null : iso)
-                }}
+            : 'Tags'
+        }
+        active={selectedTags.length > 0}
+        popup="listbox"
+        expanded={openMenu === 'tags'}
+        onToggle={() => {
+          toggleMenu('tags')
+        }}
+      >
+        <MenuPanel title="Tags" className="w-max min-w-40">
+          {TASK_TAGS.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              aria-pressed={selectedTags.includes(tag)}
+              onClick={() => {
+                toggleTag(tag)
+              }}
+              className={`flex w-full items-center gap-2 px-4 py-1 text-left text-body-m hover:bg-neutral-2/10 ${
+                selectedTags.includes(tag) ? 'font-semibold text-neutral-1' : 'text-neutral-1'
+              }`}
+            >
+              {TAG_META[tag].label}
+            </button>
+          ))}
+        </MenuPanel>
+      </FilterChip>
+      <FilterChip
+        label={due !== null ? formatDay(due) : 'Due date'}
+        active={due !== null}
+        popup="dialog"
+        expanded={openMenu === 'due'}
+        onToggle={() => {
+          toggleMenu('due')
+        }}
+      >
+        <div className="absolute top-full left-0 z-10 mt-2 hidden lg:block">
+          <DatePicker
+            value={due ?? ''}
+            onSelect={(iso) => {
+              setParam('due', iso === due ? null : iso)
+            }}
+          />
+        </div>
+        <div className="fixed inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center px-4 lg:hidden">
+          <DatePickerDialog
+            value={due ?? ''}
+            onCancel={() => {
+              setOpenMenu(null)
+            }}
+            onConfirm={(iso) => {
+              setParam('due', iso)
+            }}
+          />
+        </div>
+      </FilterChip>
+      <FilterChip
+        label={ownerName ?? 'Owner'}
+        active={owner !== null}
+        popup="listbox"
+        expanded={openMenu === 'owner'}
+        onToggle={() => {
+          toggleMenu('owner')
+        }}
+      >
+        <MenuPanel title="Owner" className="max-h-80 w-60 overflow-y-auto">
+          {users.isPending && (
+            <p className="px-4 py-2 text-body-m text-neutral-2">Loading users…</p>
+          )}
+          {users.isError && (
+            <p className="px-4 py-2 text-body-m text-primary-4">Could not load users.</p>
+          )}
+          {(users.data?.users ?? []).map((user) => (
+            <button
+              key={user.id}
+              type="button"
+              onClick={() => {
+                setParam('owner', user.id === owner ? null : user.id)
+              }}
+              className="flex h-14 w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+            >
+              <img
+                className="size-8 rounded-full"
+                src={avatarSrc(user.avatar) ?? avatarUrl}
+                alt=""
               />
-            </div>
-            <div className="fixed inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center px-4 lg:hidden">
-              <DatePickerDialog
-                value={due ?? ''}
-                onCancel={() => {
-                  setOpenMenu(null)
-                }}
-                onConfirm={(iso) => {
-                  setParam('due', iso)
-                }}
-              />
-            </div>
-          </>
-        )}
-      </div>
-      <div className="relative">
-        <button
-          type="button"
-          aria-haspopup="listbox"
-          aria-expanded={openMenu === 'owner'}
-          onClick={() => {
-            toggleMenu('owner')
-          }}
-          className={chipClasses(owner !== null)}
-        >
-          {ownerName ?? 'Owner'}
-        </button>
-        {openMenu === 'owner' && (
-          <MenuPanel title="Owner" className="max-h-80 w-60 overflow-y-auto">
-            {users.isPending && (
-              <p className="px-4 py-2 text-body-m text-neutral-2">Loading users…</p>
-            )}
-            {users.isError && (
-              <p className="px-4 py-2 text-body-m text-primary-4">Could not load users.</p>
-            )}
-            {(users.data?.users ?? []).map((user) => (
-              <button
-                key={user.id}
-                type="button"
-                onClick={() => {
-                  setParam('owner', user.id === owner ? null : user.id)
-                }}
-                className="flex h-14 w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
-              >
-                <img
-                  className="size-8 rounded-full"
-                  src={avatarSrc(user.avatar) ?? avatarUrl}
-                  alt=""
-                />
-                {user.fullName}
-              </button>
-            ))}
-          </MenuPanel>
-        )}
-      </div>
+              {user.fullName}
+            </button>
+          ))}
+        </MenuPanel>
+      </FilterChip>
       {hasActiveFilters(searchParams) && (
         <button
           type="button"
