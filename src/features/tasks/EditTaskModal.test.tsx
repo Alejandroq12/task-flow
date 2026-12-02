@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactElement } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { onlineManager } from '@tanstack/react-query'
 import { NotificationsContext } from '@/components/ui/notifications-context'
 import { EditTaskModal } from '@/features/tasks/EditTaskModal'
 import { taskKeys, UpdateTaskDocument, UsersDocument } from '@/features/tasks/queries'
@@ -57,6 +58,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+  onlineManager.setOnline(true)
 })
 
 function renderModal(task = fixtureTask()) {
@@ -227,6 +229,33 @@ describe('EditTaskModal', () => {
     expect(onClose).not.toHaveBeenCalled()
     const cached = queryClient.getQueryData<TasksQuery>(taskKeys.list({}))
     expect(cached?.tasks.find((t) => t.id === 'task-1')?.name).toBe('Slack')
+  })
+
+  it('names the task by its current title when the title is unchanged', async () => {
+    const { notify, onClose, user } = renderModal()
+    await user.click(screen.getByRole('button', { name: 'Status: Backlog' }))
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+    const [submit] = screen.getAllByRole('button', { name: 'Update' })
+    if (submit === undefined) throw new Error('submit button missing')
+    await user.click(submit)
+
+    await vi.waitFor(() => {
+      expect(onClose).toHaveBeenCalledOnce()
+    })
+    expect(notify).toHaveBeenCalledWith('Task “Slack” updated.', 'success')
+  })
+
+  it('says the update is waiting for the connection while offline', async () => {
+    onlineManager.setOnline(false)
+    const { onClose, title, user } = renderModal()
+    await user.type(title, '!{Enter}')
+
+    expect(
+      (await screen.findAllByRole('button', { name: 'Waiting for connection…' })).length,
+    ).toBeGreaterThan(0)
+    expect(updateCalls()).toHaveLength(0)
+    await user.keyboard('{Escape}')
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('locks the form while the update is in flight', async () => {
