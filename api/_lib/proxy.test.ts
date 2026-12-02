@@ -78,7 +78,23 @@ describe('proxyGraphqlRequest', () => {
     // Re-serialized from the validated fields: `extensions` is dropped.
     const forwarded = init?.body
     expect(typeof forwarded).toBe('string')
-    expect(JSON.parse(forwarded as string) as unknown).toEqual({ query: usersQuery })
+    expect(JSON.parse(forwarded as string) as unknown).toEqual({
+      query: usersQuery,
+      operationName: 'Users',
+    })
+  })
+
+  it('forwards the allowlisted document and name, not what the caller sent', async () => {
+    const compact = usersQuery.replace(/\s+/g, ' ')
+    await proxyGraphqlRequest(
+      appRequest({ query: `# sent by hand\n${compact}`, operationName: 'Other' }),
+      config,
+    )
+    const forwarded = fetchMock.mock.lastCall?.[1]?.body
+    expect(JSON.parse(forwarded as string) as unknown).toEqual({
+      query: usersQuery,
+      operationName: 'Users',
+    })
   })
 
   it('relays upstream GraphQL errors with their status', async () => {
@@ -304,6 +320,7 @@ describe('proxyGraphqlRequest', () => {
     expect(JSON.parse(forwarded as string) as unknown).toEqual({
       query: print(DeleteTaskDocument),
       variables,
+      operationName: 'DeleteTask',
     })
   })
 

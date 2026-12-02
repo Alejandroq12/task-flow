@@ -72,7 +72,14 @@ async function forwardToUpstream(
       },
       // Re-serialize instead of relaying the raw text, so only the validated
       // fields (no `extensions`, no extra keys) ever reach the upstream API.
-      body: JSON.stringify(graphqlRequest),
+      // The query and operation name come from the allowlist rather than the
+      // caller: upstream runs the app's own document byte for byte, and the
+      // name can never disagree with it.
+      body: JSON.stringify({
+        query: operation.document,
+        ...(graphqlRequest.variables && { variables: graphqlRequest.variables }),
+        ...(operation.name !== undefined && { operationName: operation.name }),
+      }),
       // Also stop when the browser goes away (tab closed, query cancelled):
       // nobody is left to read the answer, so don't keep the function busy.
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),

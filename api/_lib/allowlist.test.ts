@@ -44,11 +44,21 @@ describe('findAllowedOperation', () => {
   })
 
   it('reports the type and name of the matched operation', () => {
-    expect(findAllowedOperation(print(TasksDocument))).toEqual({ type: 'query', name: 'Tasks' })
-    expect(findAllowedOperation(print(DeleteTaskDocument))).toEqual({
+    expect(findAllowedOperation(print(TasksDocument))).toMatchObject({
+      type: 'query',
+      name: 'Tasks',
+    })
+    expect(findAllowedOperation(print(DeleteTaskDocument))).toMatchObject({
       type: 'mutation',
       name: 'DeleteTask',
     })
+  })
+
+  it('returns the canonical app document, whatever formatting the caller used', () => {
+    const compact = print(DeleteTaskDocument).replace(/\s+/g, ' ')
+    expect(findAllowedOperation(`# comment\n${compact}`)?.document).toBe(
+      print(DeleteTaskDocument),
+    )
   })
 
   it('rejects a fragment-only document, which is not executable', () => {

@@ -12,6 +12,8 @@ const MAX_QUERY_TOKENS = 1_000
 export interface AllowedOperation {
   type: OperationTypeNode
   name: string | undefined
+  /** The app's own printed document, which is what the proxy forwards. */
+  document: string
 }
 
 function isDocumentNode(value: unknown): value is DocumentNode {
@@ -21,7 +23,11 @@ function isDocumentNode(value: unknown): value is DocumentNode {
 function describeOperation(document: DocumentNode): AllowedOperation | null {
   for (const definition of document.definitions) {
     if (definition.kind === Kind.OPERATION_DEFINITION) {
-      return { type: definition.operation, name: definition.name?.value }
+      return {
+        type: definition.operation,
+        name: definition.name?.value,
+        document: print(document),
+      }
     }
   }
   return null
@@ -34,7 +40,7 @@ const allowedOperations: ReadonlyMap<string, AllowedOperation> = new Map(
     .filter(isDocumentNode)
     .flatMap((document) => {
       const operation = describeOperation(document)
-      return operation ? [[print(document), operation] as const] : []
+      return operation ? [[operation.document, operation] as const] : []
     }),
 )
 
