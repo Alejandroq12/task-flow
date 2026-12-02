@@ -47,7 +47,7 @@ export function validateTaskForm(
 ): TaskFormIssue[] {
   const issues: TaskFormIssue[] = []
   if (values.name.trim() === '') {
-    issues.push({ field: 'name', message: 'A task title is required.' })
+    issues.push({ field: 'name', message: 'A task name is required.' })
   }
   if (values.estimate === null) {
     issues.push({ field: 'estimate', message: 'An estimate is required.' })

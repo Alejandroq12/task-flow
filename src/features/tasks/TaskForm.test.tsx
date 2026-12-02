@@ -79,7 +79,7 @@ describe('TaskForm', () => {
     await user.click(submit)
 
     const alert = screen.getByRole('alert')
-    expect(within(alert).getByText('A task title is required.')).toBeInTheDocument()
+    expect(within(alert).getByText('A task name is required.')).toBeInTheDocument()
     expect(within(alert).getByText('An estimate is required.')).toBeInTheDocument()
     expect(within(alert).getByText('A due date is required.')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Task name' })).toHaveAttribute(
@@ -224,7 +224,7 @@ describe('TaskForm', () => {
     await user.clear(screen.getByRole('textbox', { name: 'Task name' }))
 
     expect(screen.getByRole('alert')).toHaveTextContent('The task could not be created.')
-    expect(screen.queryByText('A task title is required.')).not.toBeInTheDocument()
+    expect(screen.queryByText('A task name is required.')).not.toBeInTheDocument()
   })
 
   it('updates the list as fields are fixed after a blocked submit', async () => {
@@ -237,7 +237,7 @@ describe('TaskForm', () => {
     await user.type(name, 'Slack')
 
     const alert = screen.getByRole('alert')
-    expect(within(alert).queryByText('A task title is required.')).not.toBeInTheDocument()
+    expect(within(alert).queryByText('A task name is required.')).not.toBeInTheDocument()
     expect(within(alert).getByText('An estimate is required.')).toBeInTheDocument()
     expect(name).not.toHaveAttribute('aria-invalid')
   })

@@ -32,7 +32,7 @@ describe('validateTaskForm', () => {
         { checkPosition: true },
       ),
     ).toEqual([
-      { field: 'name', message: 'A task title is required.' },
+      { field: 'name', message: 'A task name is required.' },
       { field: 'estimate', message: 'An estimate is required.' },
       { field: 'dueDate', message: 'A due date is required.' },
       { field: 'position', message: 'Position must be a whole number from 0 to 2,147,483,647.' },
