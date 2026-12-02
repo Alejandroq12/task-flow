@@ -7,6 +7,10 @@ if (!process.env.API_URL || !process.env.API_TOKEN) {
   throw new Error('Set API_URL and API_TOKEN in .env.local (see .env.example)')
 }
 
+if (!URL.canParse(process.env.API_URL)) {
+  throw new Error(`API_URL is not an absolute URL: "${process.env.API_URL}"`)
+}
+
 const { protocol, hostname } = new URL(process.env.API_URL)
 if (protocol !== 'https:' && hostname !== 'localhost' && hostname !== '127.0.0.1') {
   throw new Error('API_URL must use https — codegen sends the Bearer token with introspection.')
