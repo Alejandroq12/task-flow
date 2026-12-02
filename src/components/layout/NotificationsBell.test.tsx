@@ -93,7 +93,9 @@ describe('NotificationsBell', () => {
     for (const time of times) {
       // Machine-readable for assistive tech, short local time for the eye.
       expect(time).toHaveAttribute('datetime', arrived.toISOString())
-      expect(time).toHaveTextContent(shown.format(arrived))
+      // Exact: the formatted time may hold a narrow no-break space, which
+      // toHaveTextContent would normalise on one side only.
+      expect(time.textContent).toBe(shown.format(arrived))
     }
   })
 
