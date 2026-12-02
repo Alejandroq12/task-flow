@@ -32,10 +32,10 @@ const QUICK_PICKS = [
 /** Hover tint for days that are neither selected nor disabled. */
 const DAY_HOVER = 'enabled:hover:bg-neutral-2/10'
 
-// Every day carries a 1px border (in place of 1px padding), transparent unless
-// it marks today, so the today outline no longer makes its week 2px taller.
-// Selected, today keeps an outline in the text colour so the fill does not
-// hide which day is today.
+// Every day carries a 1px border in place of 1px padding, so outlining today
+// does not make its week 2px taller. The border stays transparent except on
+// today: primary on its own, and the text colour once today is selected, so
+// the selected fill does not hide which day is today.
 const dayTone = (selected: boolean, isToday: boolean, inMonth: boolean) => {
   if (selected) {
     return `${isToday ? 'border-neutral-1' : 'border-transparent'} bg-primary-4 text-neutral-1`
