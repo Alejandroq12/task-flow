@@ -127,6 +127,16 @@ describe('TaskList rows', () => {
     expect(cellsOf('Samsung').due).not.toHaveTextContent(/overdue|due soon/)
   })
 
+  it('does not flag a finished task as overdue', () => {
+    const tasks = makeFixtureTasks().map((task) =>
+      task.name === 'Twitter' ? { ...task, status: 'CANCELLED' as const } : task,
+    )
+    render(<TaskList columns={groupTasksByStatus(tasks)} />)
+    const { due } = cellsOf('Twitter')
+    expect(due).toHaveTextContent('Yesterday')
+    expect(due).not.toHaveTextContent('overdue')
+  })
+
   it('exposes the exact due timestamp', () => {
     const [slack] = renderList()
     const time = cellsOf('Slack').due.querySelector('time')

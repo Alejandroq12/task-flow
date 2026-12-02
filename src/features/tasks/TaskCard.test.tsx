@@ -91,6 +91,12 @@ describe('TaskCard', () => {
     expect(dueChip()).not.toHaveTextContent(/overdue|due soon/)
   })
 
+  it('does not flag a finished task as overdue', () => {
+    render(<TaskCard task={{ ...unassignedTask, status: 'DONE' }} />)
+    expect(dueChip()).toHaveTextContent('Due YESTERDAY')
+    expect(dueChip()).not.toHaveTextContent('overdue')
+  })
+
   it('exposes the exact due timestamp', () => {
     render(<TaskCard task={assignedTask} />)
     expect(document.querySelector('time')).toHaveAttribute('datetime', assignedTask.dueDate)
