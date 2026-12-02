@@ -284,4 +284,10 @@ describe('saveErrorHint', () => {
       'Too many changes were sent in a short time. Wait a minute and try again.',
     )
   })
+
+  it('asks for a reload when the server refuses an operation from an outdated tab', () => {
+    expect(saveErrorHint(clientError(403))).toBe(
+      'The app may be out of date. Reload the page and try again.',
+    )
+  })
 })

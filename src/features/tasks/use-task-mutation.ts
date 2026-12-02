@@ -38,13 +38,20 @@ export interface TaskMutationOptions<TData, TInput> {
  * that got no answer points at the connection; when the server answered with
  * an error, blaming the user's connection would send them looking in the
  * wrong place. A 429 means the proxy's per-minute cap on changes was hit, so
- * retrying straight away would fail the same way.
+ * retrying straight away would fail the same way. A 403 is the proxy refusing
+ * an operation its allowlist lacks, which from this app means the open tab
+ * runs a bundle older than the deployed server: only a reload fixes that.
  */
 export function saveErrorHint(error: Error | null): string {
   if (!(error instanceof ClientError)) return 'Check your connection and try again.'
-  return error.response.status === 429
-    ? 'Too many changes were sent in a short time. Wait a minute and try again.'
-    : 'The server could not complete it. Try again in a moment.'
+  switch (error.response.status) {
+    case 429:
+      return 'Too many changes were sent in a short time. Wait a minute and try again.'
+    case 403:
+      return 'The app may be out of date. Reload the page and try again.'
+    default:
+      return 'The server could not complete it. Try again in a moment.'
+  }
 }
 
 const messageFor = <TInput>(message: TaskMutationMessage<TInput>, input: TInput) =>
