@@ -53,7 +53,9 @@ beforeEach(() => {
   // Rejections and upstream failures are logged on purpose; keep the test output clean.
   warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-  fetchMock.mockResolvedValue(Response.json({ data: { users: [] } }))
+  // A fresh reply per call: a Response body can only be read once, so a test
+  // that reaches upstream twice would otherwise get a used-up body back.
+  fetchMock.mockImplementation(() => Promise.resolve(Response.json({ data: { users: [] } })))
 })
 
 afterEach(() => {
