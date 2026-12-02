@@ -36,7 +36,9 @@ interface TasksViewProps {
 export function TasksView({ input = {}, layout = 'grid', filtered = false }: TasksViewProps) {
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: taskKeys.list(input),
-    queryFn: () => graphqlClient.request(TasksDocument, { input }),
+    // Pass the signal so a request superseded by a newer search is aborted.
+    queryFn: ({ signal }) =>
+      graphqlClient.request({ document: TasksDocument, variables: { input }, signal }),
     // Keep showing the current board while a new search/filter loads instead
     // of flashing the skeleton on every change.
     placeholderData: keepPreviousData,
