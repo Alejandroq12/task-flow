@@ -78,6 +78,25 @@ describe('ErrorBoundary', () => {
     expect(screen.getByRole('main')).toHaveFocus()
   })
 
+  it('leaves focus with the children when they take it on recovery', async () => {
+    const user = userEvent.setup()
+    let shouldThrow = true
+    function Flaky() {
+      if (shouldThrow) throw new Error('flaky')
+      return <input aria-label="Task name" autoFocus />
+    }
+    render(
+      <main tabIndex={-1}>
+        <ErrorBoundary>
+          <Flaky />
+        </ErrorBoundary>
+      </main>,
+    )
+    shouldThrow = false
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('textbox', { name: 'Task name' })).toHaveFocus()
+  })
+
   it('shows the fallback again when the retry fails too', async () => {
     const user = userEvent.setup()
     render(
