@@ -208,6 +208,9 @@ function Toast({ toast, paused, onDismiss, onClose, onRemovedWithFocus }: ToastP
           if (event.key !== 'Escape') return
           // Escape here means this toast, not a drawer or menu behind it.
           event.stopPropagation()
+          // Focus moves on to the next toast, so a held key would otherwise
+          // close the whole stack one repeat at a time.
+          if (event.repeat) return
           onClose(toast.id, event.currentTarget, true)
         }}
         className="flex size-6 shrink-0 items-center justify-center rounded text-neutral-2 hover:text-neutral-1"

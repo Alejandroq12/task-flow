@@ -89,6 +89,21 @@ describe('Toaster keyboard', () => {
     expect(closeButtons()[0]).toHaveFocus()
   })
 
+  it('closes only one toast while Escape is held', async () => {
+    const user = userEvent.setup()
+    render(<Harness initial={[toast(1, 'First.'), toast(2, 'Second.'), toast(3, 'Third.')]} />)
+    await user.tab()
+    await user.tab()
+    // user-event never marks a keydown as a repeat; fire them by hand.
+    await user.keyboard('{Escape}')
+    for (let i = 0; i < 2; i += 1) {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape', repeat: true })
+    }
+    expect(screen.queryByText('First.')).not.toBeInTheDocument()
+    expect(closeButtons()).toHaveLength(2)
+    expect(closeButtons()[0]).toHaveFocus()
+  })
+
   it('jumps to the newest toast with F8 and comes back once all are closed', async () => {
     const user = userEvent.setup()
     render(<Harness initial={[toast(1, 'First.'), toast(2, 'Second.')]} />)
