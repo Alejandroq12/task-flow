@@ -256,7 +256,9 @@ export function AssigneeField({
             Loading users…
           </p>
         )}
-        {users.isError && (
+        {/* Only a failed first load: a failed background refetch keeps the
+            users already listed, which are still worth picking from. */}
+        {users.isLoadingError && (
           <div className="flex items-center justify-between gap-2 px-4 py-2 text-body-m">
             <p role="alert" className="text-primary-4">
               Could not load users.

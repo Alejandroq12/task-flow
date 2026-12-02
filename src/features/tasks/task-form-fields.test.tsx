@@ -1,7 +1,18 @@
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { DueDateField, EstimateField } from '@/features/tasks/task-form-fields'
+import { AssigneeField, DueDateField, EstimateField } from '@/features/tasks/task-form-fields'
+import { usersQueryOptions } from '@/features/tasks/queries'
+import { makeFixtureUsers, tasksRequestMock } from '@/test/fixtures'
+import { createQueryWrapper } from '@/test/query'
+
+vi.mock('@/lib/graphql-client', () => ({
+  graphqlClient: { request: vi.fn() },
+}))
+
+beforeEach(() => {
+  tasksRequestMock().mockReset()
+})
 
 /** Open-state props for a field rendered open, with spies for its callbacks. */
 function menuProps() {
@@ -54,6 +65,22 @@ describe('EstimateField', () => {
     const trigger = screen.getByRole('button', { name: 'Estimate' })
     expect(trigger).toHaveAttribute('id', 'estimate')
     expect(trigger).toHaveAccessibleDescription('An estimate is required.')
+  })
+})
+
+describe('AssigneeField', () => {
+  it('keeps listing loaded users when a later refetch fails', async () => {
+    const { queryClient, wrapper } = createQueryWrapper()
+    queryClient.setQueryData(usersQueryOptions.queryKey, { users: makeFixtureUsers() })
+    tasksRequestMock().mockRejectedValue(new Error('offline'))
+    render(<AssigneeField {...menuProps()} value={null} onChange={vi.fn()} />, { wrapper })
+
+    await act(() => queryClient.refetchQueries({ queryKey: usersQueryOptions.queryKey }))
+
+    expect(queryClient.getQueryState(usersQueryOptions.queryKey)?.status).toBe('error')
+    expect(screen.getByRole('button', { name: 'Jane Doe' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
   })
 })
 
