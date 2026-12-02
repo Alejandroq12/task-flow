@@ -385,7 +385,7 @@ describe('useDialogFocus Tab cycle', () => {
 
   it('skips controls that are not rendered', async () => {
     const user = userEvent.setup()
-    vi.mocked(HTMLElement.prototype.getClientRects).mockImplementation(function (
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(function (
       this: HTMLElement,
     ) {
       return (this.closest('[hidden]') === null

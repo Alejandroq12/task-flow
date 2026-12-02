@@ -21,10 +21,13 @@ afterEach(() => {
 function lastRequest() {
   const [url, init] = fetchMock.mock.lastCall ?? []
   return {
-    url: String(url),
+    url: url instanceof Request ? url.url : url?.toString(),
     method: init?.method,
     headers: new Headers(init?.headers),
-    body: JSON.parse(String(init?.body)) as Record<string, unknown>,
+    body: JSON.parse(typeof init?.body === 'string' ? init.body : 'null') as Record<
+      string,
+      unknown
+    >,
   }
 }
 

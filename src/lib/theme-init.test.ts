@@ -7,7 +7,7 @@ import source from '../../public/theme-init.js?raw'
 
 function runInitScript() {
   // eslint-disable-next-line @typescript-eslint/no-implied-eval -- runs the shipped file as the browser would
-  new Function(source)()
+  ;(new Function(source) as () => void)()
 }
 
 function mockColorScheme(prefersDark: boolean) {

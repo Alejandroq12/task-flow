@@ -4,7 +4,7 @@ import { vi } from 'vitest'
 function rectList(rects: DOMRect[]): DOMRectList {
   return Object.assign([...rects], {
     item: (index: number) => rects[index] ?? null,
-  }) as unknown as DOMRectList
+  })
 }
 
 /**
