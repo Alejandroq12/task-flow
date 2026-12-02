@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
-import { shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
+import { isInOpenPanel, shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
 
 /** Key that starts a go-to sequence; the next key picks the page. */
 const GO_TO_PREFIX = 'g'
@@ -18,7 +18,8 @@ export const GO_TO_SHORTCUTS: readonly { key: string; path: string; page: string
 /**
  * Two-key page navigation: `g` then `d`, `m` or `s`. Any other key, or a pause
  * longer than {@link GO_TO_TIMEOUT_MS}, cancels the sequence. Stands down like
- * every page shortcut (typing in a field, an open modal, modifier keys).
+ * every page shortcut (typing in a field, an open modal, modifier keys), and
+ * inside an open menu or panel, where letters drive type-ahead.
  */
 export function useGoToShortcuts() {
   const navigate = useNavigate()
@@ -33,7 +34,10 @@ export function useGoToShortcuts() {
 
     const onKeyDown = (event: KeyboardEvent) => {
       // Shift on its own is the first half of a capital second key, not a cancel.
-      if (event.key === 'Shift' || shouldIgnoreShortcut(event)) return
+      // Letters inside an open menu are its type-ahead.
+      if (event.key === 'Shift' || shouldIgnoreShortcut(event) || isInOpenPanel(event.target)) {
+        return
+      }
       // Lower-cased so Shift or Caps Lock do not break the sequence.
       const key = event.key.toLowerCase()
       if (armed) {

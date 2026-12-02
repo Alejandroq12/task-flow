@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { isTypingTarget, shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
+import { isInOpenPanel, isTypingTarget, shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
 
 afterEach(() => {
   document.body.replaceChildren()
@@ -49,6 +49,37 @@ describe('isTypingTarget', () => {
   it('is false for targets that are not elements', () => {
     expect(isTypingTarget(null)).toBe(false)
     expect(isTypingTarget(window)).toBe(false)
+  })
+})
+
+describe('isInOpenPanel', () => {
+  /** A trigger and the panel it controls, which holds one option. */
+  function mountPanel(expanded: boolean) {
+    mount(
+      `<button type="button" aria-expanded="${String(expanded)}" aria-controls="panel">Open</button>`,
+    )
+    const panel = mount('<div id="panel"><button type="button">Option</button></div>')
+    return panel.querySelector('button')
+  }
+
+  it('is true inside the panel of an expanded trigger', () => {
+    expect(isInOpenPanel(mountPanel(true))).toBe(true)
+  })
+
+  it('is false once the trigger collapses', () => {
+    expect(isInOpenPanel(mountPanel(false))).toBe(false)
+  })
+
+  it('is false beside an expanded trigger that controls nothing', () => {
+    mount('<button type="button" aria-expanded="true">Menu</button>')
+    expect(isInOpenPanel(mount('<button type="button">Elsewhere</button>'))).toBe(false)
+  })
+
+  it('is false outside the panel and for non-node targets', () => {
+    mountPanel(true)
+    expect(isInOpenPanel(document.body)).toBe(false)
+    expect(isInOpenPanel(window)).toBe(false)
+    expect(isInOpenPanel(null)).toBe(false)
   })
 })
 

@@ -85,6 +85,28 @@ describe('useGoToShortcuts', () => {
     expect(path().textContent).toBe('/my-task')
   })
 
+  it('leaves letters typed in an open menu to the menu', async () => {
+    const user = userEvent.setup()
+    renderShell()
+    const trigger = document.createElement('button')
+    trigger.setAttribute('aria-expanded', 'true')
+    trigger.setAttribute('aria-controls', 'menu')
+    const menu = document.createElement('div')
+    menu.id = 'menu'
+    const option = document.createElement('button')
+    option.textContent = 'Option'
+    menu.append(option)
+    document.body.append(trigger, menu)
+    try {
+      option.focus()
+      await user.keyboard('gs')
+      expect(path().textContent).toBe('/my-task')
+    } finally {
+      trigger.remove()
+      menu.remove()
+    }
+  })
+
   it('ignores the sequence with a modifier held', async () => {
     const user = userEvent.setup()
     renderShell()
