@@ -4,9 +4,9 @@ import type { BoardColumn } from '@/features/tasks/types'
 export function TaskBoard({ columns }: { columns: BoardColumn[] }) {
   return (
     <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto lg:gap-8">
-      {columns.map(({ title, tasks }) => (
+      {columns.map(({ status, title, tasks }) => (
         <section
-          key={title}
+          key={status}
           aria-label={title}
           className="flex w-85 shrink-0 flex-col gap-4 lg:w-87"
         >

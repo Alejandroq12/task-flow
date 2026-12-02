@@ -107,7 +107,7 @@ export function TaskList({ columns }: { columns: BoardColumn[] }) {
           ))}
         </div>
         {columns.map((column) => (
-          <section key={column.title} className="flex flex-col">
+          <section key={column.status} className="flex flex-col">
             <div className="flex h-14 items-center gap-2 rounded-t border border-neutral-3 bg-neutral-4 px-4 py-1">
               <CaretDownIcon className="size-6 text-neutral-2" />
               <h2 className="text-body-l font-semibold text-neutral-1">
