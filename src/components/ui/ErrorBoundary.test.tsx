@@ -7,7 +7,7 @@ function Boom(): never {
 }
 
 beforeEach(() => {
-  // React and the boundary both log caught errors; keep test output readable.
+  // React logs every error a boundary catches; keep test output readable.
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
 

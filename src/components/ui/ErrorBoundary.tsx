@@ -1,5 +1,10 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { Component, type ReactNode } from 'react'
 
+/**
+ * Catches render errors below it and shows a fallback instead of a blank
+ * screen. React itself already logs every caught error (with its component
+ * stack) through the root's `onCaughtError`, so the boundary does not.
+ */
 export class ErrorBoundary extends Component<
   { children: ReactNode; fallback?: ReactNode },
   { hasError: boolean }
@@ -7,9 +12,6 @@ export class ErrorBoundary extends Component<
   state = { hasError: false }
   static getDerivedStateFromError() {
     return { hasError: true }
-  }
-  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Caught by ErrorBoundary:', error, errorInfo.componentStack)
   }
   render() {
     if (this.state.hasError) {
