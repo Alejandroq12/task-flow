@@ -96,11 +96,6 @@ export function FilterBar() {
   const [openMenu, setOpenMenu] = useState<MenuName | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
 
-  const users = useQuery({
-    queryKey: ['users'],
-    queryFn: () => graphqlClient.request(UsersDocument),
-  })
-
   // Filters replace the current history entry so Back leaves the page instead
   // of stepping through every chip click.
   const updateParams = (mutate: (params: URLSearchParams) => void) => {
@@ -130,6 +125,13 @@ export function FilterBar() {
   const selectedTags = parseTagsParam(searchParams)
   const due = parseDueParam(searchParams)
   const owner = parseOwnerParam(searchParams)
+  // Users are only needed to name the selected owner or to fill the owner
+  // panel, so most page loads skip the request entirely.
+  const users = useQuery({
+    queryKey: ['users'],
+    queryFn: () => graphqlClient.request(UsersDocument),
+    enabled: owner !== null || openMenu === 'owner',
+  })
   const ownerName = users.data?.users.find((user) => user.id === owner)?.fullName
   // An owner id from an old link may belong to a user who no longer exists.
   const ownerLabel = ownerName ?? (owner !== null && users.isSuccess ? 'Unknown owner' : 'Owner')
