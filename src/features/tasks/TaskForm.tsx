@@ -311,6 +311,20 @@ export function TaskForm({
             }
           >
             <MenuPanel title="Assign To..." className="max-h-80 w-60 overflow-y-auto">
+              <button
+                type="button"
+                aria-current={assigneeId === null}
+                onClick={() => {
+                  setAssigneeId(null)
+                  setOpenMenu(null)
+                }}
+                className={`flex h-14 w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${selectedTone(
+                  assigneeId === null,
+                )}`}
+              >
+                <UserIcon className="size-8" />
+                Unassigned
+              </button>
               {users.isPending && (
                 <p className="px-4 py-2 text-body-m text-neutral-2">Loading users…</p>
               )}
