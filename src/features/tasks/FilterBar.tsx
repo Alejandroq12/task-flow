@@ -33,6 +33,12 @@ const chipClasses = (active: boolean) =>
     active ? 'bg-neutral-2/10 font-semibold text-neutral-1' : 'text-neutral-2'
   }`
 
+/** Panel option; the selected one is bold so the current filter is visible at a glance. */
+const optionClasses = (selected: boolean) =>
+  `flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${
+    selected ? 'font-semibold' : ''
+  }`
+
 const formatDay = (day: string) => {
   const date = new Date(`${day}T12:00:00`)
   const month = date.toLocaleDateString('en-US', { month: 'short' })
@@ -164,10 +170,11 @@ export function FilterBar() {
             <button
               key={column.status}
               type="button"
+              aria-pressed={column.status === status}
               onClick={() => {
                 setParam('status', column.status === status ? null : column.status)
               }}
-              className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+              className={optionClasses(column.status === status)}
             >
               {column.title}
             </button>
@@ -187,10 +194,11 @@ export function FilterBar() {
             <button
               key={option}
               type="button"
+              aria-pressed={option === estimate}
               onClick={() => {
                 setParam('estimate', option === estimate ? null : option)
               }}
-              className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+              className={optionClasses(option === estimate)}
             >
               {pointsLabel(option)}
             </button>
@@ -218,9 +226,7 @@ export function FilterBar() {
               onClick={() => {
                 toggleTag(tag)
               }}
-              className={`flex w-full items-center gap-2 px-4 py-1 text-left text-body-m hover:bg-neutral-2/10 ${
-                selectedTags.includes(tag) ? 'font-semibold text-neutral-1' : 'text-neutral-1'
-              }`}
+              className={optionClasses(selectedTags.includes(tag))}
             >
               {TAG_META[tag].label}
             </button>
@@ -275,10 +281,11 @@ export function FilterBar() {
             <button
               key={user.id}
               type="button"
+              aria-pressed={user.id === owner}
               onClick={() => {
                 setParam('owner', user.id === owner ? null : user.id)
               }}
-              className="flex h-14 w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+              className={`h-14 ${optionClasses(user.id === owner)}`}
             >
               <img
                 className="size-8 rounded-full"
