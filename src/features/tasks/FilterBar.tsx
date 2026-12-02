@@ -181,7 +181,12 @@ export function FilterBar() {
           onClick={() => {
             setOpenMenu(null)
           }}
-          className="fixed inset-0 z-0 cursor-default"
+          // Below lg the due-date picker is a centred modal: dim the page behind it
+          // like the app's other dialogs and lift the backdrop over the board's
+          // positioned elements (z-5 stays under the picker's z-10).
+          className={`fixed inset-0 cursor-default ${
+            openMenu === 'due' ? 'z-5 bg-neutral-5/75 lg:z-0 lg:bg-transparent' : 'z-0'
+          }`}
         />
       )}
       <FilterChip
