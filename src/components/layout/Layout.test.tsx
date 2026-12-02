@@ -269,6 +269,18 @@ describe('Layout shortcuts dialog', () => {
     expect(button).toHaveFocus()
   })
 
+  it('stays shut on ? while the navigation drawer is open', async () => {
+    const user = userEvent.setup()
+    renderLayout()
+    await user.click(trigger())
+    await user.keyboard('?')
+
+    expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Navigation' })).toContainElement(
+      document.activeElement as HTMLElement,
+    )
+  })
+
   it('lets ? be typed into the search field', async () => {
     const user = userEvent.setup()
     renderLayout()
