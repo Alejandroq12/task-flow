@@ -7,21 +7,33 @@ import { groupTasksByStatus } from '@/features/tasks/task-display'
 import type { BoardLayout } from '@/components/layout/view-layout'
 import type { FilterTaskInput } from '@/graphql/generated/graphql'
 
-function TaskBoardSkeleton() {
+function TasksSkeleton({ layout }: { layout: BoardLayout }) {
   return (
     <>
       <p role="status" className="sr-only">
         Loading tasks…
       </p>
-      <div aria-hidden="true" className="flex min-h-0 flex-1 gap-4 overflow-x-auto lg:gap-8">
-        {Array.from({ length: 5 }, (_, column) => (
-          <div key={column} className="flex w-85 shrink-0 flex-col gap-4 lg:w-87">
-            <div className="h-8 w-40 animate-pulse rounded bg-neutral-4" />
-            <div className="h-44 animate-pulse rounded-lg bg-neutral-4" />
-            <div className="h-44 animate-pulse rounded-lg bg-neutral-4" />
-          </div>
-        ))}
-      </div>
+      {layout === 'grid' ? (
+        <div aria-hidden="true" className="flex min-h-0 flex-1 gap-4 overflow-x-auto lg:gap-8">
+          {Array.from({ length: 5 }, (_, column) => (
+            <div key={column} className="flex w-85 shrink-0 flex-col gap-4 lg:w-87">
+              <div className="h-8 w-40 animate-pulse rounded bg-neutral-4" />
+              <div className="h-44 animate-pulse rounded-lg bg-neutral-4" />
+              <div className="h-44 animate-pulse rounded-lg bg-neutral-4" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div aria-hidden="true" className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden">
+          {Array.from({ length: 3 }, (_, section) => (
+            <div key={section} className="flex flex-col gap-px">
+              <div className="h-14 animate-pulse rounded-t bg-neutral-4" />
+              <div className="h-14 animate-pulse bg-neutral-4" />
+              <div className="h-14 animate-pulse bg-neutral-4" />
+            </div>
+          ))}
+        </div>
+      )}
     </>
   )
 }
@@ -40,7 +52,7 @@ export function TasksView({ input = {}, layout = 'grid', filtered = false }: Tas
     placeholderData: keepPreviousData,
   })
 
-  if (isPending) return <TaskBoardSkeleton />
+  if (isPending) return <TasksSkeleton layout={layout} />
 
   if (isError) {
     return (
