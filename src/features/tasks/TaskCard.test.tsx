@@ -97,6 +97,11 @@ describe('TaskCard', () => {
     expect(dueChip()).not.toHaveTextContent('overdue')
   })
 
+  it('shows a placeholder for an unreadable due date, without a hint', () => {
+    render(<TaskCard task={{ ...unassignedTask, dueDate: 'not a date' }} />)
+    expect(dueChip()).toHaveTextContent(/^Due NO DUE DATE$/)
+  })
+
   it('exposes the exact due timestamp', () => {
     render(<TaskCard task={assignedTask} />)
     expect(document.querySelector('time')).toHaveAttribute('datetime', assignedTask.dueDate)
