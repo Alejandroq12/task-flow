@@ -66,6 +66,19 @@ const shortDayFormat = new Intl.DateTimeFormat('en-US', {
 /** Abbreviated day without its year, e.g. "Tue, Dec 1". */
 export const formatShortDay = (date: Date) => shortDayFormat.format(date)
 
+const shortMonthFormat = new Intl.DateTimeFormat('en-US', { month: 'short' })
+const longMonthFormat = new Intl.DateTimeFormat('en-US', { month: 'long' })
+
+/**
+ * Compact day as due dates are shown, e.g. "Aug. 6 2026". Only months that are
+ * actually shortened take a period, so May reads "May 5 2026".
+ */
+export function formatDueDay(date: Date): string {
+  const short = shortMonthFormat.format(date)
+  const month = short === longMonthFormat.format(date) ? short : `${short}.`
+  return `${month} ${String(date.getDate())} ${String(date.getFullYear())}`
+}
+
 /**
  * The weeks (Sunday first) that show `month` of `year` (0-based) in a calendar,
  * each a run of seven days that may spill into the neighbouring months. Pass

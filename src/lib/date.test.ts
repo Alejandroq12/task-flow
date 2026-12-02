@@ -5,6 +5,7 @@ import {
   calendarWeeks,
   clampDay,
   formatDayLabel,
+  formatDueDay,
   formatMonthYear,
   formatShortDay,
   isDayInRange,
@@ -107,6 +108,17 @@ describe('formatMonthYear', () => {
 describe('formatShortDay', () => {
   it('abbreviates the weekday and month and leaves out the year', () => {
     expect(formatShortDay(new Date(2026, 11, 1))).toBe('Tue, Dec 1')
+  })
+})
+
+describe('formatDueDay', () => {
+  it('abbreviates the month with a period', () => {
+    expect(formatDueDay(new Date(2026, 7, 6))).toBe('Aug. 6 2026')
+    expect(formatDueDay(new Date(2026, 8, 30))).toBe('Sep. 30 2026')
+  })
+
+  it('leaves months that are already short without a period', () => {
+    expect(formatDueDay(new Date(2026, 4, 5))).toBe('May 5 2026')
   })
 })
 
