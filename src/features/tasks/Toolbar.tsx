@@ -26,7 +26,7 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
   }
   return (
     <div>
-      <div className="-mx-4 flex lg:hidden">
+      <div role="group" aria-label="Layout" className="-mx-4 flex lg:hidden">
         {MOBILE_TABS.map((tab) => (
           <button
             key={tab.label}
@@ -49,7 +49,7 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
         ))}
       </div>
       <div className="hidden items-center justify-between py-1 lg:flex">
-        <div className="flex h-10 w-20 rounded-lg bg-neutral-5">
+        <div role="group" aria-label="Layout" className="flex h-10 w-20 rounded-lg bg-neutral-5">
           {VIEW_TOGGLES.map(({ label, value, Icon }) => (
             <button
               key={value}
