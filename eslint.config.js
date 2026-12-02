@@ -140,6 +140,21 @@ export default defineConfig(
     },
   },
   {
+    // A focused test passes locally while silently skipping the rest of the
+    // file; Vitest only refuses `.only` when CI is set, so catch it in lint.
+    files: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        ...['describe', 'it', 'test'].map((object) => ({
+          object,
+          property: 'only',
+          message: 'Remove .only before committing; it skips every other test in the file.',
+        })),
+      ],
+    },
+  },
+  {
     // Plain JS (this config file) is not type-aware; keep the core rules.
     extends: [js.configs.recommended],
     files: ['**/*.js'],
