@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { NotificationsProvider } from '@/components/ui/notifications'
@@ -109,5 +110,121 @@ describe('NotificationsProvider toasts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'fail' }))
     expect(liveRegion()).toBeEmptyDOMElement()
     expect(screen.getByTestId('history')).toHaveTextContent('Failed.')
+  })
+})
+
+function HistoryProbe() {
+  const notify = useNotify()
+  const { notifications, markAllRead, clearAll } = useNotifications()
+  const sent = useRef(0)
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          sent.current += 1
+          notify(`Message ${String(sent.current)}`, 'error')
+        }}
+      >
+        add
+      </button>
+      <button type="button" onClick={markAllRead}>
+        read all
+      </button>
+      <button type="button" onClick={clearAll}>
+        clear
+      </button>
+      <ul aria-label="history">
+        {notifications.map((item) => (
+          <li key={item.id}>
+            {item.message} {item.read ? 'read' : 'unread'}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+describe('NotificationsProvider history', () => {
+  const renderHistory = () =>
+    render(
+      <NotificationsProvider>
+        <HistoryProbe />
+      </NotificationsProvider>,
+    )
+  const entries = () => screen.queryAllByRole('listitem').map((item) => item.textContent)
+  const add = (times: number) => {
+    for (let i = 0; i < times; i += 1) fireEvent.click(screen.getByRole('button', { name: 'add' }))
+  }
+
+  it('lists the newest notification first, unread', () => {
+    renderHistory()
+    add(2)
+    expect(entries()).toEqual(['Message 2 unread', 'Message 1 unread'])
+  })
+
+  it('keeps only the ten most recent', () => {
+    renderHistory()
+    add(12)
+    const items = entries()
+    expect(items).toHaveLength(10)
+    expect(items[0]).toBe('Message 12 unread')
+    expect(items.at(-1)).toBe('Message 3 unread')
+  })
+
+  it('marks every notification read', () => {
+    renderHistory()
+    add(2)
+    fireEvent.click(screen.getByRole('button', { name: 'read all' }))
+    expect(entries()).toEqual(['Message 2 read', 'Message 1 read'])
+  })
+
+  it('clears the history', () => {
+    renderHistory()
+    add(2)
+    fireEvent.click(screen.getByRole('button', { name: 'clear' }))
+    expect(entries()).toEqual([])
+  })
+
+  it('records when each notification was created', () => {
+    vi.setSystemTime(new Date('2026-03-04T05:06:07Z'))
+    function Stamp() {
+      const notify = useNotify()
+      const { notifications } = useNotifications()
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              notify('Saved.', 'success')
+            }}
+          >
+            go
+          </button>
+          <output>{notifications[0]?.createdAt}</output>
+        </>
+      )
+    }
+    render(
+      <NotificationsProvider>
+        <Stamp />
+      </NotificationsProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'go' }))
+    expect(screen.getByRole('status')).toHaveTextContent(
+      String(Date.parse('2026-03-04T05:06:07Z')),
+    )
+  })
+})
+
+describe('notification hooks', () => {
+  it('throw a helpful error outside a NotificationsProvider', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    function Orphan() {
+      useNotify()
+      return null
+    }
+    expect(() => render(<Orphan />)).toThrow(/NotificationsProvider/)
+    vi.restoreAllMocks()
   })
 })
