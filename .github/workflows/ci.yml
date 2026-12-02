@@ -5,6 +5,8 @@ on:
     branches: [main, dev]
   push:
     branches: [main, dev]
+  # Run the gates on any branch from the Actions tab, before opening a PR.
+  workflow_dispatch:
 
 # One run per ref. On a PR a new push supersedes the in-flight run; on main
 # and dev every pushed commit keeps its own result so a red commit is visible.
