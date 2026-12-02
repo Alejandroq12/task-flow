@@ -34,6 +34,12 @@ function Harness({ initial }: { initial: AppNotification[] }) {
 
 const closeButtons = () => screen.queryAllByRole('button', { name: 'Dismiss notification' })
 
+function onlyCloseButton() {
+  const [button, ...rest] = closeButtons()
+  if (button === undefined || rest.length > 0) throw new Error('expected exactly one toast')
+  return button
+}
+
 describe('Toaster close button focus', () => {
   it('moves keyboard focus to the next toast when one is closed', async () => {
     const user = userEvent.setup()
@@ -129,9 +135,9 @@ describe('Toaster timing', () => {
 
   it('holds toasts while focus is inside the stack', () => {
     render(<Harness initial={[toast(1, 'Saved.')]} />)
-    const [close] = closeButtons()
+    const close = onlyCloseButton()
     act(() => {
-      close?.focus()
+      close.focus()
     })
     advance(10_000)
     expect(screen.getByText('Saved.')).toBeInTheDocument()
@@ -146,7 +152,7 @@ describe('Toaster timing', () => {
     render(<Harness initial={[toast(1, 'Saved.')]} />)
     fireEvent.mouseEnter(screen.getByText('Saved.'))
     // The close button unmounts under the pointer, so no mouseleave follows.
-    fireEvent.click(closeButtons()[0] as HTMLElement)
+    fireEvent.click(onlyCloseButton())
     fireEvent.click(screen.getByRole('button', { name: 'add' }))
     expect(screen.getByText('Added.')).toBeInTheDocument()
     advance(4000)
