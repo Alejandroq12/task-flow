@@ -44,8 +44,13 @@ function useMonthView(value: string) {
   return { today, initial, viewYear, viewMonth, moveView, showMonthOf }
 }
 
-/** Day reached from `date` with a calendar navigation key, or null for other keys. */
+/**
+ * Day reached from `date` with a calendar navigation key, or null for other
+ * keys. Chords with Alt, Ctrl or Meta are left alone so browser and screen
+ * reader shortcuts such as Alt+ArrowLeft (history back) keep working.
+ */
 function dateForKey(date: Date, event: KeyboardEvent): Date | null {
+  if (event.altKey || event.ctrlKey || event.metaKey) return null
   switch (event.key) {
     case 'ArrowLeft':
       return addDays(date, -1)

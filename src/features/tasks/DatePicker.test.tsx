@@ -69,6 +69,15 @@ describe('DatePicker', () => {
     expect(day('Sunday, August 16, 2026')).toHaveFocus()
   })
 
+  it('leaves modified arrow keys to the browser', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="2026-08-10" onSelect={vi.fn()} />)
+    day('Monday, August 10, 2026').focus()
+
+    await user.keyboard('{Alt>}{ArrowRight}{/Alt}')
+    expect(day('Monday, August 10, 2026')).toHaveFocus()
+  })
+
   it('pages to the next month and keeps focus on the target day', async () => {
     const user = userEvent.setup()
     render(<DatePicker value="2026-08-10" onSelect={vi.fn()} />)
