@@ -16,6 +16,7 @@ import {
   TASK_TAGS,
 } from '@/features/tasks/task-display'
 import {
+  countActiveFilters,
   FILTER_PARAM_KEYS,
   type FilterParamKey,
   parseDueParam,
@@ -26,7 +27,6 @@ import {
   parseTagsParam,
 } from '@/features/tasks/filter-params'
 import { TASK_SORT_LABELS, TASK_SORTS } from '@/features/tasks/sort-tasks'
-import { useTaskFilters } from '@/features/tasks/use-task-filters'
 import type { TaskTag } from '@/graphql/generated/graphql'
 
 /**
@@ -45,7 +45,6 @@ export function FilterBar() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [openMenu, setOpenMenu] = useState<MenuName | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
-  const { filtered } = useTaskFilters()
 
   // Filters replace the current history entry so Back leaves the page instead
   // of stepping through every chip click.
@@ -97,6 +96,7 @@ export function FilterBar() {
   const due = parseDueParam(searchParams)
   const owner = parseOwnerParam(searchParams)
   const sort = parseSortParam(searchParams)
+  const activeFilters = countActiveFilters(searchParams)
   // Users are only needed to name the selected owner or to fill the owner
   // panel, so most page loads skip the request entirely.
   const users = useQuery({
@@ -323,13 +323,14 @@ export function FilterBar() {
           ))}
         </MenuPanel>
       </FilterChip>
-      {filtered && (
+      {activeFilters > 0 && (
         <button
           type="button"
           onClick={clearAll}
           className="rounded px-4 py-1 text-body-m text-primary-3"
         >
-          Clear filters
+          {/* The count includes the header search, which has no chip here. */}
+          Clear filters ({activeFilters})
         </button>
       )}
     </div>

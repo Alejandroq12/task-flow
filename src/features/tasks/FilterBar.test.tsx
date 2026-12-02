@@ -59,7 +59,7 @@ describe('FilterBar chips', () => {
     for (const name of ['Status', 'Estimate', 'Tags', 'Due date', 'Owner', 'Sort']) {
       expect(within(bar).getByRole('button', { name, expanded: false })).toBeInTheDocument()
     }
-    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Clear filters/ })).not.toBeInTheDocument()
   })
 
   it('labels active chips with the filter name and the chosen value', () => {
@@ -77,7 +77,7 @@ describe('FilterBar chips', () => {
     expect(chip('Estimate')).toBeInTheDocument()
     expect(chip('Due date')).toBeInTheDocument()
     expect(chip('Sort')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Clear filters/ })).not.toBeInTheDocument()
   })
 
   it('opens one panel at a time', async () => {
@@ -296,7 +296,7 @@ describe('FilterBar sort', () => {
 
   it('is not counted as a filter', () => {
     renderBar('/?sort=newest')
-    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Clear filters/ })).not.toBeInTheDocument()
   })
 })
 
@@ -329,16 +329,21 @@ describe('FilterBar removing filters', () => {
     const user = renderBar(
       '/?q=slack&status=TODO&estimate=TWO&tags=IOS&due=2026-08-06&owner=user-1&sort=name&layout=list',
     )
-    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await user.click(screen.getByRole('button', { name: 'Clear filters (6)' }))
 
     expect(currentParams().toString()).toBe('sort=name&layout=list')
-    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Clear filters/ })).not.toBeInTheDocument()
     expect(chip('Status')).toHaveFocus()
   })
 
   it('offers Clear filters for a search alone', () => {
     renderBar('/?q=slack')
-    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Clear filters (1)' })).toBeInTheDocument()
+  })
+
+  it('counts only the filters that narrow the results', () => {
+    renderBar('/?status=DONE&tags=IOS,REACT&estimate=NOPE&sort=due')
+    expect(screen.getByRole('button', { name: 'Clear filters (2)' })).toBeInTheDocument()
   })
 })
 

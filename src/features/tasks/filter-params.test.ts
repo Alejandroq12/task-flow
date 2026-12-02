@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  countActiveFilters,
   FILTER_PARAM_KEYS,
   filterInputFromParams,
   hasActiveFilters,
@@ -151,6 +152,24 @@ describe('filterInputFromParams', () => {
       status: 'DONE',
       name: 'a',
     })
+  })
+})
+
+describe('countActiveFilters', () => {
+  it('is zero without params', () => {
+    expect(countActiveFilters(params(''))).toBe(0)
+  })
+
+  it('counts each filter that narrows the query once', () => {
+    expect(
+      countActiveFilters(
+        params('q=slack&status=TODO&estimate=TWO&tags=IOS,REACT&due=2026-08-06&owner=user-1'),
+      ),
+    ).toBe(6)
+  })
+
+  it('skips ignored values, the sort order and unrelated params', () => {
+    expect(countActiveFilters(params('q=%20&status=NOPE&tags=IOS&sort=name&layout=grid'))).toBe(1)
   })
 })
 

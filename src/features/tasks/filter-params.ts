@@ -100,10 +100,18 @@ export function filterInputFromParams(params: URLSearchParams): FilterTaskInput 
 }
 
 /**
- * True when the URL narrows the task query. Derived from the parsed input so
- * ignored values (whitespace-only search, unknown status, bad dates) do not
- * show "no tasks match your filters" or a pointless "Clear filters" button.
+ * How many filters actually narrow the task query (the tags count as one).
+ * Derived from the parsed input so ignored values (whitespace-only search,
+ * unknown status, bad dates) are not counted.
+ */
+export function countActiveFilters(params: URLSearchParams): number {
+  return Object.keys(filterInputFromParams(params)).length
+}
+
+/**
+ * True when the URL narrows the task query, so ignored values do not show
+ * "no tasks match your filters" or a pointless "Clear filters" button.
  */
 export function hasActiveFilters(params: URLSearchParams): boolean {
-  return Object.keys(filterInputFromParams(params)).length > 0
+  return countActiveFilters(params) > 0
 }
