@@ -85,7 +85,7 @@ src/
     layout/     # Structural components (Layout, Sidebar, Header, notifications bell, shortcuts dialog and keyboard shortcuts)
     ui/         # Shared, reusable UI (error boundary, alerts, toasts, dialog focus and focus fallback)
   features/     # Feature modules: components/hooks/types owned by one feature
-    tasks/      #   dashboard, task cards, task mutations
+    tasks/      #   Dashboard and My Task: board and list views, filters and sort, task form and dialogs, mutations, offline banner
     settings/   #   user profile page and theme picker
   graphql/
     generated/  # created by `npm run codegen` (do not edit by hand)
