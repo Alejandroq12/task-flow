@@ -140,4 +140,38 @@ describe('Toolbar add task', () => {
     await user.keyboard('n')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
+
+  it('ignores N while focus is inside an open filter panel', async () => {
+    const { user } = renderToolbar(
+      'grid',
+      <div>
+        <button type="button" aria-expanded="true">
+          Owner
+        </button>
+        <div>
+          <button type="button">Zoe Park</button>
+        </div>
+      </div>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Zoe Park' }))
+    await user.keyboard('n')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('still opens the dialog from a chip whose panel is open', async () => {
+    const { user } = renderToolbar(
+      'grid',
+      <div>
+        <button type="button" aria-expanded="true">
+          Owner
+        </button>
+        <div>
+          <button type="button">Zoe Park</button>
+        </div>
+      </div>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Owner' }))
+    await user.keyboard('n')
+    expect(screen.getByRole('dialog', { name: 'Create task' })).toBeInTheDocument()
+  })
 })

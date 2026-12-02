@@ -18,6 +18,15 @@ const VIEW_TOGGLES: { label: string; value: BoardLayout; Icon: ComponentType<Ico
 /** Key that opens the create-task dialog from anywhere on the page. */
 const ADD_TASK_KEY = 'n'
 
+/**
+ * Whether focus is inside the content of an open disclosure, such as a filter
+ * chip's options panel, where letters drive type-ahead instead. A letter that
+ * matches no option is left unhandled there, and must not open a dialog over
+ * the panel.
+ */
+const isInOpenPanel = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('[aria-expanded="true"] ~ *') !== null
+
 interface ToolbarProps {
   layout: BoardLayout
   onLayoutChange: (layout: BoardLayout) => void
@@ -33,7 +42,13 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
     const onKeyDown = (event: KeyboardEvent) => {
       // Stands down while typing, for modified or handled keys, and while a
       // modal dialog (this one, edit task, delete confirmation) is open.
-      if (event.key.toLowerCase() !== ADD_TASK_KEY || shouldIgnoreShortcut(event)) return
+      if (
+        event.key.toLowerCase() !== ADD_TASK_KEY ||
+        shouldIgnoreShortcut(event) ||
+        isInOpenPanel(event.target)
+      ) {
+        return
+      }
       event.preventDefault()
       setCreateOpen(true)
     }
