@@ -12,6 +12,17 @@ import { useTaskMutation } from '@/features/tasks/use-task-mutation'
 import type { ApiTask } from '@/features/tasks/types'
 import type { UpdateTaskInput } from '@/graphql/generated/graphql'
 
+/**
+ * The stored due date as the form's YYYY-MM-DD day. Due dates are saved at
+ * noon UTC (see `dueDateToIso`), so the UTC day is the one the user picked.
+ * A malformed timestamp yields '' so the form asks for a date instead of
+ * starting from a broken one.
+ */
+function calendarDayOf(iso: string): string {
+  const time = Date.parse(iso)
+  return Number.isNaN(time) ? '' : new Date(time).toISOString().slice(0, 10)
+}
+
 export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () => void }) {
   const queryClient = useQueryClient()
   const updateTask = useTaskMutation({
@@ -31,7 +42,7 @@ export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () =>
     },
   })
 
-  const initialDueDate = task.dueDate.slice(0, 10)
+  const initialDueDate = calendarDayOf(task.dueDate)
 
   return (
     <TaskForm
