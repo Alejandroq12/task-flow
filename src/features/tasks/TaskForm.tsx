@@ -12,6 +12,7 @@ import {
   TAG_META,
   TASK_TAGS,
   pointsLabel,
+  statusTitle,
 } from '@/features/tasks/task-display'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
 import { UserIcon } from '@/components/ui/icons'
@@ -136,7 +137,6 @@ export function TaskForm({
       : users.isPending
         ? 'Loading assignee…'
         : 'Unknown assignee'
-  const statusTitle = STATUS_COLUMNS.find((column) => column.status === status)?.title ?? status
   const positionNumber = Number(position)
   const positionValid =
     !showPosition ||
@@ -479,14 +479,14 @@ export function TaskForm({
           {showStatus && (
             <PopoverField
               className="order-5"
-              triggerLabel={`Status: ${statusTitle}`}
+              triggerLabel={`Status: ${statusTitle(status)}`}
               isOpen={openMenu === 'status'}
               onFocusLeave={closeMenu}
               onToggle={() => {
                 toggleMenu('status')
               }}
               triggerClassName="flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto"
-              trigger={statusTitle}
+              trigger={statusTitle(status)}
             >
               <MenuPanel title="Status" className="w-max min-w-40">
                 {STATUS_COLUMNS.map((column) => (
