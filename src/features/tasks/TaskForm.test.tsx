@@ -400,4 +400,79 @@ describe('TaskForm', () => {
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ assigneeId: 'user-2' }))
     })
   })
+
+  describe('pickers', () => {
+    it('closes an open menu with Escape before the dialog', async () => {
+      const { onClose, user } = renderForm()
+      const trigger = screen.getByRole('button', { name: 'Estimate' })
+
+      await user.click(trigger)
+      expect(screen.getByRole('group', { name: 'Estimate' })).toBeInTheDocument()
+      await user.keyboard('{Escape}')
+
+      expect(screen.queryByRole('group', { name: 'Estimate' })).not.toBeInTheDocument()
+      expect(trigger).toHaveFocus()
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('keeps only one menu open at a time', async () => {
+      const { user } = renderForm()
+
+      await user.click(screen.getByRole('button', { name: 'Estimate' }))
+      await user.click(screen.getByRole('button', { name: 'Label' }))
+
+      expect(screen.queryByRole('group', { name: 'Estimate' })).not.toBeInTheDocument()
+      expect(screen.getByRole('group', { name: 'Tag Title' })).toBeInTheDocument()
+    })
+
+    it('focuses the current choice when a menu opens', async () => {
+      const { user } = renderForm({ initialValues: { ...emptyValues, estimate: 'FOUR' } })
+
+      await user.click(screen.getByRole('button', { name: 'Estimate: 4 Points' }))
+
+      expect(screen.getByRole('button', { name: '4 Points' })).toHaveFocus()
+    })
+
+    it('keeps the label menu open while tags are toggled on and off', async () => {
+      const { user } = renderForm()
+
+      await user.click(screen.getByRole('button', { name: 'Label' }))
+      const ios = screen.getByRole('button', { name: 'IOS' })
+      await user.click(ios)
+      expect(ios).toHaveAttribute('aria-pressed', 'true')
+      await user.click(ios)
+
+      expect(ios).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByRole('group', { name: 'Tag Title' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Label' })).toHaveAttribute('aria-expanded', 'true')
+    })
+
+    it('changes the status when editing', async () => {
+      const { onSubmit, user } = renderForm({
+        showStatus: true,
+        initialValues: {
+          ...emptyValues,
+          name: 'Slack',
+          estimate: 'TWO',
+          dueDate: '2026-08-10',
+          status: 'TODO',
+        },
+      })
+
+      await user.click(screen.getByRole('button', { name: 'Status: To Do' }))
+      expect(screen.getByRole('button', { name: 'To Do' })).toHaveFocus()
+      await user.click(screen.getByRole('button', { name: 'Done' }))
+      const submit = submitButton()
+      if (submit === undefined) throw new Error('submit button missing')
+      await user.click(submit)
+
+      expect(screen.getByRole('button', { name: 'Status: Done' })).toBeInTheDocument()
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ status: 'DONE' }))
+    })
+
+    it('hides the status picker for new tasks', () => {
+      renderForm()
+      expect(screen.queryByRole('button', { name: /^Status:/ })).not.toBeInTheDocument()
+    })
+  })
 })
