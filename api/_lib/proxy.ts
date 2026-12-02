@@ -36,6 +36,12 @@ export async function proxyGraphqlRequest(
       500,
     )
   }
+  // Forms and other "simple" cross-site requests cannot send application/json
+  // without a CORS preflight, which this endpoint never grants.
+  const contentType = request.headers.get('content-type') ?? ''
+  if (!contentType.toLowerCase().startsWith('application/json')) {
+    return graphqlError('Content-Type must be application/json.', 415)
+  }
   const body = await request.text()
   try {
     const upstream = await fetch(apiUrl, {
