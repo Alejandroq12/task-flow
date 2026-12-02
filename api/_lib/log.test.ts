@@ -82,6 +82,37 @@ describe('logEvent', () => {
     })
   })
 
+  it('keeps the inner errors of an AggregateError', () => {
+    const { lastLine } = captureConsole('error')
+    const attempts = [
+      Object.assign(new Error('connect ECONNREFUSED ::1:443'), { code: 'ECONNREFUSED' }),
+      Object.assign(new Error('connect ETIMEDOUT 192.0.2.1:443'), { code: 'ETIMEDOUT' }),
+    ]
+    const cause = Object.assign(new AggregateError(attempts, ''), { code: 'ETIMEDOUT' })
+    logEvent('error', 'upstream_failed', { error: new TypeError('fetch failed', { cause }) })
+    expect(lastLine()).toMatchObject({
+      error: {
+        cause: {
+          name: 'AggregateError',
+          code: 'ETIMEDOUT',
+          errors: [
+            { message: 'connect ECONNREFUSED ::1:443', code: 'ECONNREFUSED' },
+            { message: 'connect ETIMEDOUT 192.0.2.1:443', code: 'ETIMEDOUT' },
+          ],
+        },
+      },
+    })
+  })
+
+  it('logs only the first few inner errors of a large AggregateError', () => {
+    const { lastLine } = captureConsole('error')
+    const attempts = Array.from({ length: 20 }, (_, index) => new Error(`attempt ${String(index)}`))
+    logEvent('error', 'upstream_failed', { error: new AggregateError(attempts, 'all failed') })
+    const line = lastLine() as { error: { errors: unknown[] } }
+    expect(line.error.errors).toHaveLength(5)
+    expect(line.error.errors[0]).toEqual({ name: 'Error', message: 'attempt 0' })
+  })
+
   it('passes non-Error values through unchanged', () => {
     const { lastLine } = captureConsole('error')
     logEvent('error', 'upstream_failed', { error: 'socket hang up' })
