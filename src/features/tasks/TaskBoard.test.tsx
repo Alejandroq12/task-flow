@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TaskBoard } from '@/features/tasks/TaskBoard'
+import { TaskList } from '@/features/tasks/TaskList'
 import { groupTasksByStatus } from '@/features/tasks/task-display'
 import { requestScrollToTask } from '@/features/tasks/scroll-request'
 import { makeFixtureTasks } from '@/test/fixtures'
@@ -90,6 +91,22 @@ describe('TaskBoard', () => {
     await user.click(toggle('Backlog'))
     expect(within(column('Backlog')).queryByRole('article')).not.toBeInTheDocument()
     expect(within(column('To Do')).getByRole('article')).toBeInTheDocument()
+  })
+
+  it('keeps a collapsed column collapsed in the list view and on return', async () => {
+    const user = userEvent.setup()
+    const columns = groupTasksByStatus(makeFixtureTasks())
+    const { rerender } = render(<TaskBoard columns={columns} />)
+    await user.click(toggle('Backlog'))
+
+    rerender(<TaskList columns={columns} />)
+    const group = screen.getByRole('rowgroup', { name: 'Backlog' })
+    expect(within(group).getByRole('button', { expanded: false })).toBeInTheDocument()
+    expect(screen.queryByRole('rowheader', { name: 'Slack' })).not.toBeInTheDocument()
+
+    rerender(<TaskBoard columns={columns} />)
+    expect(toggle('Backlog')).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle('To Do')).toHaveAttribute('aria-expanded', 'true')
   })
 })
 
