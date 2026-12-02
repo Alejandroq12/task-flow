@@ -31,10 +31,12 @@ const QUICK_PICKS = [
 /** Hover tint for days that are neither selected nor disabled. */
 const DAY_HOVER = 'enabled:hover:bg-neutral-2/10'
 
+// Every day carries a 1px border (in place of 1px padding), transparent unless
+// it marks today, so the today outline no longer makes its week 2px taller.
 const dayTone = (selected: boolean, isToday: boolean, inMonth: boolean) => {
-  if (selected) return 'bg-primary-4 text-neutral-1'
-  if (isToday) return `border border-primary-4 text-neutral-1 ${DAY_HOVER}`
-  return `${inMonth ? 'text-neutral-1' : 'text-neutral-2'} ${DAY_HOVER}`
+  if (selected) return 'border-transparent bg-primary-4 text-neutral-1'
+  if (isToday) return `border-primary-4 text-neutral-1 ${DAY_HOVER}`
+  return `border-transparent ${inMonth ? 'text-neutral-1' : 'text-neutral-2'} ${DAY_HOVER}`
 }
 
 interface DatePickerProps extends DayRange {
@@ -229,7 +231,7 @@ export function DatePicker({ value, onSelect, min, max }: DatePickerProps) {
                     onClick={() => {
                       onSelect(iso)
                     }}
-                    className={`w-6 rounded-xs py-px text-center text-picker disabled:opacity-40 ${dayTone(
+                    className={`w-6 rounded-xs border text-center text-picker disabled:opacity-40 ${dayTone(
                       iso === value,
                       iso === todayIso,
                       day.getMonth() === viewMonth,
