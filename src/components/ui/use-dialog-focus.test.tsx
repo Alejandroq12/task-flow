@@ -264,6 +264,25 @@ describe('useDialogFocus Tab cycle', () => {
     expect(screen.getByRole('radio', { name: 'Small' })).toHaveFocus()
   })
 
+  it('keeps same-named radios in different forms as separate stops', async () => {
+    const user = userEvent.setup()
+    render(
+      <TrapDialog>
+        <button type="button">first</button>
+        <form aria-label="Filters">
+          <input type="radio" name="size" aria-label="Filter size" />
+        </form>
+        <form aria-label="Edit">
+          <input type="radio" name="size" aria-label="Edit size" />
+        </form>
+      </TrapDialog>,
+    )
+    // Each form's radio is its own group, so the last stop is the second one.
+    screen.getByRole('button', { name: 'first' }).focus()
+    await user.tab({ shift: true })
+    expect(screen.getByRole('radio', { name: 'Edit size' })).toHaveFocus()
+  })
+
   it('moves on from any radio of a group with nothing checked', async () => {
     const user = userEvent.setup()
     render(
