@@ -2,9 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ClientError } from 'graphql-request'
 import { NotificationsContext } from '@/components/ui/notifications-context'
 import { taskKeys } from '@/features/tasks/queries'
-import { useTaskMutation } from '@/features/tasks/use-task-mutation'
+import { saveErrorHint, useTaskMutation } from '@/features/tasks/use-task-mutation'
 
 function setup(mutationFn: (input: string) => Promise<string>) {
   const queryClient = new QueryClient()
@@ -146,5 +147,26 @@ describe('useTaskMutation', () => {
     await waitFor(() => {
       expect(notify).toHaveBeenCalledWith('Could not save Broken.', 'error')
     })
+  })
+})
+
+describe('saveErrorHint', () => {
+  const clientError = (status: number) =>
+    new ClientError(
+      { status, headers: new Headers(), body: '' },
+      { query: 'mutation UpdateTask { updateTask { id } }' },
+    )
+
+  it('points at the connection when the request got no answer', () => {
+    expect(saveErrorHint(new TypeError('Failed to fetch'))).toMatch(/check your connection/i)
+    expect(saveErrorHint(null)).toMatch(/check your connection/i)
+  })
+
+  it('does not blame the connection when the server answered with an error', () => {
+    for (const status of [200, 400, 503]) {
+      expect(saveErrorHint(clientError(status))).toBe(
+        'The server could not complete it. Try again in a moment.',
+      )
+    }
   })
 })
