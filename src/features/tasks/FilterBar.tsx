@@ -137,11 +137,12 @@ export function FilterBar() {
     // Read the tags from the params being written so the toggle is applied to
     // exactly what lands in the URL alongside any other param changes.
     updateParams((params) => {
-      const current = parseTagsParam(params)
-      const next = current.includes(tag)
-        ? current.filter((item) => item !== tag)
-        : [...current, tag]
-      writeParam(params, 'tags', next.join(','))
+      const selected = new Set(parseTagsParam(params))
+      if (selected.has(tag)) selected.delete(tag)
+      else selected.add(tag)
+      // Canonical order keeps the chip label and the URL stable regardless of
+      // the order the tags were clicked in.
+      writeParam(params, 'tags', TASK_TAGS.filter((item) => selected.has(item)).join(','))
     })
   }
 
