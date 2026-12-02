@@ -35,10 +35,10 @@ const actionsWidth = 'w-14 shrink-0'
 
 const HEADERS = [
   { label: '# Task Name', className: `${nameWidth} rounded-l px-4` },
-  { label: 'Task Tags', className: `${tagsWidth} pr-4 pl-4` },
-  { label: 'Estimate', className: `${estimateWidth} pr-4 pl-4` },
-  { label: 'Task Assign Name', className: `${assigneeWidth} pr-4 pl-4` },
-  { label: 'Due Date', className: `${dueWidth} pr-4 pl-4` },
+  { label: 'Task Tags', className: `${tagsWidth} px-4` },
+  { label: 'Estimate', className: `${estimateWidth} px-4` },
+  { label: 'Task Assign Name', className: `${assigneeWidth} px-4` },
+  { label: 'Due Date', className: `${dueWidth} px-4` },
   { label: '', className: `${actionsWidth} rounded-r` },
 ]
 
@@ -50,7 +50,7 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
   return (
     <div className="flex">
       <div
-        className={`${cellBase} ${nameWidth} gap-2 border-l-4 py-1 pr-4 pl-9 ${toneBorder[due.tone]}`}
+        className={`${cellBase} ${nameWidth} gap-2 border-l-4 pr-4 pl-9 ${toneBorder[due.tone]}`}
       >
         <span className="text-body-m text-neutral-1">{twoDigits(index + 1)}</span>
         <span className="min-w-0 flex-1 truncate text-body-m text-neutral-1">{task.name}</span>
