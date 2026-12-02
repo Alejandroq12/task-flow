@@ -28,6 +28,10 @@ export function groupTasksByStatus(tasks: ApiTask[]): BoardColumn[] {
 /** Zero-pads a count to two digits, as the design shows column totals and row numbers. */
 export const twoDigits = (count: number) => String(count).padStart(2, '0')
 
+/** Spoken form of a task count, e.g. for screen readers next to a padded total. */
+export const taskCountLabel = (count: number) =>
+  `${String(count)} ${count === 1 ? 'task' : 'tasks'}`
+
 export const POINTS: Record<PointEstimate, number> = {
   ZERO: 0,
   ONE: 1,

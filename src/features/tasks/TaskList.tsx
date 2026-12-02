@@ -7,6 +7,7 @@ import {
   pointsLabel,
   TAG_META,
   tagToneClasses,
+  taskCountLabel,
   twoDigits,
   type DueTone,
 } from '@/features/tasks/task-display'
@@ -111,7 +112,10 @@ export function TaskList({ columns }: { columns: BoardColumn[] }) {
               <CaretDownIcon className="size-6 text-neutral-2" />
               <h2 className="text-body-l font-semibold text-neutral-1">
                 {column.title}{' '}
-                <span className="text-neutral-2">({twoDigits(column.tasks.length)})</span>
+                <span aria-hidden="true" className="text-neutral-2">
+                  ({twoDigits(column.tasks.length)})
+                </span>
+                <span className="sr-only">, {taskCountLabel(column.tasks.length)}</span>
               </h2>
             </div>
             {column.tasks.map((task, index) => (
