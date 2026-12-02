@@ -11,6 +11,10 @@ export const STATUS_COLUMNS: { status: Status; title: string }[] = [
   { status: 'CANCELLED', title: 'Cancelled' },
 ]
 
+/**
+ * Splits tasks into one column per status, in board order, sorting each column
+ * by its stored position and then by creation time to keep ties stable.
+ */
 export function groupTasksByStatus(tasks: ApiTask[]): BoardColumn[] {
   return STATUS_COLUMNS.map(({ status, title }) => ({
     status,
@@ -92,4 +96,9 @@ export const tagToneClasses: Record<TagTone, string> = {
   neutral: 'bg-neutral-2/10 text-neutral-1',
 }
 
+/**
+ * Converts a YYYY-MM-DD calendar day to the ISO timestamp the API stores.
+ * Noon UTC keeps the same calendar day for every timezone from UTC-12 to UTC+11,
+ * so a day picked in one place does not render as the day before elsewhere.
+ */
 export const dueDateToIso = (day: string) => new Date(`${day}T12:00:00Z`).toISOString()
