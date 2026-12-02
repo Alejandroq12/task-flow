@@ -1,5 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 
+const FOCUSABLE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]'
+
 export function useDialogFocus(onEscape: () => void) {
   const containerRef = useRef<HTMLDivElement>(null)
   // Captured once on the first render, before the dialog moves focus inside itself.
@@ -24,7 +26,7 @@ export function useDialogFocus(onEscape: () => void) {
 
   const trapFocus = (event: ReactKeyboardEvent) => {
     if (event.key !== 'Tab' || containerRef.current === null) return
-    const focusables = [...containerRef.current.querySelectorAll<HTMLElement>('button, input')]
+    const focusables = [...containerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)]
       .filter((el) => el.tabIndex !== -1 && !el.hasAttribute('disabled'))
       .filter((el) => el.getClientRects().length > 0)
     const first = focusables.at(0)
