@@ -220,6 +220,35 @@ describe('TasksView', () => {
     })
   })
 
+  describe('clear filters', () => {
+    function renderEmptyFiltered(onClearFilters?: () => void) {
+      tasksRequestMock().mockResolvedValue({ tasks: [] })
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      return render(
+        <QueryClientProvider client={queryClient}>
+          <TasksView input={{ name: 'nothing' }} filtered onClearFilters={onClearFilters} />
+        </QueryClientProvider>,
+      )
+    }
+
+    it('clears the filters and keeps focus on the results', async () => {
+      const onClearFilters = vi.fn()
+      const { container } = renderEmptyFiltered(onClearFilters)
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole('button', { name: 'Clear filters' }))
+
+      expect(onClearFilters).toHaveBeenCalledOnce()
+      // The button goes away with the empty state; focus must not fall to <body>.
+      expect(document.activeElement).toBe(container.querySelector('[tabindex="-1"]'))
+    })
+
+    it('offers no button when the page cannot clear the filters', async () => {
+      renderEmptyFiltered()
+      expect(await screen.findByText('No tasks match your filters')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+    })
+  })
+
   describe('sort order', () => {
     function renderSorted(sort: TaskSort | null) {
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
