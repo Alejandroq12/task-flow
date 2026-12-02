@@ -373,7 +373,7 @@ describe('TaskForm', () => {
       const { user } = renderForm()
 
       await user.click(screen.getByRole('button', { name: 'Assignee' }))
-      expect(await screen.findByText('Could not load users.')).toBeInTheDocument()
+      expect(await screen.findByRole('alert')).toHaveTextContent('Could not load users.')
 
       mockUsers(() => Promise.resolve({ users: makeFixtureUsers() }))
       await user.click(screen.getByRole('button', { name: 'Retry' }))

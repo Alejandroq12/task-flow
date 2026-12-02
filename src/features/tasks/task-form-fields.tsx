@@ -258,7 +258,9 @@ export function AssigneeField({
         )}
         {users.isError && (
           <div className="flex items-center justify-between gap-2 px-4 py-2 text-body-m">
-            <p className="text-primary-4">Could not load users.</p>
+            <p role="alert" className="text-primary-4">
+              Could not load users.
+            </p>
             <button
               type="button"
               disabled={users.isFetching}
