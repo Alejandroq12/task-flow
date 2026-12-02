@@ -65,7 +65,7 @@ describe('TaskCard', () => {
     render(<TaskCard task={assignedTask} />)
     const heading = screen.getByRole('heading', { level: 3, name: 'Slack' })
     expect(heading).toHaveAttribute('title', 'Slack')
-    expect(screen.getByRole('article')).toContainElement(heading)
+    expect(screen.getByRole('article', { name: 'Slack' })).toContainElement(heading)
   })
 
   it('shows the point estimate', () => {

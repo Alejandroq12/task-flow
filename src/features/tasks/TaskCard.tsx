@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from 'react'
+import { memo, useEffect, useId, useRef } from 'react'
 import { AlarmIcon } from '@/features/tasks/icons'
 import {
   dueHint,
@@ -29,6 +29,7 @@ export const TaskCard = memo(function TaskCard({ task }: { task: ApiTask }) {
   const due = taskDueInfo(task, new Date(today))
   const hint = dueHint(due)
   const cardRef = useRef<HTMLElement>(null)
+  const headingId = useId()
 
   // Bring a just-created task into view once its card renders.
   useEffect(() => {
@@ -38,12 +39,15 @@ export const TaskCard = memo(function TaskCard({ task }: { task: ApiTask }) {
   }, [task.id])
 
   return (
+    // Named by its heading, so moving between articles announces the task.
     <article
       ref={cardRef}
+      aria-labelledby={headingId}
       className="flex animate-card-in flex-col gap-4 rounded-lg bg-neutral-4 p-4"
     >
       <div className="flex h-8 items-center gap-2">
         <h3
+          id={headingId}
           title={task.name}
           className="min-w-0 flex-1 truncate text-body-l font-semibold text-neutral-1"
         >
