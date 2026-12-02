@@ -76,6 +76,27 @@ describe('DeleteTaskDialog', () => {
     expect(tasksRequestMock()).not.toHaveBeenCalled()
   })
 
+  it('closes without deleting when the backdrop is clicked', async () => {
+    const { onClose, user } = renderDialog()
+    await user.click(screen.getByRole('button', { name: 'Close dialog' }))
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(tasksRequestMock()).not.toHaveBeenCalled()
+  })
+
+  it('deletes from the keyboard by tabbing to Delete and pressing Enter', async () => {
+    const { onClose, user } = renderDialog()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus()
+    await user.keyboard('{Enter}')
+
+    expect(tasksRequestMock()).toHaveBeenCalledWith(DeleteTaskDocument, {
+      input: { id: 'task-1' },
+    })
+    await vi.waitFor(() => {
+      expect(onClose).toHaveBeenCalledOnce()
+    })
+  })
+
   it('deletes the task and drops it from every cached list', async () => {
     const { queryClient, notify, onClose, user } = renderDialog()
     await user.click(screen.getByRole('button', { name: 'Delete' }))
@@ -99,6 +120,22 @@ describe('DeleteTaskDialog', () => {
     expect(notify).toHaveBeenCalledWith('The task “Slack” could not be deleted.', 'error')
     expect(onClose).not.toHaveBeenCalled()
     expect(cachedIds(queryClient)).toEqual([['task-1', 'task-2', 'task-3', 'task-4'], ['task-1']])
+  })
+
+  it('clears the error and closes when a retry succeeds', async () => {
+    tasksRequestMock().mockRejectedValueOnce(new Error('network down'))
+    const { notify, onClose, user } = renderDialog()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    await vi.waitFor(() => {
+      expect(onClose).toHaveBeenCalledOnce()
+    })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(tasksRequestMock()).toHaveBeenCalledTimes(2)
+    expect(notify).toHaveBeenLastCalledWith('Task “Slack” deleted.', 'success')
   })
 
   it('ignores repeat clicks and dismissal while deleting', async () => {
