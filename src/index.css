@@ -135,8 +135,8 @@
   /* Light theme (data-theme is set by public/theme-init.js and src/lib/theme.ts).
      The tokens keep their roles: neutral-1 is body text, neutral-4 a raised
      surface, neutral-5 the page. Accents that appear as text are darkened so
-     they stay legible on light surfaces; primary-4 stays as is because it is
-     also the fill behind neutral-1 button labels. */
+     they reach 4.5:1 on the page, on cards and on their own 10% tints, so in
+     this theme the primary scale runs from dark (1) to light (4). */
   :root[data-theme='light'] {
     color-scheme: light;
 
@@ -147,10 +147,19 @@
     --color-neutral-5: #eceef1;
 
     --color-primary-1: #9c3227;
-    --color-primary-3: #b8402f;
+    --color-primary-3: #a3362a;
+    --color-primary-4: #ab382b;
 
     --color-secondary-4: #3f7d2a;
     --color-tertiary-4: #8a6312;
+  }
+
+  /* primary-4 is also a solid fill (buttons, the date picker header) whose
+     labels use neutral-1 and primary-1. Dark text on it would fall below
+     4.5:1, so inside a primary fill those two keep light values. */
+  :root[data-theme='light'] .bg-primary-4 {
+    --color-neutral-1: #ffffff;
+    --color-primary-1: #fbe4e1;
   }
   * {
     scrollbar-width: thin;
