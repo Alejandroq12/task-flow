@@ -77,16 +77,6 @@ export function TaskForm({
       setValues((current) => ({ ...current, [field]: value }))
     }
 
-  const { containerRef, trapFocus } = useDialogFocus(() => {
-    if (openMenu !== null) {
-      setOpenMenu(null)
-    } else if (confirmingDiscard) {
-      keepEditing()
-    } else {
-      dismiss()
-    }
-  })
-
   const isDirty = hasUnsavedChanges(initialValues, values)
   const issues = validateTaskForm(values, { checkPosition: showPosition })
   const isInvalid = (field: TaskFormField) => issues.some((issue) => issue.field === field)
@@ -118,6 +108,18 @@ export function TaskForm({
     // The prompt is about to unmount with focus inside it; land on the title.
     document.getElementById(fieldId('name'))?.focus()
   }
+
+  // Escape peels back one layer at a time: an open menu, then the discard
+  // prompt, then the dialog itself.
+  const { containerRef, trapFocus } = useDialogFocus(() => {
+    if (openMenu !== null) {
+      setOpenMenu(null)
+    } else if (confirmingDiscard) {
+      keepEditing()
+    } else {
+      dismiss()
+    }
+  })
 
   const submit = () => {
     if (isPending) return
