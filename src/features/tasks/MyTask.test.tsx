@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { NotificationsProvider } from '@/components/ui/notifications'
 import { MyTask } from '@/features/tasks/MyTask'
 import { TasksDocument } from '@/features/tasks/queries'
@@ -24,6 +24,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+  onlineManager.setOnline(true)
 })
 
 /** Stands in for Layout, which provides the grid/list choice to its routes. */
@@ -109,6 +110,18 @@ describe('MyTask', () => {
     expect(taskInputs()).toEqual([])
   })
 
+  it('says the board is waiting for a connection when offline before the profile loads', async () => {
+    onlineManager.setOnline(false)
+    renderAt('/my-task')
+    expect(screen.getByText('Waiting for a connection to load tasks…')).toBeInTheDocument()
+    expect(tasksRequestMock()).not.toHaveBeenCalled()
+
+    act(() => {
+      onlineManager.setOnline(true)
+    })
+    expect(await screen.findByText('Slack')).toBeInTheDocument()
+  })
+
   it('offers a retry when the profile fails to load', async () => {
     tasksRequestMock().mockImplementation((document: unknown) =>
       document === ProfileDocument
@@ -116,7 +129,9 @@ describe('MyTask', () => {
         : Promise.resolve({ users: [], tasks: [] }),
     )
     renderAt('/my-task')
-    expect(await screen.findByRole('alert')).toHaveTextContent(/loading your profile/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong while loading your profile. Check your connection and try again.',
+    )
     expect(taskInputs()).toEqual([])
 
     mockApiResponses()
