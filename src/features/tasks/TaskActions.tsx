@@ -175,6 +175,10 @@ export function TaskActions({ task }: { task: ApiTask }) {
   }
 
   const openDialog = (which: DialogName) => {
+    // The dialog returns focus on close to whatever was focused as it opened.
+    // That would be this menu item, which unmounts with the menu, so park
+    // focus on the trigger first.
+    triggerRef.current?.focus()
     setMenuOpen(false)
     setDialog(which)
   }
