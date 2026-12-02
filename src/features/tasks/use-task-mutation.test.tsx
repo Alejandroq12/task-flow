@@ -14,7 +14,7 @@ function setup(mutationFn: (input: string) => Promise<string>) {
   const onSuccess = vi.fn()
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
-      <NotificationsContext.Provider value={{ notify, notifications: [], markAllRead: vi.fn() }}>
+      <NotificationsContext.Provider value={{ notify, notifications: [], markAllRead: vi.fn(), clearAll: vi.fn() }}>
         {children}
       </NotificationsContext.Provider>
     </QueryClientProvider>
