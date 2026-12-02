@@ -9,7 +9,11 @@ import type { TaskSort } from '@/features/tasks/sort-tasks'
 import type { FilterTaskInput } from '@/graphql/generated/graphql'
 
 export interface TaskFilters {
-  /** API filter input derived from the URL; stable while the URL is unchanged. */
+  /**
+   * API filter input derived from the URL. It keeps its identity until the
+   * filters themselves change, so a new sort order or an unrelated param does
+   * not rebuild the task query options keyed on it.
+   */
   input: FilterTaskInput
   /** Whether any URL filter actually narrows the results. */
   filtered: boolean
@@ -20,12 +24,11 @@ export interface TaskFilters {
 /** Reads the task filters and sort order encoded in the current URL search params. */
 export function useTaskFilters(): TaskFilters {
   const [searchParams] = useSearchParams()
-  return useMemo(
-    () => ({
-      input: filterInputFromParams(searchParams),
-      filtered: hasActiveFilters(searchParams),
-      sort: parseSortParam(searchParams),
-    }),
-    [searchParams],
-  )
+  // The parsed input is small and built in a fixed key order, so its JSON is a
+  // reliable value key: equal filters give equal strings, whatever else changed.
+  const inputKey = JSON.stringify(filterInputFromParams(searchParams))
+  const input = useMemo(() => JSON.parse(inputKey) as FilterTaskInput, [inputKey])
+  const filtered = hasActiveFilters(searchParams)
+  const sort = parseSortParam(searchParams)
+  return useMemo(() => ({ input, filtered, sort }), [input, filtered, sort])
 }

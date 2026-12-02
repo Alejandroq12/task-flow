@@ -44,6 +44,30 @@ describe('useTaskFilters', () => {
     expect(result.current.input).toBe(first)
   })
 
+  it('keeps the same input when only the sort order or other params change', () => {
+    const { result } = renderHook(
+      () => ({ filters: useTaskFilters(), setSearchParams: useSearchParams()[1] }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <MemoryRouter initialEntries={['/?estimate=TWO&tags=IOS']}>{children}</MemoryRouter>
+        ),
+      },
+    )
+    const first = result.current.filters.input
+
+    act(() => {
+      result.current.setSearchParams('estimate=TWO&tags=IOS&sort=name&layout=list')
+    })
+    expect(result.current.filters.sort).toBe('name')
+    expect(result.current.filters.input).toBe(first)
+
+    // Values the parser ignores do not count as a filter change either.
+    act(() => {
+      result.current.setSearchParams('estimate=TWO&tags=IOS,NOPE&status=MAYBE&sort=name')
+    })
+    expect(result.current.filters.input).toBe(first)
+  })
+
   it('follows the URL when the filters or the sort change', () => {
     const { result } = renderHook(
       () => ({ filters: useTaskFilters(), setSearchParams: useSearchParams()[1] }),
