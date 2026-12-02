@@ -22,7 +22,7 @@ function setup(mutationFn: (input: string) => Promise<string>) {
       </NotificationsContext.Provider>
     </QueryClientProvider>
   )
-  const { result } = renderHook(
+  const { result, unmount } = renderHook(
     () =>
       useTaskMutation({
         mutationFn,
@@ -33,7 +33,7 @@ function setup(mutationFn: (input: string) => Promise<string>) {
       }),
     { wrapper },
   )
-  return { result, invalidate, notify, onClose, onSuccess }
+  return { result, unmount, queryClient, invalidate, notify, onClose, onSuccess }
 }
 
 afterEach(() => {
@@ -109,6 +109,34 @@ describe('useTaskMutation', () => {
     expect(mutationFn).toHaveBeenCalledOnce()
     expect(notify).toHaveBeenCalledWith('Saved.', 'success')
     expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('still notifies but does not close a form already gone when a queued save lands', async () => {
+    onlineManager.setOnline(false)
+    const { result, unmount, queryClient, notify, onClose, onSuccess } = setup((input) =>
+      Promise.resolve(`saved ${input}`),
+    )
+    // Stands in for the app root, whose provider stays mounted after the
+    // dialog goes and resumes paused mutations when the connection returns.
+    queryClient.mount()
+    act(() => {
+      result.current.mutate('task')
+    })
+    await waitFor(() => {
+      expect(result.current.isPaused).toBe(true)
+    })
+    // The user closed the dialog while the save waited for the connection.
+    unmount()
+
+    act(() => {
+      onlineManager.setOnline(true)
+    })
+    await waitFor(() => {
+      expect(notify).toHaveBeenCalledWith('Saved.', 'success')
+    })
+    expect(onSuccess).toHaveBeenCalledWith('saved task')
+    expect(onClose).not.toHaveBeenCalled()
+    queryClient.unmount()
   })
 
   it('builds the messages from the input when given functions', async () => {

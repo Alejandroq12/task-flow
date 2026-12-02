@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useId } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { graphqlClient } from '@/lib/graphql-client'
 import { DeleteTaskDocument, updateCachedTasks } from '@/features/tasks/queries'
@@ -10,23 +10,12 @@ import type { DeleteTaskInput } from '@/graphql/generated/graphql'
 
 export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: () => void }) {
   const queryClient = useQueryClient()
-  // Whether the dialog is still open. A delete queued offline outlives a
-  // dialog the user closed, and closing it again when the delete lands would
-  // pull focus back to the card's options button from wherever the user is.
-  const openRef = useRef(true)
-  useEffect(() => {
-    openRef.current = true
-    return () => {
-      openRef.current = false
-    }
-  }, [])
   const deleteTask = useTaskMutation({
     mutationFn: (input: DeleteTaskInput) => graphqlClient.request(DeleteTaskDocument, { input }),
     successMessage: `Task “${task.name}” deleted.`,
     errorMessage: `The task “${task.name}” could not be deleted.`,
-    onClose: () => {
-      if (openRef.current) onClose()
-    },
+    // Not called if the dialog was closed while the delete waited offline.
+    onClose,
     // Drop the card from every cached list right away instead of leaving it
     // on the board until the refetch lands.
     onSuccess: ({ deleteTask: { id } }) => {

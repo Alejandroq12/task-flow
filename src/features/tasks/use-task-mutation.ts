@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ClientError } from 'graphql-request'
 import { useNotify } from '@/components/ui/notifications-context'
@@ -16,7 +17,11 @@ export interface TaskMutationOptions<TData, TInput> {
   successMessage: TaskMutationMessage<TInput>
   /** Bell notification on failure (errors never toast); the caller renders any inline error. */
   errorMessage: TaskMutationMessage<TInput>
-  /** Closes the modal or dialog that triggered the mutation. */
+  /**
+   * Closes the modal or dialog that triggered the mutation. Skipped when the
+   * mutation finishes after that dialog is gone (closed while the save was
+   * queued offline), so a late success does not move focus around.
+   */
   onClose: () => void
   /** Runs after a success, before the form closes. */
   onSuccess?: (data: TData) => void
@@ -53,13 +58,22 @@ export function useTaskMutation<TData, TInput>({
 }: TaskMutationOptions<TData, TInput>) {
   const queryClient = useQueryClient()
   const notify = useNotify()
+  // A queued mutation outlives the component that started it, and so do these
+  // callbacks; the toast and the cache update still apply, closing does not.
+  const mountedRef = useRef(false)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   return useMutation({
     mutationFn,
     onSuccess: (data, input) => {
       onSuccess?.(data)
       notify(messageFor(successMessage, input), 'success')
-      onClose()
+      if (mountedRef.current) onClose()
     },
     onError: (_error, input) => {
       notify(messageFor(errorMessage, input), 'error')
