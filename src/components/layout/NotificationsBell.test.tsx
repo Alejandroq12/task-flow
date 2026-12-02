@@ -41,6 +41,26 @@ describe('NotificationsBell', () => {
     expect(screen.getByText('No notifications yet.')).toBeInTheDocument()
   })
 
+  it('offers Clear all only while there is something to clear', () => {
+    const bell = renderBell()
+    fireEvent.click(bell)
+    expect(screen.queryByRole('button', { name: 'Clear all' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'emit' }))
+    expect(screen.getByRole('button', { name: 'Clear all' })).toBeInTheDocument()
+  })
+
+  it('counts notifications that arrive after the panel closes as unread again', () => {
+    const bell = renderBell()
+    fireEvent.click(screen.getByRole('button', { name: 'emit' }))
+    fireEvent.click(bell)
+    fireEvent.click(bell)
+    expect(bell).toHaveAccessibleName('Notifications')
+
+    fireEvent.click(screen.getByRole('button', { name: 'emit' }))
+    expect(bell).toHaveAccessibleName('Notifications, 2 unread')
+  })
+
   it('announces the unread count and clears it on open', () => {
     const bell = renderBell()
     fireEvent.click(screen.getByRole('button', { name: 'emit' }))
