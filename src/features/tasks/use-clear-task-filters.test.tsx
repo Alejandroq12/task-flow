@@ -14,10 +14,13 @@ function ClearButton() {
 }
 
 function renderAt(url: string) {
-  const router = createMemoryRouter([{ path: '/', element: <ClearButton /> }], {
-    initialEntries: ['/other', url],
-    initialIndex: 1,
-  })
+  const router = createMemoryRouter(
+    [
+      { path: '/', element: <ClearButton /> },
+      { path: '/other', element: <p>Other page</p> },
+    ],
+    { initialEntries: ['/other', url], initialIndex: 1 },
+  )
   render(<RouterProvider router={router} />)
   return { router, user: userEvent.setup() }
 }
@@ -37,6 +40,6 @@ describe('useClearTaskFilters', () => {
     expect(router.state.historyAction).toBe('REPLACE')
 
     await router.navigate(-1)
-    expect(router.state.location.pathname).toBe('/other')
+    expect(await screen.findByText('Other page')).toBeInTheDocument()
   })
 })
