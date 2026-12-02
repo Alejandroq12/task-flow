@@ -343,6 +343,17 @@ describe('FilterBar closing panels', () => {
 
     expect(screen.queryByRole('group', { name: 'Status' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Close menu' })).not.toBeInTheDocument()
+    expect(chip('Status')).toHaveFocus()
+  })
+
+  it('returns focus to the chip when the backdrop is clicked from inside the panel', async () => {
+    const user = renderBar()
+    await user.click(chip('Estimate'))
+    await user.tab()
+    await user.click(screen.getByRole('button', { name: 'Close menu' }))
+
+    expect(screen.queryByRole('group', { name: 'Estimate' })).not.toBeInTheDocument()
+    expect(chip('Estimate')).toHaveFocus()
   })
 
   it('closes once focus tabs past the last option', async () => {

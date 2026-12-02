@@ -152,6 +152,12 @@ export function FilterBar() {
           type="button"
           aria-label="Close menu"
           tabIndex={-1}
+          // Taking focus on mouse-down would blur the open chip, which dismisses
+          // the panel and unmounts this button before its click lands, dropping
+          // focus to the page. Leave focus where it is and let the click close.
+          onMouseDown={(event) => {
+            event.preventDefault()
+          }}
           onClick={closeMenu}
           // Below lg the due-date picker is a centred modal: dim the page behind it
           // like the app's other dialogs and lift the backdrop over the board's
