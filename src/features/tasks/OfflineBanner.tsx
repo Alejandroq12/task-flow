@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useIsOnline } from '@/features/tasks/use-is-online'
+import { useQueuedSaveCount } from '@/features/tasks/use-queued-saves'
 
 /** How long "You are back online." stays in the live region. */
 export const BACK_ONLINE_MESSAGE_MS = 5000
@@ -10,6 +11,7 @@ export const BACK_ONLINE_MESSAGE_MS = 5000
  */
 export function OfflineBanner() {
   const isOnline = useIsOnline()
+  const queued = useQueuedSaveCount()
   // Remembered so the return of the connection is announced too; the banner
   // simply vanishing tells a screen reader user nothing.
   const [wasOffline, setWasOffline] = useState(!isOnline)
@@ -47,6 +49,13 @@ export function OfflineBanner() {
         <>
           <p className="font-semibold">You are offline.</p>
           <p>Tasks may be out of date. Changes you save will be sent once you are back online.</p>
+          {queued > 0 && (
+            <p>
+              {queued === 1
+                ? '1 change is waiting to be sent.'
+                : `${String(queued)} changes are waiting to be sent.`}
+            </p>
+          )}
         </>
       )}
     </div>

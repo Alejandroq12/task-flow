@@ -2,6 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import { onlineManager } from '@tanstack/react-query'
 import { BACK_ONLINE_MESSAGE_MS, OfflineBanner } from '@/features/tasks/OfflineBanner'
+import { createQueryWrapper } from '@/test/query'
+
+/** Renders the banner inside a query client, which counts the queued saves. */
+function renderBanner() {
+  const { queryClient, wrapper } = createQueryWrapper()
+  return { ...render(<OfflineBanner />, { wrapper }), queryClient }
+}
 
 afterEach(() => {
   onlineManager.setOnline(true)
@@ -10,12 +17,12 @@ afterEach(() => {
 
 describe('OfflineBanner', () => {
   it('shows nothing while online', () => {
-    const { container } = render(<OfflineBanner />)
+    const { container } = renderBanner()
     expect(container.textContent).toBe('')
   })
 
   it('announces in a region that stays mounted when the connection drops', () => {
-    const { container } = render(<OfflineBanner />)
+    const { container } = renderBanner()
     const region = container.querySelector('[aria-live="polite"]')
     expect(region).toBeEmptyDOMElement()
 
@@ -33,7 +40,7 @@ describe('OfflineBanner', () => {
   })
 
   it('announces when the connection returns', () => {
-    const { container } = render(<OfflineBanner />)
+    const { container } = renderBanner()
     expect(screen.queryByText('You are back online.')).not.toBeInTheDocument()
 
     act(() => {
@@ -49,7 +56,7 @@ describe('OfflineBanner', () => {
 
   it('clears the back-online message after a few seconds', () => {
     vi.useFakeTimers()
-    const { container } = render(<OfflineBanner />)
+    const { container } = renderBanner()
     act(() => {
       onlineManager.setOnline(false)
     })
@@ -69,7 +76,7 @@ describe('OfflineBanner', () => {
 
   it('keeps the offline notice when the connection drops again before the message clears', () => {
     vi.useFakeTimers()
-    render(<OfflineBanner />)
+    renderBanner()
     act(() => {
       onlineManager.setOnline(false)
     })
@@ -87,13 +94,33 @@ describe('OfflineBanner', () => {
 
   it('shows straight away when mounted offline', () => {
     onlineManager.setOnline(false)
-    render(<OfflineBanner />)
+    renderBanner()
     expect(screen.getByText('You are offline.')).toBeInTheDocument()
   })
 
   it('does not add a second status to the page', () => {
     onlineManager.setOnline(false)
-    render(<OfflineBanner />)
+    renderBanner()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('says how many changes are waiting to be sent', async () => {
+    const { queryClient } = renderBanner()
+    const queueSave = () => {
+      void queryClient
+        .getMutationCache()
+        .build(queryClient, { mutationFn: () => Promise.resolve() })
+        .execute(undefined)
+    }
+    act(() => {
+      onlineManager.setOnline(false)
+      queueSave()
+    })
+    expect(await screen.findByText('1 change is waiting to be sent.')).toBeInTheDocument()
+
+    act(() => {
+      queueSave()
+    })
+    expect(await screen.findByText('2 changes are waiting to be sent.')).toBeInTheDocument()
   })
 })
