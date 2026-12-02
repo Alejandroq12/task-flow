@@ -47,6 +47,27 @@ describe('useDialogFocus', () => {
     expect(onEscape).not.toHaveBeenCalled()
   })
 
+  it('leaves Escape to a control inside that already handled it', () => {
+    const onEscape = vi.fn()
+    function DialogWithPopup() {
+      const { containerRef, trapFocus } = useDialogFocus(onEscape)
+      return (
+        <div ref={containerRef} onKeyDown={trapFocus}>
+          <input
+            aria-label="search"
+            autoFocus
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') event.preventDefault()
+            }}
+          />
+        </div>
+      )
+    }
+    render(<DialogWithPopup />)
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'search' }), { key: 'Escape' })
+    expect(onEscape).not.toHaveBeenCalled()
+  })
+
   it('uses the latest onEscape after a re-render', () => {
     const first = vi.fn()
     const second = vi.fn()
