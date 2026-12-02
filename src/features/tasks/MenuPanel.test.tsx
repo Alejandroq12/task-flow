@@ -37,6 +37,27 @@ describe('MenuPanel', () => {
     expect(screen.getByRole('button', { name: 'Four' })).toHaveFocus()
   })
 
+  it('jumps to the next option starting with a typed letter', async () => {
+    const user = userEvent.setup()
+    render(
+      <MenuPanel title="Assign To..." className="">
+        <button type="button">Ana</button>
+        <button type="button">Bob</button>
+        <button type="button">Alex</button>
+      </MenuPanel>,
+    )
+    screen.getByRole('button', { name: 'Ana' }).focus()
+
+    await user.keyboard('a')
+    expect(screen.getByRole('button', { name: 'Alex' })).toHaveFocus()
+
+    await user.keyboard('A')
+    expect(screen.getByRole('button', { name: 'Ana' })).toHaveFocus()
+
+    await user.keyboard('b')
+    expect(screen.getByRole('button', { name: 'Bob' })).toHaveFocus()
+  })
+
   it('jumps to the first and last option with Home and End', async () => {
     const user = userEvent.setup()
     renderPanel()

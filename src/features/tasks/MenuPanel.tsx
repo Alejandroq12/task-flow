@@ -16,14 +16,36 @@ function nextIndex(key: string, current: number, count: number): number | null {
   }
 }
 
-/** Lets arrow, Home and End keys move focus between the panel's options. */
+/**
+ * Type-ahead: index of the next option after `current` whose text starts with
+ * the typed character, wrapping around, or null when the key is not a letter
+ * or digit or nothing matches.
+ */
+function matchIndex(event: KeyboardEvent, options: HTMLElement[], current: number): number | null {
+  if (event.ctrlKey || event.metaKey || event.altKey || !/^[\p{L}\p{N}]$/u.test(event.key)) {
+    return null
+  }
+  const char = event.key.toLocaleLowerCase()
+  for (let step = 1; step <= options.length; step++) {
+    const index = (current + step) % options.length
+    const text = options[index]?.textContent ?? ''
+    if (text.trim().toLocaleLowerCase().startsWith(char)) return index
+  }
+  return null
+}
+
+/**
+ * Lets arrow, Home and End keys move focus between the panel's options, and a
+ * typed letter jump to the next option starting with it.
+ */
 function navigateOptions(event: KeyboardEvent<HTMLDivElement>) {
   const options = [
     ...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
   ]
   if (options.length === 0) return
   const current = options.findIndex((option) => option === document.activeElement)
-  const target = nextIndex(event.key, current, options.length)
+  const target =
+    nextIndex(event.key, current, options.length) ?? matchIndex(event, options, current)
   if (target === null) return
   event.preventDefault()
   options[target]?.focus()
