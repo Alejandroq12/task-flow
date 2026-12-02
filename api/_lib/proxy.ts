@@ -183,6 +183,9 @@ async function forwardToUpstream(
       status,
       headers: {
         'content-type': 'application/json',
+        // Shown in the browser's network panel next to the request's total
+        // time, so a slow call can be told apart: the API or the way there.
+        'server-timing': `upstream;dur=${String(Date.now() - startedAt)}`,
         // Task data is per-account and changes constantly: never let a CDN or
         // the browser cache serve a stale or someone else's response.
         'cache-control': 'no-store',

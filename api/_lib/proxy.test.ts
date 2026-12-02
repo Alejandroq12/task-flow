@@ -514,6 +514,11 @@ describe('proxyGraphqlRequest', () => {
     expect(await response.json()).toEqual({ data: { users: [] } })
   })
 
+  it('reports the upstream round trip in Server-Timing', async () => {
+    const response = await proxyGraphqlRequest(appRequest(), config)
+    expect(response.headers.get('server-timing')).toMatch(/^upstream;dur=\d+$/)
+  })
+
   it('does not pass upstream headers such as cookies on to the browser', async () => {
     fetchMock.mockResolvedValue(
       Response.json({ data: { users: [] } }, { headers: { 'set-cookie': 'session=upstream' } }),
