@@ -1,12 +1,26 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentType, type KeyboardEvent } from 'react'
+import type { IconProps } from '@/components/ui/icons'
 import { DotsIcon, EditIcon, TrashIcon } from '@/features/tasks/icons'
 import { EditTaskModal } from '@/features/tasks/EditTaskModal'
 import { DeleteTaskDialog } from '@/features/tasks/DeleteTaskDialog'
 import type { ApiTask } from '@/features/tasks/types'
 
+type DialogName = 'edit' | 'delete'
+
+interface MenuItem {
+  dialog: DialogName
+  label: string
+  Icon: ComponentType<IconProps>
+}
+
+const MENU_ITEMS: MenuItem[] = [
+  { dialog: 'edit', label: 'Edit', Icon: EditIcon },
+  { dialog: 'delete', label: 'Delete', Icon: TrashIcon },
+]
+
 export function TaskActions({ task }: { task: ApiTask }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
+  const [dialog, setDialog] = useState<DialogName | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const triggerId = useId()
@@ -42,7 +56,7 @@ export function TaskActions({ task }: { task: ApiTask }) {
     target.focus()
   }
 
-  const openDialog = (which: 'edit' | 'delete') => {
+  const openDialog = (which: DialogName) => {
     setMenuOpen(false)
     setDialog(which)
   }
@@ -97,30 +111,21 @@ export function TaskActions({ task }: { task: ApiTask }) {
             onKeyDown={moveFocus}
             className="absolute top-full right-0 z-20 mt-1 flex w-max flex-col rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large"
           >
-            <button
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              onClick={() => {
-                openDialog('edit')
-              }}
-              className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
-            >
-              <EditIcon className="size-6" />
-              Edit
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              onClick={() => {
-                openDialog('delete')
-              }}
-              className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
-            >
-              <TrashIcon className="size-6" />
-              Delete
-            </button>
+            {MENU_ITEMS.map(({ dialog: which, label, Icon }) => (
+              <button
+                key={which}
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                onClick={() => {
+                  openDialog(which)
+                }}
+                className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+              >
+                <Icon className="size-6" />
+                {label}
+              </button>
+            ))}
           </div>
         </>
       )}
