@@ -272,6 +272,8 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
         <button
           type="button"
           onClick={() => {
+            // Bring today into view for callers that keep the picker open.
+            showMonthOf(today)
             onSelect(todayIso)
           }}
           className="text-picker text-primary-4"
