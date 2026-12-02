@@ -36,6 +36,12 @@ export default defineConfig(
       eqeqeq: ['error', 'smart'],
       // Deliberate error reporting stays; stray debug logging does not ship.
       'no-console': ['error', { allow: ['error', 'warn'] }],
+      // A switch over a union (task status, estimate, tag) must handle every
+      // member, so a value added by codegen fails lint instead of falling through.
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        { considerDefaultExhaustiveForUnions: true },
+      ],
     },
   },
   {
