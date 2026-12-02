@@ -2,7 +2,7 @@ import { OperationTypeNode } from 'graphql'
 import { type AllowedOperation, findAllowedOperation } from './allowlist.js'
 import { graphqlError } from './graphql-error.js'
 import { logEvent } from './log.js'
-import { isLocalhost } from './loopback.js'
+import { apiUrlProblem } from './loopback.js'
 import { isSameOriginRequest } from './origin.js'
 import { clientIp, type RateLimiter } from './rate-limit.js'
 import { readBodyWithLimit } from './read-body.js'
@@ -225,7 +225,8 @@ export async function proxyGraphqlRequest(
       'Missing API_URL / API_TOKEN — set them in .env.local or the Vercel project settings.',
     )
   }
-  if (!URL.canParse(apiUrl)) {
+  const urlProblem = apiUrlProblem(apiUrl, { allowInsecureLocalhost })
+  if (urlProblem === 'invalid') {
     return reject(
       request,
       500,
@@ -233,8 +234,7 @@ export async function proxyGraphqlRequest(
       'API_URL is not a valid absolute URL — check the server environment.',
     )
   }
-  const { protocol, hostname } = new URL(apiUrl)
-  if (protocol !== 'https:' && !(allowInsecureLocalhost && isLocalhost(hostname))) {
+  if (urlProblem === 'insecure') {
     return reject(
       request,
       500,
