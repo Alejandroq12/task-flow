@@ -157,8 +157,12 @@ describe('TasksView', () => {
     )
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
-    // The button reports the retry in flight instead of inviting more clicks.
-    expect(await screen.findByRole('button', { name: 'Retrying…' })).toBeDisabled()
+    // The button reports the retry in flight instead of inviting more clicks,
+    // and stays focusable (aria-disabled) so keyboard focus is not dropped.
+    expect(await screen.findByRole('button', { name: 'Retrying…' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
 
     act(() => {
       resolve({ tasks: makeFixtureTasks() })
