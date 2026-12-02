@@ -22,6 +22,8 @@ import type { PointEstimate, Status, TaskTag } from '@/graphql/generated/graphql
 
 const ESTIMATES = Object.keys(POINTS) as PointEstimate[]
 const ALL_TAGS = Object.keys(TAG_META) as TaskTag[]
+/** Largest value a GraphQL Int (signed 32-bit) can carry. */
+const MAX_POSITION = 2_147_483_647
 
 type MenuName = 'estimate' | 'assignee' | 'label' | 'status' | 'date' | null
 
@@ -107,13 +109,17 @@ export function TaskForm({
   const statusTitle = STATUS_COLUMNS.find((column) => column.status === status)?.title ?? status
   const positionNumber = Number(position)
   const positionValid =
-    !showPosition || (position !== '' && Number.isInteger(positionNumber) && positionNumber >= 0)
+    !showPosition ||
+    (position !== '' &&
+      Number.isInteger(positionNumber) &&
+      positionNumber >= 0 &&
+      positionNumber <= MAX_POSITION)
   const nameMissing = name.trim().length === 0
   const missing = [
     nameMissing ? 'A task title is required.' : null,
     estimate === null ? 'An estimate is required.' : null,
     dueDate === '' ? 'A due date is required.' : null,
-    positionValid ? null : 'Position must be a whole number, zero or greater.',
+    positionValid ? null : 'Position must be a whole number from 0 to 2,147,483,647.',
   ].filter((message): message is string => message !== null)
   const canSubmit = missing.length === 0
   const invalidProps = (invalid: boolean) =>
@@ -426,6 +432,7 @@ export function TaskForm({
               <input
                 type="number"
                 min="0"
+                max={MAX_POSITION}
                 step="1"
                 aria-label="Position"
                 {...invalidProps(!positionValid)}
