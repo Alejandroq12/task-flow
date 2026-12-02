@@ -60,7 +60,8 @@ export default defineConfig(({ command, mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
-      include: ['src/**/*.test.{ts,tsx}'],
+      // api/ tests opt into the node environment with a @vitest-environment docblock.
+      include: ['src/**/*.test.{ts,tsx}', 'api/**/*.test.ts'],
     },
   }
 })
