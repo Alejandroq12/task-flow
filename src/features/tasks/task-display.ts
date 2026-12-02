@@ -55,6 +55,10 @@ export type DueTone = 'primary' | 'tertiary' | 'secondary'
 
 export function dueInfo(dueDate: string): { label: string; overdue: boolean; tone: DueTone } {
   const due = new Date(dueDate)
+  // A malformed timestamp would otherwise render as "NaN INVALID DATE, NaN".
+  if (Number.isNaN(due.getTime())) {
+    return { label: 'NO DUE DATE', overdue: false, tone: 'secondary' }
+  }
   const now = new Date()
   const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
   const dayDiff = Math.round((startOfDay(due) - startOfDay(now)) / 86_400_000)
