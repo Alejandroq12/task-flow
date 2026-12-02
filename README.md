@@ -105,6 +105,8 @@ No test talks to the network. Tests replace the GraphQL client with `vi.mock('@/
 - `match-media.ts`: jsdom has no `matchMedia`; `stubMatchMedia(true | false | (query) => boolean)` provides one whose answer `setMatches()` can flip, firing `change` only on the queries whose result changed, for theme and breakpoint tests.
 - `setup.ts` (loaded before every test file): registers the jest-dom matchers and, after each test, unmounts what it rendered and removes any element a test appended by hand, switches back to real timers, removes stubbed globals and env vars, restores `vi.spyOn` spies, puts TanStack Query back online, empties local and session storage and removes the applied theme from `<html>`, so no test inherits another's stray elements, frozen clock, stubbed `matchMedia`, silenced console, offline state, saved layout, theme or collapsed columns.
 
+To run part of the suite, pass a file-name filter and, optionally, a test-name pattern: `npm test -- TaskForm` runs every test file whose path contains `TaskForm`, and `npm run test:watch -- TaskForm -t "Ctrl+Enter"` keeps re-running just the matching tests while you edit.
+
 `npm run test:coverage` prints V8 coverage per file. CI runs the suite that way, adds the totals to the run summary and uploads the browsable HTML report as the `coverage-report` artifact.
 
 ## Rationale & Decisions
