@@ -191,4 +191,18 @@ describe('DeleteTaskDialog', () => {
     ).toBeInTheDocument()
     expect(tasksRequestMock()).not.toHaveBeenCalled()
   })
+
+  it('asks before the page unloads only while a delete is waiting', async () => {
+    onlineManager.setOnline(false)
+    const { user } = renderDialog()
+    const beforeDelete = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(beforeDelete)
+    expect(beforeDelete.defaultPrevented).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await screen.findByRole('button', { name: 'Waiting for connection…' })
+    const whileWaiting = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(whileWaiting)
+    expect(whileWaiting.defaultPrevented).toBe(true)
+  })
 })
