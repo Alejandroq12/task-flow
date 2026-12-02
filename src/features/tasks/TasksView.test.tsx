@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TasksView } from '@/features/tasks/TasksView'
 import { makeFixtureTasks, tasksRequestMock } from '@/test/fixtures'
@@ -55,5 +56,81 @@ describe('TasksView', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/could not be refreshed/i)
     expect(screen.getByText('Slack')).toBeInTheDocument()
+  })
+
+  it('announces loading while the first request is in flight', () => {
+    tasksRequestMock().mockImplementation(() => new Promise(() => undefined))
+    renderView({})
+    expect(screen.getByRole('status')).toHaveTextContent(/loading tasks/i)
+  })
+
+  it('groups the tasks into one board column per status', async () => {
+    renderView({})
+    const inProgress = await screen.findByRole('region', { name: 'In Progress' })
+    expect(within(inProgress).getByText('Samsung')).toBeInTheDocument()
+    expect(within(inProgress).getByText('Tesla')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Done' })).getByText('No tasks')).toBeVisible()
+  })
+
+  it('renders a table in the list layout', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TasksView input={{}} layout="list" />
+      </QueryClientProvider>,
+    )
+    const table = await screen.findByRole('table', { name: 'Tasks' })
+    expect(within(table).getByText('Slack')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Backlog' })).not.toBeInTheDocument()
+  })
+
+  it('keeps only tasks created by the chosen owner', async () => {
+    renderView({ ownerId: 'user-1' })
+    expect(await screen.findByText('Slack')).toBeInTheDocument()
+    expect(screen.getByText('Samsung')).toBeInTheDocument()
+    expect(screen.queryByText('Twitter')).not.toBeInTheDocument()
+    expect(screen.queryByText('Tesla')).not.toBeInTheDocument()
+  })
+
+  it('suggests creating a task when there are none', async () => {
+    tasksRequestMock().mockResolvedValue({ tasks: [] })
+    renderView({})
+    expect(await screen.findByRole('status')).toHaveTextContent(/no tasks found/i)
+    expect(screen.getByRole('status')).toHaveTextContent(/create a task/i)
+  })
+
+  it('suggests loosening the filters when they match nothing', async () => {
+    tasksRequestMock().mockResolvedValue({ tasks: [] })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TasksView input={{ name: 'nothing' }} filtered />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByRole('status')).toHaveTextContent(/no tasks match your filters/i)
+  })
+
+  it('offers a retry when the first load fails and recovers on success', async () => {
+    tasksRequestMock().mockRejectedValue(new Error('network down'))
+    renderView({})
+    expect(await screen.findByRole('alert')).toHaveTextContent(/something went wrong/i)
+
+    let resolve: (value: unknown) => void = () => undefined
+    tasksRequestMock().mockImplementation(
+      () =>
+        new Promise((settle) => {
+          resolve = settle
+        }),
+    )
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    // The button reports the retry in flight instead of inviting more clicks.
+    expect(await screen.findByRole('button', { name: 'Retrying…' })).toBeDisabled()
+
+    act(() => {
+      resolve({ tasks: makeFixtureTasks() })
+    })
+    expect(await screen.findByText('Slack')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
