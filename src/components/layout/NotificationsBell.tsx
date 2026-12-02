@@ -2,6 +2,8 @@ import { useId, useState } from 'react'
 import { BellIcon } from '@/components/ui/icons'
 import { useNotifications } from '@/components/ui/notifications-context'
 
+const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
+
 export function NotificationsBell() {
   const { notifications, markAllRead } = useNotifications()
   const [open, setOpen] = useState(false)
@@ -73,8 +75,18 @@ export function NotificationsBell() {
                       item.tone === 'error' ? 'border-primary-4' : 'border-secondary-4'
                     }`}
                   >
-                    <span className="sr-only">{item.tone === 'error' ? 'Error: ' : 'Success: '}</span>
-                    {item.message}
+                    <p>
+                      <span className="sr-only">
+                        {item.tone === 'error' ? 'Error: ' : 'Success: '}
+                      </span>
+                      {item.message}
+                    </p>
+                    <time
+                      dateTime={new Date(item.createdAt).toISOString()}
+                      className="text-body-s text-neutral-2"
+                    >
+                      {timeFormat.format(item.createdAt)}
+                    </time>
                   </li>
                 ))}
               </ul>

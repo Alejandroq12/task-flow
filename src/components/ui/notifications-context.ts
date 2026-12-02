@@ -5,6 +5,8 @@ export interface AppNotification {
   message: string
   tone: 'success' | 'error'
   read: boolean
+  /** Epoch milliseconds when `notify` was called. */
+  createdAt: number
 }
 
 export type Notify = (message: string, tone: AppNotification['tone']) => void

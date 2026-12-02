@@ -18,7 +18,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const notify = useCallback<Notify>((message, tone) => {
     const id = nextId.current
     nextId.current += 1
-    const notification: AppNotification = { id, message, tone, read: false }
+    const notification: AppNotification = { id, message, tone, read: false, createdAt: Date.now() }
     setNotifications((current) => [notification, ...current].slice(0, MAX_HISTORY))
     if (tone === 'success') setToasts((current) => [...current, notification])
   }, [])
