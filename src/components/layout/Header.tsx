@@ -96,6 +96,7 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
           type="text"
           aria-label="Search"
           placeholder="Search"
+          enterKeyHint="search"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
