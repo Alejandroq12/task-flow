@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type Ref } from 'react'
 
 /**
  * Inline "Discard unsaved changes?" confirmation shown in place of the form's
@@ -8,9 +8,12 @@ import { useId } from 'react'
 export function DiscardPrompt({
   onKeepEditing,
   onDiscard,
+  keepEditingRef,
 }: {
   onKeepEditing: () => void
   onDiscard: () => void
+  /** The Keep editing button, so the form can bring focus back to the question. */
+  keepEditingRef?: Ref<HTMLButtonElement>
 }) {
   const questionId = useId()
 
@@ -24,6 +27,7 @@ export function DiscardPrompt({
         Discard unsaved changes?
       </p>
       <button
+        ref={keepEditingRef}
         type="button"
         autoFocus
         onClick={onKeepEditing}

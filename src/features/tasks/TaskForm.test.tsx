@@ -455,6 +455,20 @@ describe('TaskForm', () => {
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
     })
 
+    it('brings focus back to the question when close is pressed again', async () => {
+      const { onClose, user } = renderForm()
+      const [, closeButton] = screen.getAllByRole('button', { name: 'Close dialog' })
+      if (closeButton === undefined) throw new Error('close button missing')
+
+      await user.type(screen.getByRole('textbox', { name: 'Task name' }), 'Draft')
+      await user.click(closeButton)
+      await user.click(closeButton)
+
+      expect(screen.getByRole('button', { name: 'Keep editing' })).toHaveFocus()
+      expect(screen.getAllByRole('alertdialog')).toHaveLength(1)
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
     it('dismisses the prompt with Escape instead of closing', async () => {
       const { onClose, user } = renderForm()
 

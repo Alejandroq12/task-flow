@@ -76,6 +76,7 @@ export function TaskForm({
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
   /** The control focused when the discard prompt opened. */
   const promptOpenerRef = useRef<HTMLElement | null>(null)
+  const keepEditingRef = useRef<HTMLButtonElement>(null)
   const fieldIdPrefix = useId()
   const fieldId = (field: TaskFormField) => `${fieldIdPrefix}-${field}`
   const titleId = fieldId('name')
@@ -124,10 +125,14 @@ export function TaskForm({
       onClose()
       return
     }
-    if (!confirmingDiscard) {
-      const active = document.activeElement
-      promptOpenerRef.current = active instanceof HTMLElement ? active : null
+    if (confirmingDiscard) {
+      // Closing again (the mobile X, the backdrop) while the question waits:
+      // bring the user back to it rather than doing nothing they can perceive.
+      keepEditingRef.current?.focus()
+      return
     }
+    const active = document.activeElement
+    promptOpenerRef.current = active instanceof HTMLElement ? active : null
     setConfirmingDiscard(true)
   }
 
@@ -330,7 +335,11 @@ export function TaskForm({
             />
           )}
           {confirmingDiscard ? (
-            <DiscardPrompt onKeepEditing={keepEditing} onDiscard={onClose} />
+            <DiscardPrompt
+              keepEditingRef={keepEditingRef}
+              onKeepEditing={keepEditing}
+              onDiscard={onClose}
+            />
           ) : (
             <div className="hidden items-center gap-6 self-end lg:flex">
               <button
