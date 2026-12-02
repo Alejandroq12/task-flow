@@ -1,40 +1,10 @@
 /// <reference types="vitest/config" />
 import { fileURLToPath } from 'node:url'
-import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { isLocalhost } from './api/_lib/loopback.ts'
-import { proxyGraphqlRequest, type GraphqlProxyConfig } from './api/_lib/proxy.ts'
-import { toNodeMiddleware } from './api/_lib/node-middleware.ts'
-
-/**
- * Serves `/graphql` with the same guarded handler as the Vercel function
- * (`api/graphql.ts`), so dev and preview enforce the same origin check,
- * operation allowlist and size limits as production.
- */
-function graphqlProxy(config: GraphqlProxyConfig): Plugin {
-  const proxy = toNodeMiddleware((request) => proxyGraphqlRequest(request, config))
-  // Connect matches `/graphql` as a path prefix and strips it from req.url, so
-  // `/graphql/anything` would reach the proxy too. Vercel only rewrites the
-  // exact path; let anything deeper fall through to Vite like it does there.
-  const middleware: typeof proxy = (req, res, next) => {
-    const rest = (req.url ?? '/').split('?')[0]
-    if (rest !== '/' && rest !== '') {
-      next()
-      return
-    }
-    proxy(req, res, next)
-  }
-  return {
-    name: 'task-flow:graphql-proxy',
-    configureServer(server) {
-      server.middlewares.use('/graphql', middleware)
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use('/graphql', middleware)
-    },
-  }
-}
+import { graphqlProxy } from './api/_lib/vite-plugin.ts'
 
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
