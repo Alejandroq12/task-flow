@@ -41,7 +41,7 @@ export function NotificationsBell() {
       <button
         ref={toggleRef}
         type="button"
-        aria-label={hasUnread ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        aria-label={hasUnread ? `Notifications, ${String(unreadCount)} unread` : 'Notifications'}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={toggle}
