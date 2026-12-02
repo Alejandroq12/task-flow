@@ -164,6 +164,15 @@ export async function proxyGraphqlRequest(
         502,
       )
     }
+    // Relayed as-is, but a rejected token or a failing API needs someone to act,
+    // and nothing else would record it: the client only shows a message.
+    if (upstream.status === 401 || upstream.status === 403 || upstream.status >= 500) {
+      logEvent('error', 'upstream_error_status', {
+        operation: operation.name,
+        status: upstream.status,
+        durationMs: Date.now() - startedAt,
+      })
+    }
     return new Response(await upstream.text(), {
       status: upstream.status,
       // Task data is per-account and changes constantly: never let a CDN or

@@ -218,6 +218,25 @@ describe('proxyGraphqlRequest', () => {
     })
   })
 
+  it.each([401, 403, 500])('logs an upstream %i reply it relays', async (status) => {
+    fetchMock.mockResolvedValue(Response.json({ errors: [{ message: 'nope' }] }, { status }))
+    const response = await proxyGraphqlRequest(appRequest(), config)
+    expect(response.status).toBe(status)
+    expect(loggedEvents()).toHaveLength(1)
+    expect(loggedEvents()[0]).toMatchObject({
+      level: 'error',
+      event: 'upstream_error_status',
+      operation: 'Users',
+      status,
+    })
+  })
+
+  it('does not log ordinary GraphQL validation errors', async () => {
+    fetchMock.mockResolvedValue(Response.json({ errors: [{ message: 'bad' }] }, { status: 400 }))
+    await proxyGraphqlRequest(appRequest(), config)
+    expect(loggedEvents()).toEqual([])
+  })
+
   it('never writes the API token to the logs', async () => {
     fetchMock.mockRejectedValue(new TypeError('fetch failed'))
     await proxyGraphqlRequest(appRequest(), config)
