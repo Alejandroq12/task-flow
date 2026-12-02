@@ -300,7 +300,13 @@ export function DatePickerDialog({ value, onCancel, onConfirm, min, max }: DateP
 
   return (
     <div role="dialog" aria-label="Choose due date" className="flex w-80 flex-col bg-neutral-5">
-      <div className="flex w-full flex-col bg-primary-4 px-8 py-4">
+      {/* Announced as a whole, so a quick pick that stages a day without moving
+          focus is still read out. */}
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        className="flex w-full flex-col bg-primary-4 px-8 py-4"
+      >
         <span className="text-body-s leading-6 font-bold text-primary-1">
           {pendingDate.getFullYear()}
         </span>

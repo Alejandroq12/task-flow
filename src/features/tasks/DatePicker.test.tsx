@@ -358,6 +358,15 @@ describe('DatePickerDialog', () => {
     expect(screen.getByText('Wed, Aug 12')).toBeInTheDocument()
   })
 
+  it('announces the staged day when a quick pick changes it', async () => {
+    const user = userEvent.setup()
+    render(<DatePickerDialog value="2026-08-10" onCancel={vi.fn()} onConfirm={vi.fn()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Tomorrow' }))
+    const headline = screen.getByText('Fri, Aug 7')
+    expect(headline.closest('[aria-live="polite"]')).toHaveAttribute('aria-atomic', 'true')
+  })
+
   it('starts on today when there is no value', async () => {
     const user = userEvent.setup()
     const onConfirm = vi.fn()
