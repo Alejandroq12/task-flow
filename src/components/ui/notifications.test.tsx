@@ -97,6 +97,13 @@ describe('NotificationsProvider toasts', () => {
     expect(liveRegion()).toBeEmptyDOMElement()
   })
 
+  it('keeps at most three toasts on screen', () => {
+    renderProvider()
+    const succeed = screen.getByRole('button', { name: 'succeed' })
+    for (let i = 0; i < 5; i += 1) fireEvent.click(succeed)
+    expect(liveRegion().querySelectorAll('p')).toHaveLength(3)
+  })
+
   it('does not toast errors', () => {
     renderProvider()
     fireEvent.click(screen.getByRole('button', { name: 'fail' }))
