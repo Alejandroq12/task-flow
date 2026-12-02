@@ -119,6 +119,7 @@ export function Settings() {
       {profile.isError && (
         <QueryErrorAlert
           message="Something went wrong while loading your profile."
+          retrying={profile.isFetching}
           onRetry={() => {
             void profile.refetch()
           }}
