@@ -28,7 +28,6 @@ const config: CodegenConfig = {
   },
   // Skip the generated client itself and test files, which declare no operations.
   documents: ['src/**/*.{ts,tsx}', '!src/graphql/generated/**', '!src/**/*.test.{ts,tsx}'],
-  ignoreNoDocuments: true,
   generates: {
     './src/graphql/generated/': {
       preset: 'client',
