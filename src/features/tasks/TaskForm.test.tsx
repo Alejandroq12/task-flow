@@ -35,11 +35,13 @@ const emptyValues = {
   position: '',
 }
 
-function renderForm(props: Partial<Parameters<typeof TaskForm>[0]> = {}) {
+type FormProps = Partial<Parameters<typeof TaskForm>[0]>
+
+function renderForm(props: FormProps = {}) {
   const onSubmit = vi.fn()
   const onClose = vi.fn()
   const { wrapper } = createQueryWrapper()
-  render(
+  const form = (overrides: FormProps) => (
     <TaskForm
       ariaLabel="Create task"
       submitLabel="Create"
@@ -50,11 +52,19 @@ function renderForm(props: Partial<Parameters<typeof TaskForm>[0]> = {}) {
       isError={false}
       onSubmit={onSubmit}
       onClose={onClose}
-      {...props}
-    />,
-    { wrapper },
+      {...overrides}
+    />
   )
-  return { onSubmit, onClose, user: userEvent.setup() }
+  const { rerender } = render(form(props), { wrapper })
+  return {
+    onSubmit,
+    onClose,
+    user: userEvent.setup(),
+    /** Re-renders the same form with `next` merged over the first props. */
+    rerender: (next: FormProps) => {
+      rerender(form({ ...props, ...next }))
+    },
+  }
 }
 
 // The mobile header and the desktop footer each render a submit button.
@@ -296,6 +306,19 @@ describe('TaskForm', () => {
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
       expect(screen.getByRole('textbox', { name: 'Task name' })).toHaveFocus()
       expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('compares the draft with the values the form opened with', async () => {
+      const { onClose, rerender, user } = renderForm({
+        initialValues: { ...emptyValues, name: 'Slack' },
+      })
+
+      // E.g. a refetch updates the task behind an open edit form.
+      rerender({ initialValues: { ...emptyValues, name: 'Slack v2' } })
+      await user.keyboard('{Escape}')
+
+      expect(screen.getByRole('textbox', { name: 'Task name' })).toHaveValue('Slack')
+      expect(onClose).toHaveBeenCalledTimes(1)
     })
 
     it('ignores whitespace-only edits to the title', async () => {

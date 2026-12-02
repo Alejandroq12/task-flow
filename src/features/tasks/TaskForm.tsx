@@ -22,6 +22,7 @@ type MenuName = 'estimate' | 'assignee' | 'label' | 'status' | 'date'
 interface TaskFormProps {
   /** Accessible name of the dialog, e.g. "Create task". */
   ariaLabel: string
+  /** Starting draft, read once on mount; later changes do not reset the form. */
   initialValues: TaskFormValues
   submitLabel: string
   /** Submit button text while `isPending`, e.g. "Creating…". */
@@ -62,7 +63,10 @@ export function TaskForm({
   onSubmit,
   onClose,
 }: TaskFormProps) {
-  const [values, setValues] = useState(initialValues)
+  // Callers build initialValues inline, and a refetch can change the task
+  // behind an open edit form; keep comparing against what the draft started from.
+  const [initial] = useState(initialValues)
+  const [values, setValues] = useState(initial)
   const [openMenu, setOpenMenu] = useState<MenuName | null>(null)
   const [showValidation, setShowValidation] = useState(false)
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
@@ -77,7 +81,7 @@ export function TaskForm({
       setValues((current) => ({ ...current, [field]: value }))
     }
 
-  const isDirty = hasUnsavedChanges(initialValues, values)
+  const isDirty = hasUnsavedChanges(initial, values)
   const issues = validateTaskForm(values, { checkPosition: showPosition })
   const isInvalid = (field: TaskFormField) => issues.some((issue) => issue.field === field)
   const canSubmit = issues.length === 0
