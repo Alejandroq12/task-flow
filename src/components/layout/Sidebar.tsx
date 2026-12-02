@@ -37,10 +37,15 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
   return (
     <>
+      {/* A mouse and touch target only: keyboard and screen reader users get
+          the Close button inside the drawer, since aria-modal hides everything
+          outside it. */}
       {open && (
         <button
           type="button"
-          aria-label="Close navigation"
+          aria-hidden="true"
+          tabIndex={-1}
+          data-testid="drawer-backdrop"
           onClick={onClose}
           className="fixed inset-0 z-30 bg-neutral-5/75 lg:hidden"
         />
@@ -55,8 +60,18 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         aria-label={open ? 'Navigation' : undefined}
         className={`${open ? 'visible translate-x-0' : 'invisible -translate-x-full'} fixed inset-y-0 left-0 z-40 w-77.5 overflow-hidden bg-neutral-4 transition-[transform,visibility] motion-reduce:transition-none lg:visible lg:static lg:z-auto lg:h-full lg:w-58 lg:shrink-0 lg:translate-x-0 lg:rounded-3xl`}
       >
-        <div className="flex items-center justify-center pt-9 pb-11">
+        <div className="relative flex items-center justify-center pt-9 pb-11">
           <img className="size-10" src={logoUrl} alt="Ravn" />
+          {open && (
+            <button
+              type="button"
+              aria-label="Close navigation"
+              onClick={onClose}
+              className="absolute top-4 right-4 flex size-8 items-center justify-center rounded-full text-body-xl text-neutral-2 hover:text-neutral-1 lg:hidden"
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          )}
         </div>
 
         <nav aria-label="Main">

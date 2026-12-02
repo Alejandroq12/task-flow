@@ -64,10 +64,26 @@ describe('Sidebar drawer', () => {
   it('renders the backdrop only while open and closes from it', async () => {
     const user = userEvent.setup()
     const { onClose, setOpen } = renderSidebar(false)
+    expect(screen.queryByTestId('drawer-backdrop')).not.toBeInTheDocument()
+
+    setOpen(true)
+    const backdrop = screen.getByTestId('drawer-backdrop')
+    // Mouse-only: out of the tab order and the accessibility tree.
+    expect(backdrop).toHaveAttribute('tabindex', '-1')
+    expect(backdrop).toHaveAttribute('aria-hidden', 'true')
+    await user.click(backdrop)
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('offers a Close button inside the open drawer', async () => {
+    const user = userEvent.setup()
+    const { onClose, setOpen } = renderSidebar(false)
     expect(screen.queryByRole('button', { name: /close navigation/i })).not.toBeInTheDocument()
 
     setOpen(true)
-    await user.click(screen.getByRole('button', { name: /close navigation/i }))
+    const close = screen.getByRole('button', { name: 'Close navigation' })
+    expect(screen.getByRole('dialog', { name: 'Navigation' })).toContainElement(close)
+    await user.click(close)
     expect(onClose).toHaveBeenCalledOnce()
   })
 
