@@ -24,12 +24,19 @@ export function TaskActions({ task }: { task: ApiTask }) {
   const [dialog, setDialog] = useState<DialogName | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  // Which item receives focus when the menu opens: ArrowUp on the trigger
+  // starts from the last item, every other way of opening from the first.
+  const initialFocusRef = useRef<'first' | 'last'>('first')
   const triggerId = useId()
   const menuId = useId()
 
-  // WAI-ARIA menu button pattern: opening the menu moves focus to its first item.
+  // WAI-ARIA menu button pattern: opening the menu moves focus into it.
   useEffect(() => {
-    if (menuOpen) menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+    if (!menuOpen || menuRef.current === null) return
+    const items = menuRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]')
+    const target = initialFocusRef.current === 'last' ? items[items.length - 1] : items[0]
+    target?.focus()
+    initialFocusRef.current = 'first'
   }, [menuOpen])
 
   const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -90,8 +97,9 @@ export function TaskActions({ task }: { task: ApiTask }) {
           setMenuOpen((current) => !current)
         }}
         onKeyDown={(event) => {
-          if (event.key !== 'ArrowDown' || menuOpen) return
+          if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || menuOpen) return
           event.preventDefault()
+          initialFocusRef.current = event.key === 'ArrowUp' ? 'last' : 'first'
           setMenuOpen(true)
         }}
         className="flex size-8 items-center justify-center rounded text-neutral-2"
