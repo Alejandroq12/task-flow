@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { useState } from 'react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { onlineManager } from '@tanstack/react-query'
 import { ClientError } from 'graphql-request'
@@ -43,6 +44,40 @@ function renderDialog() {
       value={{ notify, notifications: [], markAllRead: vi.fn(), clearAll: vi.fn() }}
     >
       <DeleteTaskDialog task={fixtureTask()} onClose={onClose} />
+    </NotificationsContext.Provider>,
+    { wrapper },
+  )
+  return { queryClient, notify, onClose, user: userEvent.setup() }
+}
+
+/**
+ * Renders the dialog the way TaskActions does: closing it unmounts it, and
+ * focus can then move elsewhere on the page.
+ */
+function renderClosableDialog() {
+  const { queryClient, wrapper } = createQueryWrapper()
+  queryClient.setQueryData<TasksQuery>(taskKeys.list({}), { tasks: makeFixtureTasks() })
+  const notify = vi.fn()
+  const onClose = vi.fn()
+  function Host() {
+    const [open, setOpen] = useState(true)
+    return open ? (
+      <DeleteTaskDialog
+        task={fixtureTask()}
+        onClose={() => {
+          onClose()
+          setOpen(false)
+        }}
+      />
+    ) : (
+      <button type="button">Elsewhere</button>
+    )
+  }
+  render(
+    <NotificationsContext.Provider
+      value={{ notify, notifications: [], markAllRead: vi.fn(), clearAll: vi.fn() }}
+    >
+      <Host />
     </NotificationsContext.Provider>,
     { wrapper },
   )
@@ -204,5 +239,36 @@ describe('DeleteTaskDialog', () => {
     const whileWaiting = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(whileWaiting)
     expect(whileWaiting.defaultPrevented).toBe(true)
+  })
+
+  it('lets the user leave while the delete waits offline and still deletes it later', async () => {
+    onlineManager.setOnline(false)
+    const { queryClient, notify, onClose, user } = renderClosableDialog()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    expect(
+      await screen.findByText(/will be deleted once the connection returns/i),
+    ).toBeInTheDocument()
+    const goBack = screen.getByRole('button', { name: 'Go back' })
+    expect(goBack).toHaveAttribute('aria-disabled', 'false')
+    await user.click(goBack)
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' })
+    elsewhere.focus()
+
+    act(() => {
+      onlineManager.setOnline(true)
+    })
+    await vi.waitFor(() => {
+      expect(notify).toHaveBeenCalledWith('Task “Slack” deleted.', 'success')
+    })
+    expect(tasksRequestMock()).toHaveBeenCalledWith(DeleteTaskDocument, {
+      input: { id: 'task-1' },
+    })
+    expect(cachedIds(queryClient)).toEqual([['task-2', 'task-3', 'task-4']])
+    // The dialog is long gone: closing it again must not pull focus away.
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(elsewhere).toHaveFocus()
   })
 })

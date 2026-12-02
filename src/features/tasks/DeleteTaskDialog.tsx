@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { graphqlClient } from '@/lib/graphql-client'
 import { DeleteTaskDocument, updateCachedTasks } from '@/features/tasks/queries'
@@ -10,11 +10,23 @@ import type { DeleteTaskInput } from '@/graphql/generated/graphql'
 
 export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: () => void }) {
   const queryClient = useQueryClient()
+  // Whether the dialog is still open. A delete queued offline outlives a
+  // dialog the user closed, and closing it again when the delete lands would
+  // pull focus back to the card's options button from wherever the user is.
+  const openRef = useRef(true)
+  useEffect(() => {
+    openRef.current = true
+    return () => {
+      openRef.current = false
+    }
+  }, [])
   const deleteTask = useTaskMutation({
     mutationFn: (input: DeleteTaskInput) => graphqlClient.request(DeleteTaskDocument, { input }),
     successMessage: `Task “${task.name}” deleted.`,
     errorMessage: `The task “${task.name}” could not be deleted.`,
-    onClose,
+    onClose: () => {
+      if (openRef.current) onClose()
+    },
     // Drop the card from every cached list right away instead of leaving it
     // on the board until the refetch lands.
     onSuccess: ({ deleteTask: { id } }) => {
@@ -27,8 +39,14 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
   // closing it would silently drop the delete the user asked for.
   useUnloadGuard(isPending)
 
+  // A delete waiting for the connection is queued, not in flight: it is sent
+  // once the connection returns even if the dialog is gone, so the user need
+  // not stay stuck here until then.
+  const isQueued = deleteTask.isPaused
+  const canDismiss = !isPending || isQueued
+
   const dismiss = () => {
-    if (!isPending) onClose()
+    if (canDismiss) onClose()
   }
 
   const { containerRef, trapFocus } = useDialogFocus(dismiss)
@@ -59,6 +77,12 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
           Delete Task?
           <span className="sr-only"> “{task.name}” will be removed permanently.</span>
         </p>
+        {isQueued && (
+          <p className="w-full rounded bg-tertiary-4/10 px-4 py-2 text-body-m text-tertiary-4">
+            You are offline. The task will be deleted once the connection returns, even if you
+            close this dialog.
+          </p>
+        )}
         {deleteTask.isError && (
           <div
             role="alert"
@@ -69,11 +93,12 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
         )}
         <div className="flex items-center justify-end">
           {/* aria-disabled rather than disabled on both buttons: a disabled
-              button drops focus to <body>, outside the dialog and its focus trap. */}
+              button drops focus to <body>, outside the dialog and its focus trap.
+              Go back is available again once the delete is queued offline. */}
           <button
             autoFocus
             type="button"
-            aria-disabled={isPending}
+            aria-disabled={!canDismiss}
             onClick={dismiss}
             className="rounded-full px-4 py-2 text-body-s leading-5 font-bold text-neutral-1 aria-disabled:text-neutral-2"
           >
