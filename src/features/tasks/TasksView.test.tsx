@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TasksView } from '@/features/tasks/TasksView'
 import { makeFixtureTasks, tasksRequestMock } from '@/test/fixtures'
+import type { TaskSort } from '@/features/tasks/sort-tasks'
 import type { FilterTaskInput } from '@/graphql/generated/graphql'
 
 vi.mock('@/lib/graphql-client', () => ({
@@ -132,5 +133,36 @@ describe('TasksView', () => {
     })
     expect(await screen.findByText('Slack')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  describe('sort order', () => {
+    function renderSorted(sort: TaskSort | null) {
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      render(
+        <QueryClientProvider client={queryClient}>
+          <TasksView input={{}} sort={sort} />
+        </QueryClientProvider>,
+      )
+    }
+
+    /** Names of the in-progress cards, top to bottom. */
+    const inProgressNames = async () => {
+      const column = await screen.findByRole('region', { name: 'In Progress' })
+      await within(column).findByText('Tesla')
+      return within(column)
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.textContent)
+    }
+
+    it('keeps the board position order without a sort', async () => {
+      renderSorted(null)
+      // Tesla sits at position 1, Samsung at position 2.
+      expect(await inProgressNames()).toEqual(['Tesla', 'Samsung'])
+    })
+
+    it('reorders every column by the chosen sort', async () => {
+      renderSorted('name')
+      expect(await inProgressNames()).toEqual(['Samsung', 'Tesla'])
+    })
   })
 })
