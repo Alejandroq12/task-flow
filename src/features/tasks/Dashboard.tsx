@@ -10,6 +10,8 @@ export function Dashboard() {
   const [searchParams] = useSearchParams()
   return (
     <div className="flex h-full flex-col gap-5 lg:gap-4">
+      {/* React 19 hoists <title> into <head>, so each view names its own tab. */}
+      <title>Dashboard · Task Flow</title>
       <h1 className="sr-only">Dashboard</h1>
       <Toolbar layout={layout} onLayoutChange={setLayout} />
       <FilterBar />
