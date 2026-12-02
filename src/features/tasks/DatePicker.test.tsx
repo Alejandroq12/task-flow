@@ -143,6 +143,79 @@ describe('DatePicker', () => {
   })
 })
 
+describe('DatePicker navigation', () => {
+  const tabStops = (container: HTMLElement) =>
+    container.querySelectorAll('[data-iso][tabindex="0"]')
+
+  it('moves to the end of the week with End and up a week with ArrowUp', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="2026-08-10" onSelect={vi.fn()} />)
+    day('Monday, August 10, 2026').focus()
+
+    await user.keyboard('{End}')
+    expect(day('Saturday, August 15, 2026')).toHaveFocus()
+    await user.keyboard('{ArrowUp}')
+    expect(day('Saturday, August 8, 2026')).toHaveFocus()
+  })
+
+  it('leaves the month with ArrowLeft from its first day', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="2026-08-01" onSelect={vi.fn()} />)
+    day('Saturday, August 1, 2026').focus()
+
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByText('Jul 2026')).toBeInTheDocument()
+    expect(day('Friday, July 31, 2026')).toHaveFocus()
+  })
+
+  it('pages by year with Shift+PageUp and the year buttons', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="2026-08-10" onSelect={vi.fn()} />)
+    day('Monday, August 10, 2026').focus()
+
+    await user.keyboard('{Shift>}{PageUp}{/Shift}')
+    expect(screen.getByText('Aug 2025')).toBeInTheDocument()
+    expect(day('Sunday, August 10, 2025')).toHaveFocus()
+
+    await user.click(screen.getByRole('button', { name: 'Next year' }))
+    expect(screen.getByText('Aug 2026')).toBeInTheDocument()
+  })
+
+  it('puts today in the Tab order when nothing is selected', () => {
+    const { container } = render(<DatePicker value="" onSelect={vi.fn()} />)
+    expect(tabStops(container)).toHaveLength(1)
+    expect(tabStops(container)[0]).toBe(day('Thursday, August 6, 2026'))
+  })
+
+  it('falls back to the first of the month when no preferred day is in view', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<DatePicker value="" onSelect={vi.fn()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Next month' }))
+    expect(tabStops(container)).toHaveLength(1)
+    expect(tabStops(container)[0]).toBe(day('Tuesday, September 1, 2026'))
+  })
+
+  it('keeps the last focused day as the tab stop', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<DatePicker value="2026-08-10" onSelect={vi.fn()} />)
+    day('Monday, August 10, 2026').focus()
+
+    await user.keyboard('{ArrowRight}')
+    expect(tabStops(container)).toHaveLength(1)
+    expect(tabStops(container)[0]).toBe(day('Tuesday, August 11, 2026'))
+  })
+
+  it('reports a day shown from the neighbouring month', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    render(<DatePicker value="" onSelect={onSelect} />)
+
+    await user.click(day('Saturday, September 5, 2026'))
+    expect(onSelect).toHaveBeenCalledWith('2026-09-05')
+  })
+})
+
 describe('DatePicker bounds', () => {
   it('disables days and quick picks outside min and max', () => {
     render(<DatePicker value="" min="2026-08-06" max="2026-08-10" onSelect={vi.fn()} />)
