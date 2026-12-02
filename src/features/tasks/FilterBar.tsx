@@ -146,7 +146,10 @@ export function FilterBar() {
     <div
       className="flex flex-wrap items-center gap-2"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') setOpenMenu(null)
+        if (event.key !== 'Escape' || openMenu === null) return
+        // Focus is inside the panel that is about to unmount; hand it back to its chip.
+        event.currentTarget.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus()
+        setOpenMenu(null)
       }}
     >
       {openMenu !== null && (
