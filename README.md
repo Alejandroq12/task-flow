@@ -162,12 +162,13 @@ I'd also add optimistic updates: today every mutation waits for the server befor
 
 ## Keyboard Shortcuts
 
-Press `?` anywhere, or the Keyboard shortcuts button at the foot of the desktop sidebar, to list the page-wide shortcuts in a dialog. Single-key shortcuts stand down while you type in a field, while Ctrl, Alt or Cmd is held, and while a dialog is open, so they never steal a keystroke meant for something else.
+Press `?` anywhere, or the Keyboard shortcuts button at the foot of the desktop sidebar, to list the page-wide shortcuts in a dialog. Single-key shortcuts stand down while you type in a text field, while Ctrl, Alt or Cmd is held, and while a dialog is open, so they never steal a keystroke meant for something else. Controls that take no typed text (a checkbox, a radio such as the theme picker, a button) leave them working.
 
 - `/` focuses the task search (and expands it first on mobile).
 - `N` opens the create-task dialog on Dashboard and My Task.
 - `G` then `D`, `M` or `S` goes to Dashboard, My Task or Settings. Press the two keys one after the other; any other key, or a pause of more than 1.5 seconds, cancels the sequence. Inside an open menu or filter panel, letters belong to its type-ahead, so `N` and the `G` sequences stand down there.
 - `?` opens the shortcuts dialog.
+- `F8` moves focus to the newest toast, which then stays up until you leave it; closing the last toast returns focus to where you were. It does nothing while no toast is showing.
 - `Esc` closes the open dialog, menu, filter panel, notification panel, mobile drawer or mobile search, and dismisses a focused toast. In the task form it peels back one layer at a time: an open picker first, then the form itself, which asks before discarding unsaved changes.
 - `Ctrl+Enter` (`Cmd+Enter` on macOS) saves the task form from any of its controls; plain `Enter` saves from the title field.
 
