@@ -17,10 +17,18 @@ export function useDialogFocus(onEscape: () => void) {
   const containerRef = useRef<HTMLDivElement>(null)
   // Captured once on the first render, before the dialog moves focus inside itself.
   const openerRef = useRef(document.activeElement)
+  // StrictMode replays every mount as mount → unmount → mount. The simulated
+  // unmount hands focus back to the opener, behind the still-open dialog; this
+  // remembers where focus was so the replayed mount can take it back.
+  const reclaimRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     const opener = openerRef.current
+    reclaimRef.current?.focus()
+    reclaimRef.current = null
     return () => {
+      const active = document.activeElement
+      reclaimRef.current = active instanceof HTMLElement && active !== document.body ? active : null
       if (opener instanceof HTMLElement) opener.focus()
     }
   }, [])

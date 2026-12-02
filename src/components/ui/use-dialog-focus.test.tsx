@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
@@ -54,6 +55,28 @@ describe('useDialogFocus', () => {
     rerender(<Harness open onEscape={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'inside' })).toHaveFocus()
     rerender(<Harness open={false} onEscape={vi.fn()} />)
+    expect(opener).toHaveFocus()
+  })
+
+  it('keeps initial focus inside the dialog under StrictMode', () => {
+    const { rerender } = render(
+      <StrictMode>
+        <Harness open={false} onEscape={vi.fn()} />
+      </StrictMode>,
+    )
+    const opener = screen.getByRole('button', { name: 'opener' })
+    opener.focus()
+    rerender(
+      <StrictMode>
+        <Harness open onEscape={vi.fn()} />
+      </StrictMode>,
+    )
+    expect(screen.getByRole('button', { name: 'inside' })).toHaveFocus()
+    rerender(
+      <StrictMode>
+        <Harness open={false} onEscape={vi.fn()} />
+      </StrictMode>,
+    )
     expect(opener).toHaveFocus()
   })
 
