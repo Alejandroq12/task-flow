@@ -157,6 +157,30 @@ describe('proxyGraphqlRequest', () => {
     expect((await proxyGraphqlRequest(request, config)).status).toBe(413)
   })
 
+  it('refuses a declared Content-Length over the cap without reading the body', async () => {
+    const request = appRequest(undefined, { headers: { 'content-length': '999999' } })
+    const response = await proxyGraphqlRequest(request, config)
+    expect(response.status).toBe(413)
+    expect(request.bodyUsed).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('never grants a CORS preflight', async () => {
+    const response = await proxyGraphqlRequest(
+      appRequest(undefined, { method: 'OPTIONS' }),
+      config,
+    )
+    expect(response.status).toBe(405)
+    expect(response.headers.get('access-control-allow-origin')).toBeNull()
+  })
+
+  it('marks refusals as uncacheable', async () => {
+    const request = appRequest(undefined, { headers: { origin: 'https://evil.example' } })
+    const response = await proxyGraphqlRequest(request, config)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(response.headers.get('content-type')).toMatch(/^application\/json/)
+  })
+
   it('answers 400 when the upload breaks off midway', async () => {
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
