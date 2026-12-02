@@ -64,9 +64,12 @@ const monthYearFormats = {
   long: new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }),
 }
 
-/** Calendar heading for the month of `date`, e.g. "Dec 2026" or, long, "December 2026". */
-export const formatMonthYear = (date: Date, month: keyof typeof monthYearFormats) =>
-  monthYearFormats[month].format(date)
+/**
+ * Calendar heading for the month of `date`: "Dec 2026" in the `short` style,
+ * "December 2026" in the `long` one.
+ */
+export const formatMonthYear = (date: Date, style: keyof typeof monthYearFormats) =>
+  monthYearFormats[style].format(date)
 
 const shortDayFormat = new Intl.DateTimeFormat('en-US', {
   weekday: 'short',
