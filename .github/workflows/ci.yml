@@ -35,10 +35,12 @@ jobs:
           cache: npm
 
       # Audit and funding notices only add network round-trips and log noise;
-      # Dependabot covers advisories.
+      # Dependabot covers advisories. No dependency needs an install script on
+      # Linux (only fsevents, a macOS-only optional one, has one), so none runs:
+      # a hijacked release can't execute code just by being installed in CI.
       - name: Install dependencies
         id: install
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund --ignore-scripts
 
       # The checks below run even when an earlier one fails (as long as the
       # install worked), so one push reports every broken gate, not just the first.
