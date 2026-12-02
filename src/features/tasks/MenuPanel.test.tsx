@@ -97,6 +97,19 @@ describe('MenuPanel', () => {
     expect(one).toHaveFocus()
   })
 
+  it('leaves arrow, Home and End chords with a modifier key alone', async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    const one = screen.getByRole('button', { name: 'One' })
+    one.focus()
+
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await user.keyboard('{Control>}{End}{/Control}')
+    await user.keyboard('{Meta>}{ArrowUp}{/Meta}')
+
+    expect(one).toHaveFocus()
+  })
+
   describe('type-ahead', () => {
     afterEach(() => {
       vi.useRealTimers()

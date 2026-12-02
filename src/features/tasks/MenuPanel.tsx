@@ -20,9 +20,8 @@ function nextIndex(key: string, current: number, count: number): number | null {
 }
 
 /** The typed character, lower-cased, when the key can take part in type-ahead. */
-function typeaheadChar(event: KeyboardEvent): string | null {
-  if (event.ctrlKey || event.metaKey || event.altKey) return null
-  return /^[\p{L}\p{N}]$/u.test(event.key) ? event.key.toLocaleLowerCase() : null
+function typeaheadChar(key: string): string | null {
+  return /^[\p{L}\p{N}]$/u.test(key) ? key.toLocaleLowerCase() : null
 }
 
 /**
@@ -64,13 +63,16 @@ export function MenuPanel({
   const typed = useRef({ query: '', at: Number.NEGATIVE_INFINITY })
 
   const navigateOptions = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Chords such as Alt+ArrowDown or Ctrl+Home belong to the browser, the
+    // screen reader or the form (Ctrl+Enter saves), not to the menu.
+    if (event.altKey || event.ctrlKey || event.metaKey) return
     const options = [
       ...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
     ]
     if (options.length === 0) return
     const current = options.findIndex((option) => option === document.activeElement)
     let target = nextIndex(event.key, current, options.length)
-    const char = target === null ? typeaheadChar(event) : null
+    const char = target === null ? typeaheadChar(event.key) : null
     if (char !== null) {
       const now = performance.now()
       const query =
