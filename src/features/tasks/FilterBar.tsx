@@ -14,7 +14,12 @@ import {
   TAG_META,
   TASK_TAGS,
 } from '@/features/tasks/task-display'
-import { FILTER_PARAM_KEYS, hasActiveFilters, parseDueParam } from '@/features/tasks/filter-params'
+import {
+  FILTER_PARAM_KEYS,
+  hasActiveFilters,
+  parseDueParam,
+  parseTagsParam,
+} from '@/features/tasks/filter-params'
 import type { PointEstimate, TaskTag } from '@/graphql/generated/graphql'
 
 type MenuName = 'status' | 'estimate' | 'tags' | 'due' | 'owner' | null
@@ -58,9 +63,7 @@ export function FilterBar() {
 
   const status = searchParams.get('status')
   const estimate = searchParams.get('estimate')
-  const selectedTags = (searchParams.get('tags')?.split(',') ?? []).filter((tag): tag is TaskTag =>
-    TASK_TAGS.includes(tag as TaskTag),
-  )
+  const selectedTags = parseTagsParam(searchParams)
   const due = parseDueParam(searchParams)
   const owner = searchParams.get('owner')
   const ownerName = users.data?.users.find((user) => user.id === owner)?.fullName
