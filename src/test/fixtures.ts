@@ -1,5 +1,7 @@
 import { vi } from 'vitest'
 import { graphqlClient } from '@/lib/graphql-client'
+import { ProfileDocument } from '@/lib/profile'
+import { UsersDocument } from '@/features/tasks/queries'
 import type { ProfileQuery, TasksQuery, UsersQuery } from '@/graphql/generated/graphql'
 
 function daysFromNow(days: number): string {
@@ -88,4 +90,27 @@ interface MockedClient {
 
 export function tasksRequestMock() {
   return (graphqlClient as unknown as MockedClient).request
+}
+
+interface FixtureApi {
+  tasks?: TasksQuery['tasks']
+  users?: UsersQuery['users']
+  profile?: ProfileQuery['profile']
+}
+
+/**
+ * Answers the profile, users and tasks queries from fixtures, so a test only
+ * spells out the data it cares about. Expects `@/lib/graphql-client` to be
+ * mocked with `vi.fn()` (see `tasksRequestMock`).
+ */
+export function mockApiResponses({
+  tasks = makeFixtureTasks(),
+  users = makeFixtureUsers(),
+  profile = makeFixtureProfile(),
+}: FixtureApi = {}) {
+  tasksRequestMock().mockImplementation((document: unknown) => {
+    if (document === ProfileDocument) return Promise.resolve({ profile })
+    if (document === UsersDocument) return Promise.resolve({ users })
+    return Promise.resolve({ tasks })
+  })
 }

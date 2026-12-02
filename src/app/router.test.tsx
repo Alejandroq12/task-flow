@@ -5,14 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { routes } from '@/app/router'
 import { NotificationsProvider } from '@/components/ui/notifications'
-import {
-  makeFixtureProfile,
-  makeFixtureTasks,
-  makeFixtureUsers,
-  tasksRequestMock,
-} from '@/test/fixtures'
-import { UsersDocument } from '@/features/tasks/queries'
-import { ProfileDocument } from '@/lib/profile'
+import { mockApiResponses, tasksRequestMock } from '@/test/fixtures'
 import { createTestQueryClient } from '@/test/query'
 
 vi.mock('@/lib/graphql-client', () => ({
@@ -23,11 +16,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-08-06T12:00:00Z'))
   tasksRequestMock().mockReset()
-  tasksRequestMock().mockImplementation((document: unknown) => {
-    if (document === ProfileDocument) return Promise.resolve({ profile: makeFixtureProfile() })
-    if (document === UsersDocument) return Promise.resolve({ users: makeFixtureUsers() })
-    return Promise.resolve({ tasks: makeFixtureTasks() })
-  })
+  mockApiResponses()
 })
 
 afterEach(() => {
@@ -163,11 +152,7 @@ describe('tasks query states', () => {
   })
 
   it('shows an empty state when there are no results', async () => {
-    tasksRequestMock().mockImplementation((document: unknown) => {
-      if (document === UsersDocument) return Promise.resolve({ users: makeFixtureUsers() })
-      if (document === ProfileDocument) return Promise.resolve({ profile: makeFixtureProfile() })
-      return Promise.resolve({ tasks: [] })
-    })
+    mockApiResponses({ tasks: [] })
     renderAt('/')
     expect(await screen.findByText(/no tasks found/i)).toBeInTheDocument()
   })
