@@ -402,6 +402,18 @@ describe('TaskForm', () => {
   })
 
   describe('pickers', () => {
+    // jsdom has no layout, so every element reports no client rects and
+    // PopoverField would find no visible option to focus when a menu opens.
+    beforeEach(() => {
+      vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue({
+        length: 1,
+      } as unknown as DOMRectList)
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
     it('closes an open menu with Escape before the dialog', async () => {
       const { onClose, user } = renderForm()
       const trigger = screen.getByRole('button', { name: 'Estimate' })
