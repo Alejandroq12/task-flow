@@ -169,6 +169,12 @@ describe('Sidebar navigation', () => {
     )
   })
 
+  it('adds the nav as the only landmark, with no complementary one around it', () => {
+    renderSidebar(false)
+    expect(screen.getAllByRole('navigation')).toHaveLength(1)
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  })
+
   it('marks no link on a page outside the nav', () => {
     renderSidebar(false, vi.fn(), '/unknown')
     const nav = screen.getByRole('navigation', { name: 'Main' })

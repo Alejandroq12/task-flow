@@ -28,7 +28,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ open, onClose, onShowShortcuts }: SidebarProps) {
-  const asideRef = useRef<HTMLElement>(null)
+  const drawerRef = useRef<HTMLDivElement>(null)
 
   // Move focus into the drawer when it opens and hand it back to whatever
   // opened it (the header trigger) when it closes, so keyboard and screen
@@ -38,10 +38,10 @@ export function Sidebar({ open, onClose, onShowShortcuts }: SidebarProps) {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     // Start on the current page's link so tabbing continues from where the
     // user is; fall back to the first link on pages outside the nav.
-    const aside = asideRef.current
+    const drawer = drawerRef.current
     const pageLink = () =>
-      aside?.querySelector<HTMLElement>('a[aria-current="page"]') ??
-      aside?.querySelector<HTMLElement>('a[href]')
+      drawer?.querySelector<HTMLElement>('a[aria-current="page"]') ??
+      drawer?.querySelector<HTMLElement>('a[href]')
     pageLink()?.focus()
     return () => {
       opener?.focus()
@@ -58,8 +58,8 @@ export function Sidebar({ open, onClose, onShowShortcuts }: SidebarProps) {
   // The page behind the open drawer is inert, but toasts are not, so without
   // this Tab could still wander out of the modal drawer to them.
   const trapTab = (event: KeyboardEvent<HTMLElement>) => {
-    if (!open || event.key !== 'Tab' || asideRef.current === null) return
-    const items = tabbables(asideRef.current)
+    if (!open || event.key !== 'Tab' || drawerRef.current === null) return
+    const items = tabbables(drawerRef.current)
     const first = items.at(0)
     const last = items.at(-1)
     if (first === undefined || last === undefined) return
@@ -88,9 +88,11 @@ export function Sidebar({ open, onClose, onShowShortcuts }: SidebarProps) {
         />
       )}
       {/* Below lg the open drawer is a modal dialog over the inert page; the
-          rest of the time it is a plain sidebar. */}
-      <aside
-        ref={asideRef}
+          rest of the time it is a plain column. A <div> rather than <aside>:
+          the nav inside is the landmark, and an unnamed "complementary" one
+          around it would only be noise in the landmark list. */}
+      <div
+        ref={drawerRef}
         id="app-sidebar"
         onKeyDown={trapTab}
         role={open ? 'dialog' : undefined}
@@ -162,7 +164,7 @@ export function Sidebar({ open, onClose, onShowShortcuts }: SidebarProps) {
             Keyboard shortcuts
           </button>
         </div>
-      </aside>
+      </div>
     </>
   )
 }
