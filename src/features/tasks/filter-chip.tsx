@@ -99,8 +99,8 @@ export function FilterChip({
       onBlur={(event) => {
         // Tabbing past the last option moves focus elsewhere, the remove
         // button included: close the panel so it does not linger over the
-        // page. A null relatedTarget (a click on a non-focusable part of the
-        // panel, or an option re-rendering) keeps it open.
+        // page. A null relatedTarget (an option re-rendering, say) keeps it
+        // open; a click on empty panel space focuses the panel wrapper.
         const next = event.relatedTarget
         const staysInside =
           next === chipRef.current ||
@@ -125,9 +125,12 @@ export function FilterChip({
       </button>
       {/* A static, zero-size wrapper: absolutely positioned panels still anchor
           to the chip. It comes right after the chip so Tab from an open chip
-          reaches the options before the remove button. */}
+          reaches the options before the remove button. It takes focus (but no
+          Tab stop) on a click on empty panel space, such as the title, so focus
+          stays inside rather than dropping to the page, where Escape would no
+          longer reach the filter bar and the panel could not be closed by key. */}
       {expanded && (
-        <div ref={panelRef} id={panelId}>
+        <div ref={panelRef} id={panelId} tabIndex={-1} className="outline-none">
           {children}
         </div>
       )}

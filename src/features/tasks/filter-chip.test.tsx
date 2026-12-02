@@ -78,6 +78,23 @@ describe('FilterChip', () => {
     expect(onDismiss).not.toHaveBeenCalled()
   })
 
+  it('keeps focus inside the panel on a click on its empty space', async () => {
+    const { onDismiss, user } = renderChip({ expanded: true })
+    const panel = screen.getByRole('button', { name: 'Inside' }).parentElement
+    if (panel === null) throw new Error('panel not rendered')
+    await user.click(screen.getByRole('button', { name: 'Inside' }))
+    await user.click(panel)
+    expect(panel).toHaveFocus()
+    expect(onDismiss).not.toHaveBeenCalled()
+  })
+
+  it('does not make the panel itself a Tab stop', async () => {
+    const { user } = renderChip({ expanded: true })
+    await user.click(screen.getByRole('button', { name: 'Status', expanded: true }))
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Inside' })).toHaveFocus()
+  })
+
   it('does not dismiss a collapsed chip when focus leaves it', async () => {
     const { onDismiss, user } = renderChip()
     await user.click(screen.getByRole('button', { name: 'Status' }))

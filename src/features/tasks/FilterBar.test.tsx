@@ -460,6 +460,17 @@ describe('FilterBar closing panels', () => {
     expect(chip('Estimate')).toHaveFocus()
   })
 
+  it('still closes on Escape after a click on the panel title', async () => {
+    const user = renderBar()
+    await user.click(chip('Estimate'))
+    await user.click(within(panel('Estimate')).getByText('Estimate'))
+    expect(panel('Estimate')).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('group', { name: 'Estimate' })).not.toBeInTheDocument()
+    expect(chip('Estimate')).toHaveFocus()
+  })
+
   it('closes once focus tabs past the last option', async () => {
     const user = renderBar()
     await user.click(chip('Tags'))
