@@ -1,4 +1,4 @@
-import { isAllowedQuery } from './allowlist.js'
+import { findAllowedOperation } from './allowlist.js'
 import { graphqlError } from './graphql-error.js'
 import { logEvent } from './log.js'
 import { isSameOriginRequest } from './origin.js'
@@ -114,7 +114,8 @@ export async function proxyGraphqlRequest(
   if (graphqlRequest === null) {
     return reject(400, 'malformed_body', 'Expected a JSON body of the form { query, variables }.')
   }
-  if (!isAllowedQuery(graphqlRequest.query)) {
+  const operation = findAllowedOperation(graphqlRequest.query)
+  if (operation === null) {
     return reject(403, 'operation_not_allowed', 'This operation is not allowed through the proxy.')
   }
   const startedAt = Date.now()

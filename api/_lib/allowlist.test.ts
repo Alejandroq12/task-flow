@@ -1,21 +1,25 @@
 // @vitest-environment node
 import { print } from 'graphql'
 import { describe, expect, it } from 'vitest'
-import { DeleteTaskDocument, TasksDocument } from '../../src/graphql/generated/graphql.js'
-import { isAllowedQuery } from './allowlist.js'
+import {
+  DeleteTaskDocument,
+  TaskFieldsFragmentDoc,
+  TasksDocument,
+} from '../../src/graphql/generated/graphql.js'
+import { findAllowedOperation } from './allowlist.js'
 
-describe('isAllowedQuery', () => {
+describe('findAllowedOperation', () => {
   it('accepts the exact text graphql-request sends for an app operation', () => {
-    expect(isAllowedQuery(print(TasksDocument))).toBe(true)
+    expect(findAllowedOperation(print(TasksDocument))).not.toBeNull()
   })
 
   it('ignores formatting differences', () => {
     const compact = print(DeleteTaskDocument).replace(/\s+/g, ' ')
-    expect(isAllowedQuery(`  # comment\n${compact}`)).toBe(true)
+    expect(findAllowedOperation(`  # comment\n${compact}`)).not.toBeNull()
   })
 
   it('rejects introspection', () => {
-    expect(isAllowedQuery('{ __schema { types { name } } }')).toBe(false)
+    expect(findAllowedOperation('{ __schema { types { name } } }')).toBeNull()
   })
 
   it('rejects aliased batches of an allowed mutation', () => {
@@ -23,19 +27,31 @@ describe('isAllowedQuery', () => {
       a: deleteTask(input: $input) { id }
       b: deleteTask(input: $input) { id }
     }`
-    expect(isAllowedQuery(batch)).toBe(false)
+    expect(findAllowedOperation(batch)).toBeNull()
   })
 
   it('rejects an app operation with extra fields selected', () => {
     const widened = print(DeleteTaskDocument).replace('id', 'id name')
-    expect(isAllowedQuery(widened)).toBe(false)
+    expect(findAllowedOperation(widened)).toBeNull()
   })
 
   it('rejects syntax errors', () => {
-    expect(isAllowedQuery('query {')).toBe(false)
+    expect(findAllowedOperation('query {')).toBeNull()
   })
 
   it('rejects documents past the token limit without throwing', () => {
-    expect(isAllowedQuery(`{ ${'a '.repeat(5_000)}}`)).toBe(false)
+    expect(findAllowedOperation(`{ ${'a '.repeat(5_000)}}`)).toBeNull()
+  })
+
+  it('reports the type and name of the matched operation', () => {
+    expect(findAllowedOperation(print(TasksDocument))).toEqual({ type: 'query', name: 'Tasks' })
+    expect(findAllowedOperation(print(DeleteTaskDocument))).toEqual({
+      type: 'mutation',
+      name: 'DeleteTask',
+    })
+  })
+
+  it('rejects a fragment-only document, which is not executable', () => {
+    expect(findAllowedOperation(print(TaskFieldsFragmentDoc))).toBeNull()
   })
 })
