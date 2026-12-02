@@ -51,7 +51,22 @@ jobs:
       # Same run as `npm test`, plus coverage: printed in the log and kept as an
       # HTML report so a reviewer can see what a change left untested.
       - name: Test
-        run: npm run test:coverage -- --coverage.reporter=text --coverage.reporter=html
+        run: >-
+          npm run test:coverage --
+          --coverage.reporter=text --coverage.reporter=html --coverage.reporter=json-summary
+
+      - name: Summarize coverage
+        if: ${{ !cancelled() && hashFiles('coverage/coverage-summary.json') != '' }}
+        run: |
+          node -e '
+          const { readFileSync, appendFileSync } = require("node:fs")
+          const { total } = JSON.parse(readFileSync("coverage/coverage-summary.json", "utf8"))
+          const rows = ["statements", "branches", "functions", "lines"].map(
+            (metric) => `| ${metric} | ${total[metric].pct}% | ${total[metric].covered} / ${total[metric].total} |`,
+          )
+          const table = ["### Test coverage", "", "| Metric | Covered | Count |", "| --- | --: | --: |", ...rows]
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, table.join("\n") + "\n")
+          '
 
       - name: Upload coverage report
         if: ${{ !cancelled() }}
