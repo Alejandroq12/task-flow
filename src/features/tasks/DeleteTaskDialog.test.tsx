@@ -116,7 +116,9 @@ describe('DeleteTaskDialog', () => {
     expect(pending).toHaveFocus()
     await user.click(pending)
     await user.keyboard('{Escape}')
-    await user.click(screen.getByRole('button', { name: 'Go back' }))
+    const goBack = screen.getByRole('button', { name: 'Go back' })
+    expect(goBack).toHaveAttribute('aria-disabled', 'true')
+    await user.click(goBack)
 
     expect(tasksRequestMock()).toHaveBeenCalledOnce()
     expect(onClose).not.toHaveBeenCalled()
