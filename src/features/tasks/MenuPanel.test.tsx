@@ -194,6 +194,45 @@ describe('MenuPanel', () => {
       expect(screen.getByRole('button', { name: 'Ned' })).toHaveFocus()
     })
 
+    it('takes a space typed mid-search as part of it', async () => {
+      const user = userEvent.setup()
+      const pick = vi.fn()
+      render(
+        <MenuPanel title="Assign To..." className="">
+          <button type="button" onClick={pick}>
+            Sam Lee
+          </button>
+          <button type="button" onClick={pick}>
+            Sam Long
+          </button>
+          <button type="button">Ned</button>
+        </MenuPanel>,
+      )
+      screen.getByRole('button', { name: 'Ned' }).focus()
+
+      await user.keyboard('sam lo')
+
+      expect(screen.getByRole('button', { name: 'Sam Long' })).toHaveFocus()
+      expect(pick).not.toHaveBeenCalled()
+    })
+
+    it('still presses the focused option with a space outside a search', async () => {
+      const user = userEvent.setup()
+      const pick = vi.fn()
+      render(
+        <MenuPanel title="Assign To..." className="">
+          <button type="button" onClick={pick}>
+            Sam Lee
+          </button>
+        </MenuPanel>,
+      )
+      screen.getByRole('button', { name: 'Sam Lee' }).focus()
+
+      await user.keyboard(' ')
+
+      expect(pick).toHaveBeenCalledTimes(1)
+    })
+
     it('ignores letters typed with a modifier key', async () => {
       const user = userEvent.setup()
       renderPeople()

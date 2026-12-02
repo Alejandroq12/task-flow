@@ -19,8 +19,13 @@ function nextIndex(key: string, current: number, count: number): number | null {
   }
 }
 
-/** The typed character, lower-cased, when the key can take part in type-ahead. */
-function typeaheadChar(key: string): string | null {
+/**
+ * The typed character, lower-cased, when the key can take part in type-ahead.
+ * A space only counts inside a search, e.g. "sam l" for "Sam Lee"; on its own
+ * it keeps pressing the focused option.
+ */
+function typeaheadChar(key: string, searching: boolean): string | null {
+  if (key === ' ') return searching ? key : null
   return /^[\p{L}\p{N}]$/u.test(key) ? key.toLocaleLowerCase() : null
 }
 
@@ -72,11 +77,17 @@ export function MenuPanel({
     if (options.length === 0) return
     const current = options.findIndex((option) => option === document.activeElement)
     let target = nextIndex(event.key, current, options.length)
-    const char = target === null ? typeaheadChar(event.key) : null
+    const now = performance.now()
+    const searching = now - typed.current.at < TYPEAHEAD_TIMEOUT_MS
+    const char = target === null ? typeaheadChar(event.key, searching) : null
+    if (char === ' ') {
+      // Part of the search, so it must not also press the focused option.
+      event.preventDefault()
+      typed.current = { query: typed.current.query + char, at: now }
+      return
+    }
     if (char !== null) {
-      const now = performance.now()
-      const query =
-        now - typed.current.at < TYPEAHEAD_TIMEOUT_MS ? typed.current.query + char : char
+      const query = searching ? typed.current.query + char : char
       // A word that stops matching starts over from the letter just typed.
       const fromWord = matchIndex(query, options, current)
       target = fromWord ?? matchIndex(char, options, current)
