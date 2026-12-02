@@ -70,6 +70,7 @@ describe('TaskList structure', () => {
       'Due Date',
       'Actions',
     ])
+    expect(headers[0]).toHaveAccessibleName('Task Name')
   })
 
   it('groups rows by status, in board order, with spoken counts', () => {

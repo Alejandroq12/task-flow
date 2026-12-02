@@ -36,8 +36,18 @@ const assigneeWidth = 'w-42 shrink-0'
 const dueWidth = 'w-33 shrink-0'
 const actionsWidth = 'w-14 shrink-0'
 
-const HEADERS = [
-  { label: '# Task Name', className: `${nameWidth} rounded-l px-4` },
+interface ColumnHeader {
+  label: string
+  className: string
+  /** Visual-only prefix, kept out of the spoken header name. */
+  marker?: string
+  /** Spoken but not shown. */
+  hidden?: boolean
+}
+
+const HEADERS: readonly ColumnHeader[] = [
+  // The "#" heads the row numbers; read aloud it would only say "number sign".
+  { label: 'Task Name', marker: '#', className: `${nameWidth} rounded-l px-4` },
   { label: 'Task Tags', className: `${tagsWidth} px-4` },
   { label: 'Estimate', className: `${estimateWidth} px-4` },
   { label: 'Task Assign Name', className: `${assigneeWidth} px-4` },
@@ -180,6 +190,12 @@ export function TaskList({ columns }: { columns: BoardColumn[] }) {
               role="columnheader"
               className={`${cellBase} ${header.className} text-body-m text-neutral-1`}
             >
+              {/* The cell is a flex box: whitespace-pre keeps the space that separates the marker. */}
+              {header.marker !== undefined && (
+                <span aria-hidden="true" className="whitespace-pre">
+                  {header.marker}{' '}
+                </span>
+              )}
               {header.hidden === true ? (
                 <span className="sr-only">{header.label}</span>
               ) : (
