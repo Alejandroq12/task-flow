@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
 import { CaretDownIcon } from '@/features/tasks/icons'
@@ -102,6 +103,7 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
 }
 
 function TaskGroup({ column }: { column: BoardColumn }) {
+  const [expanded, setExpanded] = useState(true)
   return (
     <div role="rowgroup" aria-label={column.title} className="flex flex-col">
       <div role="row" className="flex">
@@ -110,19 +112,29 @@ function TaskGroup({ column }: { column: BoardColumn }) {
           aria-colspan={HEADERS.length}
           className="flex h-14 flex-1 items-center gap-2 rounded-t border border-neutral-3 bg-neutral-4 px-4 py-1"
         >
-          <CaretDownIcon className="size-6 text-neutral-2" />
           <h2 className="text-body-l font-semibold text-neutral-1">
-            {column.title}{' '}
-            <span aria-hidden="true" className="text-neutral-2">
-              ({twoDigits(column.tasks.length)})
-            </span>
-            <span className="sr-only">, {taskCountLabel(column.tasks.length)}</span>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => {
+                setExpanded((current) => !current)
+              }}
+              className="flex items-center gap-2 rounded text-left"
+            >
+              <CaretDownIcon
+                className={`size-6 text-neutral-2 transition-transform ${expanded ? '' : '-rotate-90'}`}
+              />
+              {column.title}
+              <span aria-hidden="true" className="text-neutral-2">
+                ({twoDigits(column.tasks.length)})
+              </span>
+              <span className="sr-only">, {taskCountLabel(column.tasks.length)}</span>
+            </button>
           </h2>
         </div>
       </div>
-      {column.tasks.map((task, index) => (
-        <TaskRow key={task.id} task={task} index={index} />
-      ))}
+      {expanded &&
+        column.tasks.map((task, index) => <TaskRow key={task.id} task={task} index={index} />)}
     </div>
   )
 }
