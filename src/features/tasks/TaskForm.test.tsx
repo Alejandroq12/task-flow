@@ -681,6 +681,30 @@ describe('TaskForm', () => {
       })
     })
 
+    it('can be used from the keyboard alone', async () => {
+      const { user } = renderForm({ initialValues: { ...emptyValues, estimate: 'TWO' } })
+      screen.getByRole('button', { name: 'Estimate: 2 Points' }).focus()
+
+      // Down arrow opens the menu on the current choice; End and Enter pick.
+      await user.keyboard('{ArrowDown}')
+      expect(screen.getByRole('button', { name: '2 Points' })).toHaveFocus()
+      await user.keyboard('{End}{Enter}')
+
+      const trigger = screen.getByRole('button', { name: 'Estimate: 8 Points' })
+      expect(trigger).toHaveFocus()
+      expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    })
+
+    it('jumps to an assignee by typing their name', async () => {
+      const { user } = renderForm()
+
+      await user.click(screen.getByRole('button', { name: 'Assignee' }))
+      await screen.findByRole('button', { name: 'Sam Lee' })
+      await user.keyboard('sa')
+
+      expect(screen.getByRole('button', { name: 'Sam Lee' })).toHaveFocus()
+    })
+
     it('hides the status picker for new tasks', () => {
       renderForm()
       expect(screen.queryByRole('button', { name: /^Status:/ })).not.toBeInTheDocument()
