@@ -54,6 +54,11 @@ function stopOf(el: HTMLElement, stops: HTMLElement[]): HTMLElement | undefined 
  */
 const openDialogs: HTMLElement[] = []
 
+/** Whether a dialog using this hook is mounted, so the page behind is out of reach. */
+export function isDialogOpen(): boolean {
+  return openDialogs.length > 0
+}
+
 /**
  * Modal keyboard behaviour for a dialog rendered while mounted.
  *

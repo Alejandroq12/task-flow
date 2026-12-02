@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { AppNotification } from '@/components/ui/notifications-context'
+import { isDialogOpen } from '@/components/ui/use-dialog-focus'
 
 /** How long a success toast stays on screen before dismissing itself. */
 const TOAST_DURATION_MS = 4000
@@ -44,10 +45,11 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
 
   // Toasts sit at the end of the page, a long way off by Tab. F8 (the key
   // other toolkits use for this) jumps to the newest one; closing the last
-  // toast then hands focus back to where the user was.
+  // toast then hands focus back to where the user was. A modal dialog keeps
+  // focus inside itself and would pull it straight back, so F8 is left alone.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'F8' || event.defaultPrevented) return
+      if (event.key !== 'F8' || event.defaultPrevented || isDialogOpen()) return
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
       const newest = [...(stackRef.current?.querySelectorAll('button') ?? [])].at(-1)
       if (newest === undefined) return

@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Toaster } from '@/components/ui/Toaster'
 import type { AppNotification } from '@/components/ui/notifications-context'
+import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 
 function toast(id: number, message: string): AppNotification {
   return { id, message, tone: 'success', read: false, createdAt: 0 }
@@ -110,6 +111,36 @@ describe('Toaster keyboard', () => {
     outside.focus()
     await user.keyboard('{F8}')
     expect(outside).toHaveFocus()
+  })
+
+  it('leaves F8 alone while a dialog is open', async () => {
+    const user = userEvent.setup()
+    function Dialog() {
+      const { containerRef, trapFocus } = useDialogFocus(() => undefined)
+      return (
+        <div ref={containerRef} role="dialog" aria-modal="true" onKeyDown={trapFocus}>
+          <button type="button" autoFocus>
+            inside
+          </button>
+        </div>
+      )
+    }
+    render(
+      <>
+        <Harness initial={[toast(1, 'Saved.')]} />
+        <Dialog />
+      </>,
+    )
+    // Added after the Toaster's own listener, so it sees what that one did.
+    const onWindowKeyDown = vi.fn((event: KeyboardEvent) => event.defaultPrevented)
+    window.addEventListener('keydown', onWindowKeyDown)
+    const inside = screen.getByRole('button', { name: 'inside' })
+    expect(inside).toHaveFocus()
+    await user.keyboard('{F8}')
+    window.removeEventListener('keydown', onWindowKeyDown)
+    expect(inside).toHaveFocus()
+    // Not swallowed either, so the browser's own F8 still works.
+    expect(onWindowKeyDown).toHaveLastReturnedWith(false)
   })
 
   it('keeps Escape from reaching listeners further up', async () => {
