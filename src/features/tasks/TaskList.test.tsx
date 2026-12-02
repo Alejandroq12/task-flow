@@ -159,6 +159,22 @@ describe('TaskList rows', () => {
     expect(due).not.toHaveTextContent('overdue')
   })
 
+  it('writes dated labels in title case', () => {
+    const tasks = makeFixtureTasks().map((task) =>
+      task.name === 'Samsung' ? { ...task, dueDate: new Date(2031, 7, 6, 12).toISOString() } : task,
+    )
+    render(<TaskList columns={groupTasksByStatus(tasks)} />)
+    expect(cellsOf('Samsung').due).toHaveTextContent(/^6 August, 2031$/)
+  })
+
+  it('shows a placeholder for an unreadable due date', () => {
+    const tasks = makeFixtureTasks().map((task) =>
+      task.name === 'Samsung' ? { ...task, dueDate: 'not a date' } : task,
+    )
+    render(<TaskList columns={groupTasksByStatus(tasks)} />)
+    expect(cellsOf('Samsung').due).toHaveTextContent(/^No Due Date$/)
+  })
+
   it('exposes the exact due timestamp', () => {
     const [slack] = renderList()
     const time = cellsOf('Slack').due.querySelector('time')
