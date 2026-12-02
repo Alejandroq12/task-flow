@@ -40,6 +40,20 @@ describe('isTypingTarget', () => {
     expect(isTypingTarget(editable)).toBe(true)
   })
 
+  it.each(['text', 'search', 'email', 'number', 'password', 'date'])(
+    'is true for an input of type %s',
+    (type) => {
+      expect(isTypingTarget(mount(`<input type="${type}" />`))).toBe(true)
+    },
+  )
+
+  it.each(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file'])(
+    'is false for an input of type %s, which takes no typed text',
+    (type) => {
+      expect(isTypingTarget(mount(`<input type="${type}" />`))).toBe(false)
+    },
+  )
+
   it('is false for buttons, links and the page', () => {
     expect(isTypingTarget(mount('<button type="button">Go</button>'))).toBe(false)
     expect(isTypingTarget(mount('<a href="/">Home</a>'))).toBe(false)

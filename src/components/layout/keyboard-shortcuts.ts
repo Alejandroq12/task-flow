@@ -1,9 +1,26 @@
-/** Whether a key press is text entry (a field, select or editable region). */
+/**
+ * Input types that take no typed text: letters pressed on them do nothing, so
+ * page shortcuts stay live there (a focused theme radio, say).
+ */
+const NON_TEXT_INPUT_TYPES = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+])
+
+/** Whether a key press is text entry (a text field, select or editable region). */
 export function isTypingTarget(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || target.closest('input, textarea, select') !== null)
-  )
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  if (target instanceof HTMLInputElement) return !NON_TEXT_INPUT_TYPES.has(target.type)
+  // A select's letters drive its own type-ahead; closest() also covers its options.
+  return target.closest('textarea, select') !== null
 }
 
 /**
