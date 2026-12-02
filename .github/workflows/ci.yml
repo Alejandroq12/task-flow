@@ -48,8 +48,19 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Same run as `npm test`, plus coverage: printed in the log and kept as an
+      # HTML report so a reviewer can see what a change left untested.
       - name: Test
-        run: npm test
+        run: npm run test:coverage -- --coverage.reporter=text --coverage.reporter=html
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-report
+          path: coverage/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Build
         run: npm run build
