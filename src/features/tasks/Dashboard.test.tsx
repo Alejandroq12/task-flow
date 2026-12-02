@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { NotificationsProvider } from '@/components/ui/notifications'
@@ -42,6 +43,7 @@ function renderAt(path: string, layout: BoardLayout = 'grid') {
       </NotificationsProvider>
     </QueryClientProvider>,
   )
+  return { router, user: userEvent.setup() }
 }
 
 /** Inputs of every Tasks query sent so far. */
@@ -76,6 +78,28 @@ describe('Dashboard', () => {
     mockApiResponses({ tasks: [] })
     renderAt('/?q=nothing')
     expect(await screen.findByText('No tasks match your filters')).toBeInTheDocument()
+  })
+
+  it('clears the filters from the empty state but keeps the sort', async () => {
+    mockApiResponses({ tasks: [] })
+    const { router, user } = renderAt('/?q=nothing&status=TODO&sort=name')
+    const empty = (await screen.findByText('No tasks match your filters')).closest<HTMLElement>(
+      '[role="status"]',
+    )
+    if (empty === null) throw new Error('empty state missing')
+    await user.click(within(empty).getByRole('button', { name: 'Clear filters' }))
+
+    expect(router.state.location.search).toBe('?sort=name')
+    const unfiltered = await screen.findByText('No tasks found')
+    // The button is gone, so focus moves to the results instead of <body>.
+    expect(unfiltered.closest('[tabindex="-1"]')).toHaveFocus()
+  })
+
+  it('offers no clear button when nothing is filtered', async () => {
+    mockApiResponses({ tasks: [] })
+    renderAt('/')
+    expect(await screen.findByText('No tasks found')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
   })
 
   it('renders the list layout chosen in the shared layout', async () => {

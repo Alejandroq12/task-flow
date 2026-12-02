@@ -3,6 +3,7 @@ import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
 import { TasksPage } from '@/features/tasks/TasksPage'
 import { TasksSkeleton, TasksView, type TasksEmptyMessage } from '@/features/tasks/TasksView'
 import { useTaskFilters } from '@/features/tasks/use-task-filters'
+import { useClearTaskFilters } from '@/features/tasks/use-clear-task-filters'
 import { useViewLayout } from '@/components/layout/view-layout'
 
 // A task created with the + button is not assigned to anyone by default, so
@@ -15,6 +16,7 @@ const MY_TASK_EMPTY_MESSAGE: TasksEmptyMessage = {
 export function MyTask() {
   const { layout } = useViewLayout()
   const { input, filtered, sort } = useTaskFilters()
+  const clearFilters = useClearTaskFilters()
   const profile = useProfile()
 
   return (
@@ -41,6 +43,7 @@ export function MyTask() {
           layout={layout}
           filtered={filtered}
           emptyMessage={MY_TASK_EMPTY_MESSAGE}
+          onClearFilters={clearFilters}
           sort={sort}
         />
       )}

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { tasksQueryOptions } from '@/features/tasks/queries'
 import { TaskBoard } from '@/features/tasks/TaskBoard'
@@ -69,6 +69,8 @@ interface TasksViewProps {
   filtered?: boolean
   /** Empty-state wording for this view when nothing is filtered. */
   emptyMessage?: TasksEmptyMessage
+  /** Removes the filters; offered as a button when they match nothing. */
+  onClearFilters?: () => void
   /** Order of the tasks inside each status column; null keeps board order. */
   sort?: TaskSort | null
 }
@@ -78,8 +80,10 @@ export function TasksView({
   layout = 'grid',
   filtered = false,
   emptyMessage = BOARD_EMPTY_MESSAGE,
+  onClearFilters,
   sort = null,
 }: TasksViewProps) {
+  const resultsRef = useRef<HTMLDivElement>(null)
   const {
     data: tasks,
     isPending,
@@ -134,8 +138,11 @@ export function TasksView({
     // While a new filter loads, the previous results stay visible but dimmed
     // and marked busy so it is clear they are about to change.
     <div
+      ref={resultsRef}
+      // Focus target once "Clear filters" removes itself (see below).
+      tabIndex={-1}
       aria-busy={isPlaceholderData}
-      className={`flex min-h-0 flex-1 flex-col gap-4 transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}
+      className={`flex min-h-0 flex-1 flex-col gap-4 transition-opacity focus:outline-none ${isPlaceholderData ? 'opacity-60' : ''}`}
     >
       {isError && (
         <QueryErrorAlert
@@ -148,6 +155,20 @@ export function TasksView({
         <div role="status" className="flex flex-col items-start gap-2 p-4">
           <p className="text-body-l font-semibold text-neutral-1">{empty.title}</p>
           <p className="text-body-m text-neutral-2">{empty.hint}</p>
+          {filtered && onClearFilters !== undefined && (
+            <button
+              type="button"
+              onClick={() => {
+                onClearFilters()
+                // The button unmounts with the empty state; keep keyboard focus
+                // on the results it revealed instead of dropping it to <body>.
+                resultsRef.current?.focus()
+              }}
+              className="mt-2 rounded bg-primary-4 px-4 py-1 text-body-m font-semibold text-neutral-1"
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       ) : layout === 'grid' ? (
         <TaskBoard columns={columns} />
