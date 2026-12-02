@@ -328,6 +328,22 @@ describe('useDialogFocus Tab cycle', () => {
     expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
   })
 
+  it('skips controls made invisible with visibility: hidden', async () => {
+    const user = userEvent.setup()
+    render(
+      <TrapDialog>
+        <button type="button">first</button>
+        <button type="button">last</button>
+        <button type="button" style={{ visibility: 'hidden' }}>
+          ghost
+        </button>
+      </TrapDialog>,
+    )
+    screen.getByRole('button', { name: 'last' }).focus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
+  })
+
   it('sends focus that escapes to the first control once the last one is gone', async () => {
     const user = userEvent.setup()
     function Shrinking() {

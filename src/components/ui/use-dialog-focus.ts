@@ -13,12 +13,17 @@ function isRadio(el: HTMLElement): el is HTMLInputElement {
  * Controls Tab can reach inside `container`, in DOM order. `:disabled` also
  * covers controls inside a disabled `<fieldset>`; any negative tabindex takes
  * an element out of the sequence; elements without boxes (hidden, display:
- * none) are skipped. A named radio group is a single stop, as in the browser:
- * its checked radio, or its first one while none is checked.
+ * none) or that are invisible (visibility: hidden, e.g. a panel collapsed
+ * with `invisible`) are skipped. A named radio group is a single stop, as in
+ * the browser: its checked radio, or its first one while none is checked.
  */
 function tabbables(container: HTMLElement): HTMLElement[] {
   const candidates = [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
-    (el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0,
+    (el) =>
+      el.tabIndex >= 0 &&
+      !el.matches(':disabled') &&
+      el.getClientRects().length > 0 &&
+      !['hidden', 'collapse'].includes(getComputedStyle(el).visibility),
   )
   return candidates.filter((el) => {
     if (!isRadio(el) || el.name === '') return true
