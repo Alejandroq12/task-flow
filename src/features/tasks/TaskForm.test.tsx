@@ -210,11 +210,12 @@ describe('TaskForm', () => {
     if (submit === undefined) throw new Error('submit button missing')
 
     await user.click(submit)
-    rerender({ isPending: true })
-    // Browsers blur a focused control once it is disabled; jsdom does not.
+    // Browsers blur a focused control once it is disabled; jsdom does not,
+    // and its blur() ignores a disabled button, so drop focus just before.
     act(() => {
       submit.blur()
     })
+    rerender({ isPending: true })
     expect(document.body).toHaveFocus()
     rerender({ isPending: false, isError: true })
 
