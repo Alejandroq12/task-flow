@@ -37,6 +37,9 @@ export default defineConfig(({ command, mode }) => {
         'Missing API_URL / API_TOKEN — copy .env.example to .env.local and add your token (see README).',
       )
     }
+    if (!URL.canParse(apiUrl)) {
+      throw new Error(`API_URL is not a valid absolute URL (got "${apiUrl}") — check .env.local.`)
+    }
     // The proxy forwards the Authorization header; plaintext http would send
     // the token in cleartext. localhost is exempt for local mock servers.
     const { protocol, hostname } = new URL(apiUrl)
