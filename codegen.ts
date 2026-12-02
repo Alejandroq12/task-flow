@@ -1,7 +1,7 @@
 import { config as loadEnv } from 'dotenv'
 import type { CodegenConfig } from '@graphql-codegen/cli'
 
-loadEnv({ path: ['.env.local', '.env'] })
+loadEnv({ path: ['.env.local', '.env'], quiet: true })
 
 if (!process.env.API_URL || !process.env.API_TOKEN) {
   throw new Error('Set API_URL and API_TOKEN in .env.local (see .env.example)')
