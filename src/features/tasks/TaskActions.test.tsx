@@ -31,8 +31,13 @@ vi.mock('@/features/tasks/DeleteTaskDialog', async () => {
   }
 })
 
-const [task] = makeFixtureTasks()
-if (task === undefined) throw new Error('Missing fixture task')
+function firstFixtureTask(): ApiTask {
+  const [first] = makeFixtureTasks()
+  if (first === undefined) throw new Error('Missing fixture task')
+  return first
+}
+
+const task = firstFixtureTask()
 
 function renderActions() {
   const user = userEvent.setup()
