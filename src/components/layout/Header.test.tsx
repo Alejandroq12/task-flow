@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
+import { createMemoryRouter, Outlet, RouterProvider, useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Header } from '@/components/layout/Header'
 import { NotificationsProvider } from '@/components/ui/notifications'
@@ -31,6 +31,7 @@ function LocationProbe() {
 
 function renderHeader(path = '/') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  // Header lives in a layout route, as in the app, so it survives navigation.
   const router = createMemoryRouter(
     [
       {
@@ -39,8 +40,10 @@ function renderHeader(path = '/') {
           <>
             <Header sidebarOpen={false} onOpenSidebar={vi.fn()} />
             <LocationProbe />
+            <Outlet />
           </>
         ),
+        children: [{ index: true }, { path: 'other' }],
       },
     ],
     { initialEntries: [path] },
@@ -137,6 +140,22 @@ describe('Header search', () => {
       await router.navigate('/?q=twitter')
     })
     expect(searchField()).toHaveValue('twitter')
+  })
+
+  it('drops a pending draft when the page changes before it is written', async () => {
+    const user = userEvent.setup()
+    const router = renderHeader()
+    await user.type(searchField(), 'slack')
+    await act(async () => {
+      await router.navigate('/other')
+    })
+
+    expect(searchField()).toHaveValue('')
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400))
+    })
+    expect(router.state.location.pathname).toBe('/other')
+    expect(urlSearch()).toBe('')
   })
 
   it('flags an active filter on the collapsed toggle', async () => {

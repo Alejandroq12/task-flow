@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { NavLink, useSearchParams } from 'react-router'
+import { NavLink, useLocation, useSearchParams } from 'react-router'
 import avatarUrl from '@/assets/avatar.png'
 import { SearchIcon } from '@/components/ui/icons'
 import { NotificationsBell } from '@/components/layout/NotificationsBell'
@@ -48,10 +48,11 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
   // Same fallback as the Settings page: the bundled placeholder until the
   // profile loads, or when the user has no avatar.
   const userAvatarUrl = avatarSrc(profile.data?.profile.avatar) ?? avatarUrl
+  const { pathname } = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const urlQuery = searchParams.get('q') ?? ''
   const [query, setQuery] = useState(urlQuery)
-  const [syncedUrlQuery, setSyncedUrlQuery] = useState(urlQuery)
+  const [synced, setSynced] = useState({ pathname, urlQuery })
   // Below lg the field is collapsed behind a toggle; start expanded when a
   // search is already active so the filter applied to the board stays visible.
   const [mobileSearchOpen, setMobileSearchOpen] = useState(urlQuery !== '')
@@ -82,9 +83,11 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
   // Adopt external URL changes (back/forward, links, cleared filters) during
   // render instead of in an effect. Our own debounced push already matches the
   // trimmed draft, so it is left alone and the user's typing is never clobbered.
-  if (urlQuery !== syncedUrlQuery) {
-    setSyncedUrlQuery(urlQuery)
-    if (urlQuery !== query.trim()) setQuery(urlQuery)
+  // A new page always starts from its own URL, which also drops a draft whose
+  // debounced write is still pending so it cannot land on the page just opened.
+  if (pathname !== synced.pathname || urlQuery !== synced.urlQuery) {
+    if (pathname !== synced.pathname || urlQuery !== query.trim()) setQuery(urlQuery)
+    setSynced({ pathname, urlQuery })
   }
 
   useEffect(() => {
