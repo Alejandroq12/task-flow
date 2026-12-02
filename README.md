@@ -165,6 +165,7 @@ Press `?` anywhere, or the Keyboard shortcuts button at the foot of the desktop 
 
 - `/` focuses the task search (and expands it first on mobile).
 - `N` opens the create-task dialog on Dashboard and My Task.
+- `G` then `D`, `M` or `S` goes to Dashboard, My Task or Settings. Press the two keys one after the other; any other key, or a pause of more than 1.5 seconds, cancels the sequence. Inside an open menu or filter panel, letters belong to its type-ahead, so `N` and the `G` sequences stand down there.
 - `?` opens the shortcuts dialog.
 - `Esc` closes the open dialog, menu, filter panel, notification panel, mobile drawer or mobile search, and dismisses a focused toast. In the task form it peels back one layer at a time: an open picker first, then the form itself, which asks before discarding unsaved changes.
 - `Ctrl+Enter` (`Cmd+Enter` on macOS) saves the task form from any of its controls; plain `Enter` saves from the title field.
