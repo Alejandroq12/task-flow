@@ -86,13 +86,19 @@ export function FilterBar() {
     setOpenMenu(null)
   }
 
-  const dismissMenu = () => {
-    setOpenMenu(null)
-  }
-
-  const toggleMenu = (menu: MenuName) => {
-    setOpenMenu((current) => (current === menu ? null : menu))
-  }
+  /** The open/close and remove wiring every chip shares, keyed by its param. */
+  const menuProps = (menu: MenuName) => ({
+    expanded: openMenu === menu,
+    onToggle: () => {
+      setOpenMenu((current) => (current === menu ? null : menu))
+    },
+    onDismiss: () => {
+      setOpenMenu(null)
+    },
+    onClear: () => {
+      clearFilter(menu)
+    },
+  })
 
   const status = parseStatusParam(searchParams)
   const estimate = parseEstimateParam(searchParams)
@@ -167,14 +173,7 @@ export function FilterBar() {
         name="Status"
         label={status !== null ? statusTitle(status) : 'Status'}
         active={status !== null}
-        expanded={openMenu === 'status'}
-        onToggle={() => {
-          toggleMenu('status')
-        }}
-        onDismiss={dismissMenu}
-        onClear={() => {
-          clearFilter('status')
-        }}
+        {...menuProps('status')}
       >
         <MenuPanel title="Status" className="w-max min-w-40">
           <FilterChoiceOptions
@@ -191,14 +190,7 @@ export function FilterBar() {
         name="Estimate"
         label={estimate !== null ? pointsLabel(estimate) : 'Estimate'}
         active={estimate !== null}
-        expanded={openMenu === 'estimate'}
-        onToggle={() => {
-          toggleMenu('estimate')
-        }}
-        onDismiss={dismissMenu}
-        onClear={() => {
-          clearFilter('estimate')
-        }}
+        {...menuProps('estimate')}
       >
         <MenuPanel title="Estimate" className="w-max min-w-31">
           <FilterChoiceOptions
@@ -215,14 +207,7 @@ export function FilterBar() {
         name="Tags"
         label={tagsChipLabel(selectedTags)}
         active={selectedTags.length > 0}
-        expanded={openMenu === 'tags'}
-        onToggle={() => {
-          toggleMenu('tags')
-        }}
-        onDismiss={dismissMenu}
-        onClear={() => {
-          clearFilter('tags')
-        }}
+        {...menuProps('tags')}
       >
         <MenuPanel title="Tags" className="w-max min-w-40">
           {TASK_TAGS.map((tag) => (
@@ -243,14 +228,7 @@ export function FilterBar() {
         label={due !== null ? dueChipLabel(due) : 'Due date'}
         active={due !== null}
         popup="dialog"
-        expanded={openMenu === 'due'}
-        onToggle={() => {
-          toggleMenu('due')
-        }}
-        onDismiss={dismissMenu}
-        onClear={() => {
-          clearFilter('due')
-        }}
+        {...menuProps('due')}
       >
         <div className="absolute top-full left-0 z-10 mt-2 hidden lg:block">
           <DatePicker
@@ -274,14 +252,7 @@ export function FilterBar() {
         name="Owner"
         label={ownerLabel}
         active={owner !== null}
-        expanded={openMenu === 'owner'}
-        onToggle={() => {
-          toggleMenu('owner')
-        }}
-        onDismiss={dismissMenu}
-        onClear={() => {
-          clearFilter('owner')
-        }}
+        {...menuProps('owner')}
       >
         <MenuPanel title="Owner" className="max-h-80 w-60 overflow-y-auto">
           <FilterOwnerOptions
@@ -297,14 +268,7 @@ export function FilterBar() {
         name="Sort"
         label={sort !== null ? TASK_SORT_LABELS[sort] : 'Sort'}
         active={sort !== null}
-        expanded={openMenu === 'sort'}
-        onToggle={() => {
-          toggleMenu('sort')
-        }}
-        onDismiss={dismissMenu}
-        onClear={() => {
-          clearFilter('sort')
-        }}
+        {...menuProps('sort')}
         clearLabel="Reset sort order"
       >
         <MenuPanel title="Sort by" className="w-max min-w-40">
