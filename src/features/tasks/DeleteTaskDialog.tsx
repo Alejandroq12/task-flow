@@ -36,7 +36,16 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
   const canDismiss = !isPending || isQueued
 
   const dismiss = () => {
-    if (canDismiss) onClose()
+    if (!canDismiss) return
+    // Leaving a queued delete behind takes the card off the board now, so it
+    // cannot be edited or deleted a second time while the delete waits.
+    // Removing it any earlier would unmount this dialog when it is the last
+    // task in view. Should the delete fail, the refetch that follows every
+    // save puts the card back.
+    if (isQueued) {
+      updateCachedTasks(queryClient, (tasks) => tasks.filter((t) => t.id !== task.id))
+    }
+    onClose()
   }
 
   const { containerRef, trapFocus } = useDialogFocus(dismiss)

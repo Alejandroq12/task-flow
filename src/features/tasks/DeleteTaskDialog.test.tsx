@@ -227,6 +227,15 @@ describe('DeleteTaskDialog', () => {
     expect(tasksRequestMock()).not.toHaveBeenCalled()
   })
 
+  it('keeps the card on the board while the dialog stays open on a queued delete', async () => {
+    onlineManager.setOnline(false)
+    const { queryClient, user } = renderDialog()
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await screen.findByRole('button', { name: 'Waiting for connection…' })
+
+    expect(cachedIds(queryClient)).toEqual([['task-1', 'task-2', 'task-3', 'task-4'], ['task-1']])
+  })
+
   it('asks before the page unloads only while a delete is waiting', async () => {
     onlineManager.setOnline(false)
     const { user } = renderDialog()
@@ -259,6 +268,8 @@ describe('DeleteTaskDialog', () => {
     await user.click(goBack)
     expect(onClose).toHaveBeenCalledOnce()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    // Off the board already, so it cannot be deleted or edited twice meanwhile.
+    expect(cachedIds(queryClient)).toEqual([['task-2', 'task-3', 'task-4']])
     const elsewhere = screen.getByRole('button', { name: 'Elsewhere' })
     elsewhere.focus()
 
