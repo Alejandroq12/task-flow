@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, Outlet, RouterProvider, useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import avatarUrl from '@/assets/avatar.png'
 import { Header } from '@/components/layout/Header'
 import { NotificationsProvider } from '@/components/ui/notifications'
 import { makeFixtureProfile, tasksRequestMock } from '@/test/fixtures'
@@ -29,7 +30,7 @@ function LocationProbe() {
   return <output data-testid="search">{useLocation().search}</output>
 }
 
-function renderHeader(path = '/') {
+function renderHeader(path = '/', onOpenSidebar = vi.fn()) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   // Header lives in a layout route, as in the app, so it survives navigation.
   const router = createMemoryRouter(
@@ -38,12 +39,12 @@ function renderHeader(path = '/') {
         path: '/',
         element: (
           <>
-            <Header sidebarOpen={false} onOpenSidebar={vi.fn()} />
+            <Header sidebarOpen={false} onOpenSidebar={onOpenSidebar} />
             <LocationProbe />
             <Outlet />
           </>
         ),
-        children: [{ index: true }, { path: 'other' }],
+        children: [{ index: true }, { path: 'other' }, { path: 'settings' }],
       },
     ],
     { initialEntries: [path] },
@@ -213,5 +214,57 @@ describe('Header search shortcut', () => {
     renderHeader()
     await user.keyboard('{Control>}/{/Control}')
     expect(searchField()).not.toHaveFocus()
+  })
+})
+
+describe('Header navigation and avatar', () => {
+  const settingsLink = () => screen.getByRole('link', { name: 'Settings' })
+  const avatarIn = (element: HTMLElement) => element.querySelector('img')
+
+  it('opens the navigation drawer from the avatar button', async () => {
+    const user = userEvent.setup()
+    const onOpenSidebar = vi.fn()
+    renderHeader('/', onOpenSidebar)
+    const trigger = screen.getByRole('button', { name: 'Open navigation' })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).toHaveAttribute('aria-controls', 'app-sidebar')
+
+    await user.click(trigger)
+    expect(onOpenSidebar).toHaveBeenCalledOnce()
+  })
+
+  it('marks the settings avatar link as the current page on /settings', () => {
+    renderHeader('/settings')
+    expect(settingsLink()).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('does not mark the settings avatar link elsewhere', () => {
+    renderHeader('/')
+    expect(settingsLink()).not.toHaveAttribute('aria-current')
+  })
+
+  it('shows the placeholder until the profile avatar loads, then the avatar', async () => {
+    tasksRequestMock().mockResolvedValue({
+      profile: { ...makeFixtureProfile(), avatar: 'https://example.com/me.png' },
+    })
+    renderHeader()
+    expect(avatarIn(settingsLink())).toHaveAttribute('src', avatarUrl)
+    await waitFor(() => {
+      expect(avatarIn(settingsLink())).toHaveAttribute('src', 'https://example.com/me.png')
+    })
+  })
+
+  it('falls back to the placeholder when the avatar fails to load', async () => {
+    tasksRequestMock().mockResolvedValue({
+      profile: { ...makeFixtureProfile(), avatar: 'https://example.com/broken.png' },
+    })
+    renderHeader()
+    await waitFor(() => {
+      expect(avatarIn(settingsLink())).toHaveAttribute('src', 'https://example.com/broken.png')
+    })
+    const avatar = avatarIn(settingsLink())
+    if (avatar === null) throw new Error('avatar image missing')
+    fireEvent.error(avatar)
+    expect(avatar).toHaveAttribute('src', avatarUrl)
   })
 })
