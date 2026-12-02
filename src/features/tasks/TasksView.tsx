@@ -63,6 +63,8 @@ const FILTERED_EMPTY_MESSAGE: TasksEmptyMessage = {
   hint: 'Try removing or changing some filters to see more results.',
 }
 
+const NO_FILTERS: FilterTaskInput = {}
+
 interface TasksViewProps {
   input?: FilterTaskInput
   layout?: BoardLayout
@@ -76,7 +78,7 @@ interface TasksViewProps {
 }
 
 export function TasksView({
-  input = {},
+  input = NO_FILTERS,
   layout = 'grid',
   filtered = false,
   emptyMessage = BOARD_EMPTY_MESSAGE,
@@ -84,6 +86,10 @@ export function TasksView({
   sort = null,
 }: TasksViewProps) {
   const resultsRef = useRef<HTMLDivElement>(null)
+  // Built once per filter input: a new `select` function on every render
+  // makes the query re-run the owner filter and deep-compare its result each
+  // time, even when only the fetch status changed.
+  const options = useMemo(() => tasksQueryOptions(input), [input])
   const {
     data: tasks,
     isPending,
@@ -92,7 +98,7 @@ export function TasksView({
     fetchStatus,
     refetch,
   } = useQuery({
-    ...tasksQueryOptions(input),
+    ...options,
     // Keep showing the current board while a new search/filter loads instead
     // of flashing the skeleton on every change.
     placeholderData: keepPreviousData,

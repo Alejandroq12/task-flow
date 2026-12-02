@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useProfile } from '@/lib/profile'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
 import { TasksPage } from '@/features/tasks/TasksPage'
@@ -18,6 +19,13 @@ export function MyTask() {
   const { input, filtered, sort } = useTaskFilters()
   const clearFilters = useClearTaskFilters()
   const profile = useProfile()
+  const profileId = profile.data?.profile.id
+  // Stable while the filters and the profile are, so TasksView keeps its
+  // memoized query options across this page's profile-refresh renders.
+  const myInput = useMemo(
+    () => (profileId === undefined ? null : { ...input, assigneeId: profileId }),
+    [input, profileId],
+  )
 
   return (
     <TasksPage title="My Task">
@@ -38,9 +46,9 @@ export function MyTask() {
           retrying={profile.fetchStatus !== 'idle'}
         />
       )}
-      {profile.data !== undefined && (
+      {myInput !== null && (
         <TasksView
-          input={{ ...input, assigneeId: profile.data.profile.id }}
+          input={myInput}
           layout={layout}
           filtered={filtered}
           emptyMessage={MY_TASK_EMPTY_MESSAGE}
