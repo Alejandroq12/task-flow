@@ -4,6 +4,7 @@
   "typescript.enablePromptUseWorkspaceTsdk": true,
   "typescript.preferences.importModuleSpecifier": "non-relative",
   "files.associations": { "*.css": "tailwindcss" },
+  "files.readonlyInclude": { "src/graphql/generated/**": true },
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.formatOnSave": true,
   "editor.codeActionsOnSave": {
