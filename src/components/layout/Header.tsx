@@ -4,6 +4,8 @@ import { Link, useSearchParams } from 'react-router'
 import avatarUrl from '@/assets/avatar.png'
 import { SearchIcon } from '@/components/ui/icons'
 import { NotificationsBell } from '@/components/layout/NotificationsBell'
+import { avatarSrc } from '@/lib/avatar'
+import { useProfile } from '@/lib/profile'
 
 /** How long typing must pause before the search draft is written to `?q=`. */
 const SEARCH_DEBOUNCE_MS = 300
@@ -22,6 +24,10 @@ interface HeaderProps {
 }
 
 export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
+  const profile = useProfile()
+  // Same fallback as the Settings page: the bundled placeholder until the
+  // profile loads, or when the user has no avatar.
+  const userAvatarUrl = avatarSrc(profile.data?.profile.avatar) ?? avatarUrl
   const [searchParams, setSearchParams] = useSearchParams()
   const urlQuery = searchParams.get('q') ?? ''
   const [query, setQuery] = useState(urlQuery)
@@ -82,7 +88,7 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
         onClick={onOpenSidebar}
         className="shrink-0 rounded-full lg:hidden"
       >
-        <img className="size-8 rounded-full" src={avatarUrl} alt="" />
+        <img className="size-8 rounded-full" src={userAvatarUrl} alt="" />
       </button>
       <form
         role="search"
@@ -152,7 +158,7 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
         </button>
         <NotificationsBell />
         <Link to="/settings" aria-label="Settings" className="hidden rounded-full lg:block">
-          <img className="size-10 rounded-full" src={avatarUrl} alt="" />
+          <img className="size-10 rounded-full" src={userAvatarUrl} alt="" />
         </Link>
       </div>
     </header>
