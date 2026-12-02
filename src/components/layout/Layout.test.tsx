@@ -8,6 +8,7 @@ import { Layout } from '@/components/layout/Layout'
 import { useViewLayout } from '@/components/layout/view-layout'
 import { NotificationsProvider } from '@/components/ui/notifications'
 import { makeFixtureProfile, tasksRequestMock } from '@/test/fixtures'
+import { stubMatchMedia } from '@/test/match-media'
 
 vi.mock('@/lib/graphql-client', () => ({
   graphqlClient: { request: vi.fn() },
@@ -86,28 +87,6 @@ function renderLayout(path = '/') {
     </QueryClientProvider>,
   )
   return router
-}
-
-/** Minimal MediaQueryList stub whose `change` listeners the test can fire. */
-function stubDesktopMediaQuery() {
-  const listeners = new Set<(event: MediaQueryListEvent) => void>()
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn(() => ({
-      matches: false,
-      addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
-        listeners.add(listener)
-      },
-      removeEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
-        listeners.delete(listener)
-      },
-    })),
-  )
-  return {
-    enterDesktop: () => {
-      for (const listener of listeners) listener({ matches: true } as MediaQueryListEvent)
-    },
-  }
 }
 
 const trigger = () => screen.getByRole('button', { name: /open navigation/i, hidden: true })
@@ -258,15 +237,17 @@ describe('Layout', () => {
 
   it('closes the drawer when the viewport grows to the desktop breakpoint', async () => {
     const user = userEvent.setup()
-    const media = stubDesktopMediaQuery()
+    const media = stubMatchMedia(false)
     renderLayout()
     await user.click(trigger())
     expect(trigger()).toHaveAttribute('aria-expanded', 'true')
 
     act(() => {
-      media.enterDesktop()
+      media.setMatches(true)
     })
     expect(trigger()).toHaveAttribute('aria-expanded', 'false')
+    // The closed drawer stops listening for the breakpoint.
+    expect(media.listenerCount()).toBe(0)
   })
 })
 
