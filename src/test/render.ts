@@ -7,6 +7,8 @@ import { NotificationsProvider } from '@/components/ui/notifications'
 import { createTestQueryClient } from '@/test/query'
 import type { ViewLayoutContext } from '@/components/layout/view-layout'
 
+type UserEventOptions = Parameters<typeof userEvent.setup>[0]
+
 export interface RenderWithProvidersOptions {
   /** URL the in-memory router starts at. Defaults to `/`. */
   route?: string
@@ -25,13 +27,20 @@ export interface RenderWithProvidersOptions {
    * Defaults to `true`; turn it off only to count renders or effect runs.
    */
   strictMode?: boolean
+  /**
+   * Options for the returned `user` instance. Under fake timers pass
+   * `advanceTimers` (e.g. `(ms) => { vi.advanceTimersByTime(ms) }`), or every
+   * `user.*` call waits on a timer that never fires.
+   */
+  userOptions?: UserEventOptions
 }
 
 /**
  * Renders `ui` inside the providers `main.tsx` mounts around the app — the
  * QueryClient, notifications (with their toasts) and a router, under
- * StrictMode — so a page or feature test only spells out what it is about. Mock `@/lib/graphql-client`
- * (see `mockApiResponses`) before rendering anything that fetches.
+ * StrictMode — so a page or feature test only spells out what it is about.
+ * Mock `@/lib/graphql-client` (see `mockApiResponses`) before rendering
+ * anything that fetches.
  *
  * Returns RTL's render result plus a `user-event` instance, the router (to
  * read or drive `router.state.location`) and the query client.
@@ -44,6 +53,7 @@ export function renderWithProviders(
     viewLayout,
     queryClient = createTestQueryClient(),
     strictMode = true,
+    userOptions,
   }: RenderWithProvidersOptions = {},
 ) {
   const page: RouteObject = { path, element: ui }
@@ -52,7 +62,7 @@ export function renderWithProviders(
       ? [page]
       : [{ element: createElement(Outlet, { context: viewLayout }), children: [page] }]
   const router = createMemoryRouter(routes, { initialEntries: [route] })
-  const user = userEvent.setup()
+  const user = userEvent.setup(userOptions)
   const app = createElement(
     QueryClientProvider,
     { client: queryClient },

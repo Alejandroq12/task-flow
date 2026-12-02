@@ -108,6 +108,19 @@ describe('renderWithProviders', () => {
     expect(onEvent.mock.calls).toEqual([['mount'], ['cleanup'], ['mount']])
   })
 
+  it('passes user-event options through, so clicks work under fake timers', async () => {
+    vi.useFakeTimers()
+    const { user } = renderWithProviders(<SaveButton />, {
+      userOptions: {
+        advanceTimers: (ms) => {
+          vi.advanceTimersByTime(ms)
+        },
+      },
+    })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByText('Task saved')).toBeInTheDocument()
+  })
+
   it('runs effects once when StrictMode is turned off', () => {
     const onEvent = vi.fn()
     renderWithProviders(<EffectLog onEvent={onEvent} />, { strictMode: false })
