@@ -84,6 +84,16 @@ describe('Layout', () => {
     expect(column).not.toHaveAttribute('inert')
   })
 
+  it('takes the skip link out of reach while the drawer is open', async () => {
+    const user = userEvent.setup()
+    renderLayout()
+    const skipLink = screen.getByRole('link', { name: /skip to main content/i })
+    expect(skipLink).not.toHaveAttribute('inert')
+
+    await user.click(trigger())
+    expect(skipLink).toHaveAttribute('inert')
+  })
+
   it('moves focus to <main> from the skip link without touching the URL hash', async () => {
     const user = userEvent.setup()
     renderLayout()

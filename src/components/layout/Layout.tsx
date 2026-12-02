@@ -52,8 +52,10 @@ export function Layout() {
   return (
     <div className="flex h-dvh overflow-hidden lg:gap-8 lg:p-8">
       {/* Focus the region directly rather than via #hash so the URL (and the
-          router) are left untouched. */}
+          router) are left untouched. Inert with the rest of the page while the
+          drawer is open: its target is unreachable then. */}
       <a
+        inert={sidebarOpen}
         href="#main-content"
         onClick={(event) => {
           event.preventDefault()
