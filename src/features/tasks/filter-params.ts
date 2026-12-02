@@ -25,6 +25,20 @@ export function parseDueParam(params: URLSearchParams): string | null {
   return date.toISOString().slice(0, 10) === due ? due : null
 }
 
+/**
+ * Reads the comma-separated `tags` param, dropping unknown, padded-out or
+ * repeated entries so a hand-edited URL never sends duplicates to the API.
+ */
+export function parseTagsParam(params: URLSearchParams): TaskTag[] {
+  const raw = params.get('tags')
+  if (raw === null) return []
+  const tags = raw
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(isTaskTag)
+  return [...new Set(tags)]
+}
+
 export function filterInputFromParams(params: URLSearchParams): FilterTaskInput {
   const input: FilterTaskInput = {}
   const q = params.get('q')
@@ -33,8 +47,8 @@ export function filterInputFromParams(params: URLSearchParams): FilterTaskInput 
   if (status !== null && isStatus(status)) input.status = status
   const estimate = params.get('estimate')
   if (estimate !== null && isPointEstimate(estimate)) input.pointEstimate = estimate
-  const tags = params.get('tags')?.split(',').filter(isTaskTag)
-  if (tags !== undefined && tags.length > 0) input.tags = tags
+  const tags = parseTagsParam(params)
+  if (tags.length > 0) input.tags = tags
   const due = parseDueParam(params)
   if (due !== null) input.dueDate = dueDateToIso(due)
   const owner = params.get('owner')
