@@ -1,9 +1,15 @@
+import { readdirSync } from 'node:fs'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import js from '@eslint/js'
 import tseslint from 'typescript-eslint'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import prettier from 'eslint-config-prettier'
+
+/** Every folder under src/features, so a new feature is fenced in automatically. */
+const features = readdirSync(new URL('./src/features/', import.meta.url), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
 
 export default defineConfig(
   globalIgnores(['dist', 'coverage', 'src/graphql/generated']),
@@ -32,6 +38,40 @@ export default defineConfig(
       'no-console': ['error', { allow: ['error', 'warn'] }],
     },
   },
+  {
+    // Shared code serves every feature, so it must not depend on one.
+    files: ['src/components/**', 'src/lib/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^@/features/',
+              message: 'Shared code must not import a feature; move what both need here.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  ...features.map((feature) => ({
+    // Features never import each other; deleting one must leave the rest intact.
+    files: [`src/features/${feature}/**`],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: `^@/features/(?!${feature}(/|$))`,
+              message: 'Features never import each other; share code via components/ or lib/.',
+            },
+          ],
+        },
+      ],
+    },
+  })),
   {
     // Plain JS (this config file) is not type-aware; keep the core rules.
     extends: [js.configs.recommended],
