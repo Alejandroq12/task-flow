@@ -1,6 +1,7 @@
 import { isAllowedQuery } from './allowlist.js'
 import { graphqlError } from './graphql-error.js'
 import { isSameOriginRequest } from './origin.js'
+import { readBodyWithLimit } from './read-body.js'
 import { parseGraphqlRequestBody } from './request-body.js'
 
 // Upper bound for a single upstream round trip. Vercel would otherwise keep
@@ -82,9 +83,9 @@ export async function proxyGraphqlRequest(
   if (declaredLength > MAX_BODY_BYTES) {
     return graphqlError('Request body is too large.', 413)
   }
-  const body = await request.text()
-  // Content-Length can be absent (chunked encoding) or lie, so check the real size too.
-  if (new TextEncoder().encode(body).byteLength > MAX_BODY_BYTES) {
+  // Content-Length can be absent (chunked encoding) or lie, so cap the real size too.
+  const body = await readBodyWithLimit(request, MAX_BODY_BYTES)
+  if (body === null) {
     return graphqlError('Request body is too large.', 413)
   }
   const graphqlRequest = parseGraphqlRequestBody(body)

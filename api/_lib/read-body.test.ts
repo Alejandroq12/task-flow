@@ -1,0 +1,56 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { readBodyWithLimit } from './read-body.js'
+
+const encoder = new TextEncoder()
+
+function streamedRequest(chunks: (string | Uint8Array)[]) {
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) {
+        controller.enqueue(typeof chunk === 'string' ? encoder.encode(chunk) : chunk)
+      }
+      controller.close()
+    },
+  })
+  return new Request('https://taskflow.example/graphql', { method: 'POST', body, duplex: 'half' })
+}
+
+describe('readBodyWithLimit', () => {
+  it('reads a body under the limit', async () => {
+    const request = new Request('https://taskflow.example/graphql', {
+      method: 'POST',
+      body: '{"query":"{ a }"}',
+    })
+    expect(await readBodyWithLimit(request, 1024)).toBe('{"query":"{ a }"}')
+  })
+
+  it('joins a body that arrives in several chunks', async () => {
+    const request = streamedRequest(['{"query":', '"{ a }"}'])
+    expect(await readBodyWithLimit(request, 1024)).toBe('{"query":"{ a }"}')
+  })
+
+  it('accepts a body of exactly the limit', async () => {
+    expect(await readBodyWithLimit(streamedRequest(['abcd']), 4)).toBe('abcd')
+  })
+
+  it('returns null once the body passes the limit', async () => {
+    expect(await readBodyWithLimit(streamedRequest(['abc', 'de']), 4)).toBeNull()
+  })
+
+  it('counts bytes, not characters', async () => {
+    // "é" is two bytes in UTF-8, so three of them are six bytes.
+    expect(await readBodyWithLimit(streamedRequest(['ééé']), 5)).toBeNull()
+  })
+
+  it('decodes a multi-byte character split across chunks', async () => {
+    const bytes = encoder.encode('é')
+    const request = streamedRequest([bytes.slice(0, 1), bytes.slice(1)])
+    expect(await readBodyWithLimit(request, 16)).toBe('é')
+  })
+
+  it('treats a request without a body as empty', async () => {
+    const request = new Request('https://taskflow.example/graphql', { method: 'POST' })
+    expect(await readBodyWithLimit(request, 16)).toBe('')
+  })
+})
