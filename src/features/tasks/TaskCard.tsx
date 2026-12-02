@@ -72,7 +72,7 @@ export function TaskCard({ task }: { task: ApiTask }) {
         <img
           className="size-8 rounded-full"
           src={avatarSrc(task.assignee?.avatar) ?? avatarUrl}
-          alt={task.assignee?.fullName ?? 'Unassigned'}
+          alt={task.assignee ? `Assigned to ${task.assignee.fullName}` : 'Unassigned'}
         />
       </div>
     </article>
