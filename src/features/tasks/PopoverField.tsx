@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 /** Options flagged as the current choice, preferred as the initial focus target. */
 const SELECTED_OPTION = '[aria-pressed="true"], [aria-current="true"], [aria-current="date"]'
@@ -44,6 +44,7 @@ export function PopoverField({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const wasOpen = useRef(false)
+  const panelId = useId()
 
   useEffect(() => {
     if (isOpen && panelRef.current !== null) focusInitialOption(panelRef.current)
@@ -61,12 +62,17 @@ export function PopoverField({
         type="button"
         aria-haspopup={haspopup}
         aria-expanded={isOpen}
+        aria-controls={isOpen ? panelId : undefined}
         onClick={onToggle}
         className={triggerClassName}
       >
         {trigger}
       </button>
-      {isOpen && <div ref={panelRef}>{children}</div>}
+      {isOpen && (
+        <div ref={panelRef} id={panelId}>
+          {children}
+        </div>
+      )}
     </div>
   )
 }
