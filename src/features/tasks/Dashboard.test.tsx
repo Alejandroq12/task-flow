@@ -200,5 +200,54 @@ describe('Dashboard', () => {
       // The board scrolls to the new card so it is easy to find.
       expect(scrollIntoView).toHaveBeenCalledOnce()
     })
+
+    it('renames a task from its card menu and keeps focus on the card', async () => {
+      const server = serveTasks()
+      answerRequest(UpdateTaskDocument, ({ input }) => {
+        server.tasks = server.tasks.map((task) =>
+          task.id === input.id ? { ...task, name: input.name ?? task.name } : task,
+        )
+        const saved = server.tasks.find((task) => task.id === input.id)
+        if (saved === undefined) throw new Error(`unknown task ${input.id}`)
+        return { updateTask: saved }
+      })
+      const { user } = renderAt('/')
+
+      await user.click(await screen.findByRole('button', { name: 'Task options for Slack' }))
+      await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
+      const title = within(screen.getByRole('dialog', { name: 'Edit task' })).getByRole(
+        'textbox',
+        { name: 'Task name' },
+      )
+      await user.clear(title)
+      await user.type(title, 'Slack v2{Enter}')
+
+      expect(
+        await screen.findByRole('heading', { level: 3, name: 'Slack v2' }),
+      ).toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: 'Edit task' })).not.toBeInTheDocument()
+      expect(screen.getByText('Task “Slack v2” updated.')).toBeInTheDocument()
+      // Back on the options button of the same card, not on <body>.
+      expect(screen.getByRole('button', { name: 'Task options for Slack v2' })).toHaveFocus()
+    })
+
+    it('deletes a task from its card menu after confirming', async () => {
+      const server = serveTasks()
+      answerRequest(DeleteTaskDocument, ({ input }) => {
+        server.tasks = server.tasks.filter((task) => task.id !== input.id)
+        return { deleteTask: { id: input.id } }
+      })
+      const { user } = renderAt('/')
+
+      await user.click(await screen.findByRole('button', { name: 'Task options for Slack' }))
+      await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
+      const dialog = screen.getByRole('alertdialog', { name: 'Delete task' })
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+      expect(await screen.findByText('Task “Slack” deleted.')).toBeInTheDocument()
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { level: 3, name: 'Slack' })).not.toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 3, name: 'Twitter' })).toBeInTheDocument()
+    })
   })
 })
