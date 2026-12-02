@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import avatarUrl from '@/assets/avatar.png'
@@ -92,6 +92,7 @@ const writeParam = (params: URLSearchParams, key: FilterParamKey, value: string 
 export function FilterBar() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [openMenu, setOpenMenu] = useState<MenuName>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
 
   const users = useQuery({
     queryKey: ['users'],
@@ -145,10 +146,14 @@ export function FilterBar() {
       for (const key of FILTER_PARAM_KEYS) params.delete(key)
     })
     setOpenMenu(null)
+    // The button removes itself once nothing is filtered; keep keyboard focus
+    // in the filter bar instead of letting it fall back to the page.
+    rootRef.current?.querySelector<HTMLElement>('button[aria-expanded]')?.focus()
   }
 
   return (
     <div
+      ref={rootRef}
       className="flex flex-wrap items-center gap-2"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || openMenu === null) return
