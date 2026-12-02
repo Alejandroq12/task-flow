@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { onlineManager } from '@tanstack/react-query'
+import { ClientError } from 'graphql-request'
 import { NotificationsContext } from '@/components/ui/notifications-context'
 import { CreateTaskModal } from '@/features/tasks/CreateTaskModal'
 import { CreateTaskDocument, taskKeys, UsersDocument } from '@/features/tasks/queries'
@@ -111,6 +112,24 @@ describe('CreateTaskModal', () => {
     expect(onClose).not.toHaveBeenCalled()
     // The values survive, so the user can simply try again.
     expect(screen.getByRole('textbox', { name: 'Task name' })).toHaveValue('  Write tests ')
+  })
+
+  it('does not blame the connection when the server rejects the task', async () => {
+    mockRequests(() =>
+      Promise.reject(
+        new ClientError(
+          { status: 200, headers: new Headers(), body: '' },
+          { query: 'mutation CreateTask { createTask { id } }' },
+        ),
+      ),
+    )
+    const { onClose, user } = renderModal()
+    await fillAndSubmit(user)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The task could not be created. The server could not complete it. Try again in a moment.',
+    )
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('locks the form while the task is being created', async () => {
