@@ -4,9 +4,9 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { Sidebar } from '@/components/layout/Sidebar'
 
-function renderSidebar(open: boolean, onClose = vi.fn()) {
+function renderSidebar(open: boolean, onClose = vi.fn(), path = '/') {
   const ui = (isOpen: boolean) => (
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <button type="button">Opener</button>
       <Sidebar open={isOpen} onClose={onClose} />
     </MemoryRouter>
@@ -31,6 +31,18 @@ describe('Sidebar drawer', () => {
 
     setOpen(false)
     expect(opener).toHaveFocus()
+  })
+
+  it('focuses the link for the current page when opened', () => {
+    const { setOpen } = renderSidebar(false, vi.fn(), '/my-task')
+    setOpen(true)
+    expect(screen.getByRole('link', { name: /my task/i })).toHaveFocus()
+  })
+
+  it('falls back to the first link on pages outside the nav', () => {
+    const { setOpen } = renderSidebar(false, vi.fn(), '/unknown')
+    setOpen(true)
+    expect(screen.getByRole('link', { name: /dashboard/i })).toHaveFocus()
   })
 
   it('does not steal focus while closed', () => {
