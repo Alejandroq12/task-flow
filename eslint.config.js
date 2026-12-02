@@ -27,5 +27,10 @@ export default tseslint.config(
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
+  {
+    // Plain JS (this config file) is not type-aware; keep the core rules.
+    extends: [js.configs.recommended],
+    files: ['**/*.js'],
+  },
   prettier,
 )
