@@ -136,5 +136,10 @@ describe('eslint.config.js', { timeout: 60_000 }, () => {
       ].join('\n')
       expect(await rulesHit(code, 'src/lib/date.test.ts')).toContain('no-restricted-properties')
     })
+
+    it('rejects a leftover screen.debug()', async () => {
+      const code = "import { screen } from '@testing-library/react'\nscreen.debug()\n"
+      expect(await rulesHit(code, 'src/lib/date.test.ts')).toContain('no-restricted-properties')
+    })
   })
 })

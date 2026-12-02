@@ -247,6 +247,7 @@ export default defineConfig(
     // file; Vitest only refuses `.only` when CI is set, so catch it in lint.
     // A `.skip` passes CI just as quietly and is easy to forget; a test that
     // cannot run yet belongs in `it.todo`, which reports itself in every run.
+    // `screen.debug()` and friends are the same kind of leftover.
     files: ['**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-properties': [
@@ -263,6 +264,12 @@ export default defineConfig(
             message: 'Fix or delete the test, or turn it into it.todo; .skip hides it from CI.',
           },
         ]),
+        // Debug output: a whole DOM dump per run buries the failure that matters.
+        ...['debug', 'logTestingPlaygroundURL'].map((property) => ({
+          object: 'screen',
+          property,
+          message: 'Remove debugging output before committing.',
+        })),
       ],
     },
   },
