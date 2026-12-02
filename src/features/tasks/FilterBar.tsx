@@ -17,7 +17,6 @@ import {
 } from '@/features/tasks/task-display'
 import {
   FILTER_PARAM_KEYS,
-  hasActiveFilters,
   type FilterParamKey,
   parseDueParam,
   parseEstimateParam,
@@ -25,6 +24,7 @@ import {
   parseStatusParam,
   parseTagsParam,
 } from '@/features/tasks/filter-params'
+import { useTaskFilters } from '@/features/tasks/use-task-filters'
 import type { TaskTag } from '@/graphql/generated/graphql'
 
 /** Every filter except the header's free-text search has a chip with a panel. */
@@ -95,6 +95,7 @@ export function FilterBar() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [openMenu, setOpenMenu] = useState<MenuName | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const { filtered } = useTaskFilters()
 
   // Filters replace the current history entry so Back leaves the page instead
   // of stepping through every chip click.
@@ -342,7 +343,7 @@ export function FilterBar() {
           ))}
         </MenuPanel>
       </FilterChip>
-      {hasActiveFilters(searchParams) && (
+      {filtered && (
         <button
           type="button"
           onClick={clearAll}
