@@ -60,15 +60,14 @@ export function TasksView({ input = {}, layout = 'grid', filtered = false }: Tas
 
   if (isPending) return <TasksSkeleton layout={layout} />
 
-  if (isError) {
-    return (
-      <QueryErrorAlert
-        message="Something went wrong while loading tasks."
-        onRetry={() => {
-          void refetch()
-        }}
-      />
-    )
+  const retry = () => {
+    void refetch()
+  }
+
+  // Not pending and no data means the first load failed. A failed background
+  // refetch keeps its last data, which stays on screen below a smaller alert.
+  if (tasks === undefined) {
+    return <QueryErrorAlert message="Something went wrong while loading tasks." onRetry={retry} />
   }
 
   const columns = groupTasksByStatus(tasks)
@@ -78,8 +77,14 @@ export function TasksView({ input = {}, layout = 'grid', filtered = false }: Tas
     // and marked busy so it is clear they are about to change.
     <div
       aria-busy={isPlaceholderData}
-      className={`flex min-h-0 flex-1 flex-col transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}
+      className={`flex min-h-0 flex-1 flex-col gap-4 transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}
     >
+      {isError && (
+        <QueryErrorAlert
+          message="The tasks could not be refreshed. Showing the last loaded results."
+          onRetry={retry}
+        />
+      )}
       {tasks.length === 0 ? (
         <div role="status" className="flex flex-col items-start gap-2 p-4">
           <p className="text-body-l font-semibold text-neutral-1">
