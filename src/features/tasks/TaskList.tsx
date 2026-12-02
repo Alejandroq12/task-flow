@@ -46,7 +46,8 @@ const titleCase = (label: string) => label.toLowerCase().replace(/\b\w/g, (c) =>
 
 function TaskRow({ task, index }: { task: ApiTask; index: number }) {
   const due = dueInfo(task.dueDate)
-  const firstTag = task.tags.at(0)
+  const [firstTag, ...otherTags] = task.tags
+  const otherTagLabels = otherTags.map((tag) => TAG_META[tag].label).join(', ')
   return (
     <div role="row" className="flex">
       <div
@@ -64,9 +65,13 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
             {TAG_META[firstTag].label}
           </span>
         )}
-        {task.tags.length > 1 && (
-          <span className="rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1">
-            +{task.tags.length - 1}
+        {otherTags.length > 0 && (
+          <span
+            title={otherTagLabels}
+            className="rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1"
+          >
+            +{otherTags.length}
+            <span className="sr-only"> more: {otherTagLabels}</span>
           </span>
         )}
       </div>
