@@ -162,6 +162,37 @@ export default defineConfig(
     },
   },
   {
+    // React escapes everything it renders, and the CSP is the second line of
+    // defence; these APIs bypass the first. Task names, user names and proxy
+    // replies are all API data, so nothing may turn a string into markup.
+    // Tests may still build fixture DOM from HTML strings.
+    files: ['src/**/*.{ts,tsx}', 'api/**/*.ts', 'public/**/*.js'],
+    ignores: ['**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: 'Render text as children; React escapes it. Never inject API data as HTML.',
+        },
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'createContextualFragment'].map(
+          (property) => ({
+            property,
+            message: 'Build DOM with textContent or createElement; HTML strings invite XSS.',
+          }),
+        ),
+        ...['write', 'writeln'].map((property) => ({
+          object: 'document',
+          property,
+          message: 'document.write parses its argument as HTML; build DOM instead.',
+        })),
+      ],
+    },
+  },
+  {
     // A focused test passes locally while silently skipping the rest of the
     // file; Vitest only refuses `.only` when CI is set, so catch it in lint.
     files: ['**/*.test.{ts,tsx}'],
