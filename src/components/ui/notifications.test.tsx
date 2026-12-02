@@ -259,9 +259,7 @@ describe('NotificationsProvider history', () => {
       </NotificationsProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: 'go' }))
-    expect(screen.getByRole('status')).toHaveTextContent(
-      String(Date.parse('2026-03-04T05:06:07Z')),
-    )
+    expect(screen.getByRole('status')).toHaveTextContent(String(Date.parse('2026-03-04T05:06:07Z')))
   })
 })
 
