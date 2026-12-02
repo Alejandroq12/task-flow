@@ -66,6 +66,14 @@ describe('app routes', () => {
     renderAt('/my-task')
     expect(screen.getByRole('heading', { level: 1, name: /my task/i })).toBeInTheDocument()
   })
+
+  it('names the browser tab after the current view', () => {
+    const { unmount } = renderAt('/')
+    expect(document.title).toBe('Dashboard · Task Flow')
+    unmount()
+    renderAt('/my-task')
+    expect(document.title).toBe('My Task · Task Flow')
+  })
 })
 
 describe('sidebar navigation', () => {
