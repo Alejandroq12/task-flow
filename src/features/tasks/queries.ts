@@ -1,4 +1,5 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query'
+import { ClientError } from 'graphql-request'
 import { graphql } from '@/graphql/generated'
 import { graphqlClient } from '@/lib/graphql-client'
 import type { FilterTaskInput, TasksQuery } from '@/graphql/generated/graphql'
@@ -49,6 +50,17 @@ export function tasksQueryOptions(input: FilterTaskInput) {
         ? tasks
         : tasks.filter((task) => task.creator.id === ownerId),
   })
+}
+
+/**
+ * What to suggest after a load failed for good (retries included), appended
+ * to the page's error. Like the save hint, only a request that got no answer
+ * points at the connection.
+ */
+export function loadErrorHint(error: Error | null): string {
+  return error instanceof ClientError
+    ? 'The server could not answer. Try again in a moment.'
+    : 'Check your connection and try again.'
 }
 
 /**

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { taskKeys, tasksQueryOptions, updateCachedTasks } from '@/features/tasks/queries'
+import { ClientError } from 'graphql-request'
+import {
+  loadErrorHint,
+  taskKeys,
+  tasksQueryOptions,
+  updateCachedTasks,
+} from '@/features/tasks/queries'
 import { makeFixtureTasks } from '@/test/fixtures'
 import { createTestQueryClient } from '@/test/query'
 import type { TasksQuery } from '@/graphql/generated/graphql'
@@ -66,5 +72,22 @@ describe('updateCachedTasks', () => {
 
     expect(queryClient.getQueryData(taskKeys.list({ name: 'pending' }))).toBeUndefined()
     expect(queryClient.getQueryData(['users'])).toEqual({ users: [] })
+  })
+})
+
+describe('loadErrorHint', () => {
+  it('points at the connection when the request got no answer', () => {
+    expect(loadErrorHint(new TypeError('Failed to fetch'))).toBe(
+      'Check your connection and try again.',
+    )
+    expect(loadErrorHint(null)).toBe('Check your connection and try again.')
+  })
+
+  it('does not blame the connection when the server answered with an error', () => {
+    const error = new ClientError(
+      { status: 502, headers: new Headers(), body: '' },
+      { query: 'query Tasks { tasks { id } }' },
+    )
+    expect(loadErrorHint(error)).toBe('The server could not answer. Try again in a moment.')
   })
 })

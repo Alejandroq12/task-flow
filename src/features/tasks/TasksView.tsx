@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { tasksQueryOptions } from '@/features/tasks/queries'
+import { loadErrorHint, tasksQueryOptions } from '@/features/tasks/queries'
 import { TaskBoard } from '@/features/tasks/TaskBoard'
 import { TaskList } from '@/features/tasks/TaskList'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
@@ -92,6 +92,7 @@ export function TasksView({
   const options = useMemo(() => tasksQueryOptions(input), [input])
   const {
     data: tasks,
+    error,
     isPending,
     isError,
     isPlaceholderData,
@@ -133,7 +134,7 @@ export function TasksView({
   if (tasks === undefined) {
     return (
       <QueryErrorAlert
-        message="Something went wrong while loading tasks."
+        message={`Something went wrong while loading tasks. ${loadErrorHint(error)}`}
         onRetry={retry}
         retrying={retrying}
       />

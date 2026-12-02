@@ -146,7 +146,9 @@ describe('TasksView', () => {
   it('offers a retry when the first load fails and recovers on success', async () => {
     tasksRequestMock().mockRejectedValue(new Error('network down'))
     renderView({})
-    expect(await screen.findByRole('alert')).toHaveTextContent(/something went wrong/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong while loading tasks. Check your connection and try again.',
+    )
 
     let resolve: (value: unknown) => void = () => undefined
     tasksRequestMock().mockImplementation(

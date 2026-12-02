@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useProfile } from '@/lib/profile'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
 import { TasksPage } from '@/features/tasks/TasksPage'
+import { loadErrorHint } from '@/features/tasks/queries'
 import { TasksSkeleton, TasksView, type TasksEmptyMessage } from '@/features/tasks/TasksView'
 import { useTaskFilters } from '@/features/tasks/use-task-filters'
 import { useClearTaskFilters } from '@/features/tasks/use-clear-task-filters'
@@ -38,7 +39,7 @@ export function MyTask() {
           keeps the profile already loaded, so the board stays as it is. */}
       {profile.isError && profile.data === undefined && (
         <QueryErrorAlert
-          message="Something went wrong while loading your profile."
+          message={`Something went wrong while loading your profile. ${loadErrorHint(profile.error)}`}
           onRetry={() => {
             void profile.refetch()
           }}
