@@ -23,7 +23,11 @@ export function TaskActions({ task }: { task: ApiTask }) {
     <div
       className="relative shrink-0"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') setMenuOpen(false)
+        if (event.key !== 'Escape' || !menuOpen) return
+        // The focused menu item unmounts with the menu; send focus back to the
+        // trigger so keyboard users are not dropped at the top of the page.
+        setMenuOpen(false)
+        triggerRef.current?.focus()
       }}
     >
       <button
