@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
+import { useDocumentTitle } from '@/app/use-document-title'
 
 /**
  * Root `errorElement`. It replaces the whole layout (sidebar and header
@@ -11,6 +12,7 @@ export function RouteError() {
   // worth naming; anything else is an unexpected crash.
   const isResponse = isRouteErrorResponse(error)
   const title = isResponse ? `${error.status} ${error.statusText}`.trim() : 'Something went wrong.'
+  useDocumentTitle(isResponse ? title : 'Error')
   const cause = isResponse ? 'This page could not be loaded.' : 'The page hit an unexpected error.'
 
   useEffect(() => {
