@@ -5,6 +5,17 @@ import avatarUrl from '@/assets/avatar.png'
 import { SearchIcon } from '@/components/ui/icons'
 import { NotificationsBell } from '@/components/layout/NotificationsBell'
 
+/** How long typing must pause before the search draft is written to `?q=`. */
+const SEARCH_DEBOUNCE_MS = 300
+
+/** Returns a copy of `params` with `q` set to `query`, or removed when empty. */
+function withSearchQuery(params: URLSearchParams, query: string): URLSearchParams {
+  const next = new URLSearchParams(params)
+  if (query === '') next.delete('q')
+  else next.set('q', query)
+  return next
+}
+
 interface HeaderProps {
   sidebarOpen: boolean
   onOpenSidebar: () => void
@@ -47,20 +58,13 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
     const trimmed = query.trim()
     if (trimmed === urlQuery) return
     const handle = setTimeout(() => {
-      setSearchParams(
-        (current) => {
-          const next = new URLSearchParams(current)
-          if (trimmed === '') next.delete('q')
-          else next.set('q', trimmed)
-          return next
-        },
-        { replace: true },
-      )
-    }, 300)
+      setSearchParams((current) => withSearchQuery(current, trimmed), { replace: true })
+    }, SEARCH_DEBOUNCE_MS)
     return () => {
       clearTimeout(handle)
     }
   }, [query, urlQuery, setSearchParams])
+
   return (
     <header className="flex items-center gap-3 bg-neutral-4 px-6 py-4 lg:gap-6 lg:rounded-2xl lg:py-3">
       <button
