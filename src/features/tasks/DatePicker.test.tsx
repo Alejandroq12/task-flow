@@ -121,6 +121,16 @@ describe('DatePicker', () => {
     expect(onSelect).toHaveBeenLastCalledWith('2026-08-13')
   })
 
+  it('groups the quick picks under one label', () => {
+    render(<DatePicker value="" onSelect={vi.fn()} />)
+    const group = screen.getByRole('group', { name: 'Quick picks' })
+    expect(
+      within(group)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Today', 'Tomorrow', 'Next week'])
+  })
+
   it('describes each quick pick with the day it chooses', () => {
     render(<DatePicker value="" onSelect={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Tomorrow' })).toHaveAccessibleDescription(

@@ -246,7 +246,11 @@ export function DatePicker({ value, onSelect, min, max }: DatePickerProps) {
         ))}
       </div>
       <div className="h-px w-full bg-neutral-2" />
-      <div className="flex w-full justify-center gap-4 py-2.25">
+      <div
+        role="group"
+        aria-label="Quick picks"
+        className="flex w-full justify-center gap-4 py-2.25"
+      >
         <QuickPicks
           today={today}
           range={range}
@@ -397,7 +401,11 @@ export function DatePickerDialog({ value, onCancel, onConfirm, min, max }: DateP
             </div>
           ))}
         </div>
-        <div className="flex w-full justify-center gap-4 pt-2">
+        <div
+          role="group"
+          aria-label="Quick picks"
+          className="flex w-full justify-center gap-4 pt-2"
+        >
           <QuickPicks
             today={today}
             range={range}
