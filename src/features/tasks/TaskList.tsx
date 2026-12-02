@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CaretDownIcon } from '@/features/tasks/icons'
 import { TaskActions } from '@/features/tasks/TaskActions'
+import { consumeScrollRequest } from '@/features/tasks/scroll-request'
 import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
 import {
   dueInfo,
@@ -48,8 +49,17 @@ function TaskRow({ task, index, now }: { task: ApiTask; index: number; now: Date
   const due = dueInfo(task.dueDate, now)
   const [firstTag, ...otherTags] = task.tags
   const otherTagLabels = otherTags.map((tag) => TAG_META[tag].label).join(', ')
+  const rowRef = useRef<HTMLDivElement>(null)
+
+  // Bring a just-created task into view once its row renders, as the board does.
+  useEffect(() => {
+    if (consumeScrollRequest(task.id)) {
+      rowRef.current?.scrollIntoView({ block: 'center', inline: 'nearest' })
+    }
+  }, [task.id])
+
   return (
-    <div role="row" className="flex">
+    <div ref={rowRef} role="row" className="flex">
       <div
         role="rowheader"
         className={`${cellBase} ${nameWidth} gap-2 border-l-4 pr-4 pl-9 ${toneBorder[due.tone]}`}
