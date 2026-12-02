@@ -224,4 +224,25 @@ describe('TaskForm', () => {
     expect(name).not.toHaveAttribute('aria-invalid')
     expect(name).not.toHaveAttribute('aria-describedby')
   })
+
+  it('submits with Enter from the position input', async () => {
+    const { onSubmit, user } = renderForm({
+      showPosition: true,
+      submitLabel: 'Update',
+      initialValues: {
+        ...emptyValues,
+        name: 'Slack',
+        estimate: 'TWO',
+        dueDate: '2026-08-10',
+        position: '1',
+      },
+    })
+
+    const position = screen.getByRole('spinbutton', { name: 'Position' })
+    await user.clear(position)
+    await user.type(position, '7{Enter}')
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ position: '7' }))
+  })
 })
