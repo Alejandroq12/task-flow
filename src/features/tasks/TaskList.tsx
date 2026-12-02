@@ -87,7 +87,10 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
           src={avatarSrc(task.assignee?.avatar) ?? avatarUrl}
           alt=""
         />
-        <span className="truncate text-body-m text-neutral-1">
+        <span
+          title={task.assignee?.fullName}
+          className={`truncate text-body-m ${task.assignee === null ? 'text-neutral-2' : 'text-neutral-1'}`}
+        >
           {task.assignee?.fullName ?? 'Unassigned'}
         </span>
       </div>
