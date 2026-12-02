@@ -25,6 +25,8 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      // `smart` still allows the `x == null` idiom for null-or-undefined checks.
+      eqeqeq: ['error', 'smart'],
     },
   },
   {
