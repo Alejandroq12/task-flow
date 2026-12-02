@@ -8,6 +8,9 @@ function serializeError(error: unknown): unknown {
   return {
     name: error.name,
     message: error.message,
+    // Node's network errors say what went wrong in `code` (ECONNREFUSED,
+    // ENOTFOUND, UND_ERR_CONNECT_TIMEOUT), often more precisely than `message`.
+    ...('code' in error && typeof error.code === 'string' && { code: error.code }),
     ...(error.cause !== undefined && { cause: serializeError(error.cause) }),
   }
 }

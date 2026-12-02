@@ -48,6 +48,28 @@ describe('logEvent', () => {
     })
   })
 
+  it('keeps the code Node attaches to network errors', () => {
+    const { lastLine } = captureConsole('error')
+    const cause = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:443'), {
+      code: 'ECONNREFUSED',
+    })
+    logEvent('error', 'upstream_failed', { error: new TypeError('fetch failed', { cause }) })
+    expect(lastLine()).toMatchObject({
+      error: { name: 'TypeError', cause: { code: 'ECONNREFUSED' } },
+    })
+  })
+
+  it('leaves out a code that is not a string', () => {
+    const { lastLine } = captureConsole('error')
+    logEvent('error', 'upstream_failed', { error: Object.assign(new Error('x'), { code: 42 }) })
+    expect(lastLine()).toEqual({
+      level: 'error',
+      event: 'upstream_failed',
+      source: 'graphql-proxy',
+      error: { name: 'Error', message: 'x' },
+    })
+  })
+
   it('passes non-Error values through unchanged', () => {
     const { lastLine } = captureConsole('error')
     logEvent('error', 'upstream_failed', { error: 'socket hang up' })
