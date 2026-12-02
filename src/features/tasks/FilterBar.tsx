@@ -43,7 +43,8 @@ interface FilterChipProps {
   /** Visible chip text: the selected value, or the filter name when unset. */
   label: string
   active: boolean
-  popup: 'listbox' | 'dialog'
+  /** Only the due-date picker is a real popup; the option lists are disclosures. */
+  popup?: 'dialog'
   expanded: boolean
   onToggle: () => void
   /** Popup content, rendered only while the chip is expanded. */
@@ -150,7 +151,6 @@ export function FilterBar() {
       <FilterChip
         label={STATUS_COLUMNS.find((column) => column.status === status)?.title ?? 'Status'}
         active={status !== null}
-        popup="listbox"
         expanded={openMenu === 'status'}
         onToggle={() => {
           toggleMenu('status')
@@ -174,7 +174,6 @@ export function FilterBar() {
       <FilterChip
         label={estimate !== null ? pointsLabel(estimate) : 'Estimate'}
         active={estimate !== null}
-        popup="listbox"
         expanded={openMenu === 'estimate'}
         onToggle={() => {
           toggleMenu('estimate')
@@ -202,7 +201,6 @@ export function FilterBar() {
             : 'Tags'
         }
         active={selectedTags.length > 0}
-        popup="listbox"
         expanded={openMenu === 'tags'}
         onToggle={() => {
           toggleMenu('tags')
@@ -258,7 +256,6 @@ export function FilterBar() {
       <FilterChip
         label={ownerName ?? 'Owner'}
         active={owner !== null}
-        popup="listbox"
         expanded={openMenu === 'owner'}
         onToggle={() => {
           toggleMenu('owner')
