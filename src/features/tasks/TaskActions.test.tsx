@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TaskActions } from '@/features/tasks/TaskActions'
+import { TaskDialogsProvider } from '@/features/tasks/TaskDialogs'
 import { makeFixtureTasks } from '@/test/fixtures'
 import type { ApiTask } from '@/features/tasks/types'
 
@@ -302,6 +303,80 @@ describe('TaskActions when its task moves', () => {
 
     rerender(<Columns column="second" />)
     expect(optionsIn('Second')).not.toHaveFocus()
+  })
+})
+
+function secondFixtureTask(): ApiTask {
+  const [, second] = makeFixtureTasks()
+  if (second === undefined) throw new Error('Missing fixture task')
+  return second
+}
+
+/** Both tasks' options under one dialog host, as TaskBoard and TaskList render them. */
+function HostedTasks({ tasks }: { tasks: ApiTask[] }) {
+  return (
+    <TaskDialogsProvider>
+      {tasks.map((each) => (
+        <TaskActions key={each.id} task={each} />
+      ))}
+    </TaskDialogsProvider>
+  )
+}
+
+describe('TaskActions inside a TaskDialogsProvider', () => {
+  // The stand-in dialogs take no focus; the real ones move it inside, which
+  // the tests below do by hand before the board changes behind the dialog.
+  const focusDialog = () => {
+    screen.getByRole('button', { name: 'Close' }).focus()
+  }
+
+  it('keeps the dialog open while its task moves and then focuses the moved button', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <TaskDialogsProvider>
+        <Columns column="first" />
+      </TaskDialogsProvider>,
+    )
+    await user.click(optionsIn('First'))
+    await user.click(menuItem('Edit'))
+    focusDialog()
+
+    rerender(
+      <TaskDialogsProvider>
+        <Columns column="second" />
+      </TaskDialogsProvider>,
+    )
+    expect(screen.getByRole('dialog', { name: 'Edit Slack' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(optionsIn('Second')).toHaveFocus()
+  })
+
+  it('focuses the next task when its task is gone as the dialog closes', async () => {
+    const user = userEvent.setup()
+    const other = secondFixtureTask()
+    const { rerender } = render(<HostedTasks tasks={[task, other]} />)
+    await user.click(screen.getByRole('button', { name: 'Task options for Slack' }))
+    await user.click(menuItem('Delete'))
+    focusDialog()
+
+    rerender(<HostedTasks tasks={[other]} />)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.getByRole('button', { name: 'Task options for Twitter' })).toHaveFocus()
+  })
+
+  it('focuses the previous task when the last one is gone as the dialog closes', async () => {
+    const user = userEvent.setup()
+    const other = secondFixtureTask()
+    const { rerender } = render(<HostedTasks tasks={[task, other]} />)
+    await user.click(screen.getByRole('button', { name: 'Task options for Twitter' }))
+    await user.click(menuItem('Delete'))
+    focusDialog()
+
+    rerender(<HostedTasks tasks={[task]} />)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.getByRole('button', { name: 'Task options for Slack' })).toHaveFocus()
   })
 })
 

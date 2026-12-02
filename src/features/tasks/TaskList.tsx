@@ -1,6 +1,7 @@
 import { memo, useRef } from 'react'
 import { SectionToggle } from '@/features/tasks/SectionToggle'
 import { TaskActions } from '@/features/tasks/TaskActions'
+import { TaskDialogsProvider } from '@/features/tasks/TaskDialogs'
 import { revealedOutline, useScrollToRequestedTask } from '@/features/tasks/scroll-request'
 import { useSectionExpanded } from '@/features/tasks/section-collapse'
 import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
@@ -174,35 +175,37 @@ export function TaskList({ columns }: { columns: BoardColumn[] }) {
   // list left open past midnight does not keep yesterday's labels.
   const today = useToday()
   return (
-    <div className="min-h-0 flex-1 overflow-auto">
-      <div role="table" aria-label="Tasks" className="flex min-w-239 flex-col gap-4">
-        {/* Sticky so the column names stay in view while scrolling long groups.
-            z-10 lifts it over the rows; open option menus (z-20) still overlay it. */}
-        <div role="row" className="sticky top-0 z-10 flex">
-          {HEADERS.map((header) => (
-            <div
-              key={header.label}
-              role="columnheader"
-              className={`${cellBase} ${header.className} text-body-m text-neutral-1`}
-            >
-              {/* whitespace-pre: the cell is a flex box, which drops a trailing space. */}
-              {header.marker !== undefined && (
-                <span aria-hidden="true" className="whitespace-pre">
-                  {header.marker}{' '}
-                </span>
-              )}
-              {header.hidden === true ? (
-                <span className="sr-only">{header.label}</span>
-              ) : (
-                header.label
-              )}
-            </div>
+    <TaskDialogsProvider>
+      <div className="min-h-0 flex-1 overflow-auto">
+        <div role="table" aria-label="Tasks" className="flex min-w-239 flex-col gap-4">
+          {/* Sticky so the column names stay in view while scrolling long groups.
+              z-10 lifts it over the rows; open option menus (z-20) still overlay it. */}
+          <div role="row" className="sticky top-0 z-10 flex">
+            {HEADERS.map((header) => (
+              <div
+                key={header.label}
+                role="columnheader"
+                className={`${cellBase} ${header.className} text-body-m text-neutral-1`}
+              >
+                {/* whitespace-pre: the cell is a flex box, which drops a trailing space. */}
+                {header.marker !== undefined && (
+                  <span aria-hidden="true" className="whitespace-pre">
+                    {header.marker}{' '}
+                  </span>
+                )}
+                {header.hidden === true ? (
+                  <span className="sr-only">{header.label}</span>
+                ) : (
+                  header.label
+                )}
+              </div>
+            ))}
+          </div>
+          {columns.map((column) => (
+            <TaskGroup key={column.status} column={column} today={today} />
           ))}
         </div>
-        {columns.map((column) => (
-          <TaskGroup key={column.status} column={column} today={today} />
-        ))}
       </div>
-    </div>
+    </TaskDialogsProvider>
   )
 }

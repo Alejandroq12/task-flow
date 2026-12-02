@@ -7,17 +7,18 @@ import {
   type ComponentType,
   type KeyboardEvent,
 } from 'react'
-import { createPortal } from 'react-dom'
 import type { IconProps } from '@/components/ui/icons'
 import { DotsIcon, EditIcon, TrashIcon } from '@/features/tasks/icons'
-import { EditTaskModal } from '@/features/tasks/EditTaskModal'
-import { DeleteTaskDialog } from '@/features/tasks/DeleteTaskDialog'
+import { TaskDialogsProvider } from '@/features/tasks/TaskDialogs'
+import {
+  useOpenTaskDialog,
+  type OpenTaskDialog,
+  type TaskDialogName,
+} from '@/features/tasks/task-dialogs-context'
 import type { ApiTask } from '@/features/tasks/types'
 
-type DialogName = 'edit' | 'delete'
-
 interface MenuItem {
-  dialog: DialogName
+  dialog: TaskDialogName
   label: string
   Icon: ComponentType<IconProps>
 }
@@ -29,8 +30,8 @@ const MENU_ITEMS: MenuItem[] = [
 
 /**
  * The task whose options button should take focus as it mounts. Moving a task
- * to another column or list group (an edit of its status) remounts its card
- * there, which would drop keyboard focus to <body>; the old button leaves its
+ * to another column or list group (its status changed in a refetch) remounts
+ * its card there, which would drop keyboard focus to <body>; the old button leaves its
  * task id here as it unmounts and the new one picks it up in the same commit.
  */
 let focusHandoff: string | null = null
@@ -72,9 +73,29 @@ function typeAheadIndex(event: KeyboardEvent, items: HTMLElement[], current: num
   return -1
 }
 
+/**
+ * A task's options button and menu. Its dialogs open in the board's or list's
+ * TaskDialogsProvider, so they outlive the card; a card rendered on its own
+ * gets a provider of its own.
+ */
 export function TaskActions({ task }: { task: ApiTask }) {
+  const openDialog = useOpenTaskDialog()
+  return openDialog === null ? (
+    <TaskDialogsProvider>
+      <TaskActions task={task} />
+    </TaskDialogsProvider>
+  ) : (
+    <TaskActionsMenu task={task} openDialog={openDialog} />
+  )
+}
+
+interface TaskActionsMenuProps {
+  task: ApiTask
+  openDialog: OpenTaskDialog
+}
+
+function TaskActionsMenu({ task, openDialog }: TaskActionsMenuProps) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [dialog, setDialog] = useState<DialogName | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   // Which item receives focus when the menu opens: ArrowUp on the trigger
@@ -83,11 +104,6 @@ export function TaskActions({ task }: { task: ApiTask }) {
   const triggerId = useId()
   const menuId = useId()
   const wrapperRef = useRef<HTMLDivElement>(null)
-  const dialogOpenRef = useRef(false)
-
-  useEffect(() => {
-    dialogOpenRef.current = dialog !== null
-  }, [dialog])
 
   // Layout effects: the cleanup must run while the old button is still in the
   // document (and focused), and the new button must take focus before paint.
@@ -99,7 +115,7 @@ export function TaskActions({ task }: { task: ApiTask }) {
     const wrapper = wrapperRef.current
     const trigger = triggerRef.current
     return () => {
-      if (!dialogOpenRef.current && !wrapper?.contains(document.activeElement)) return
+      if (!wrapper?.contains(document.activeElement)) return
       const id = task.id
       focusHandoff = id
       // Still in the document here: note the next task's options button (the
@@ -174,18 +190,13 @@ export function TaskActions({ task }: { task: ApiTask }) {
     target?.focus()
   }
 
-  const openDialog = (which: DialogName) => {
+  const chooseItem = (which: TaskDialogName) => {
     // The dialog returns focus on close to whatever was focused as it opened.
     // That would be this menu item, which unmounts with the menu, so park
     // focus on the trigger first.
     triggerRef.current?.focus()
     setMenuOpen(false)
-    setDialog(which)
-  }
-
-  const closeDialog = () => {
-    setDialog(null)
-    triggerRef.current?.focus()
+    openDialog(which, task)
   }
 
   return (
@@ -206,7 +217,8 @@ export function TaskActions({ task }: { task: ApiTask }) {
       <button
         ref={triggerRef}
         id={triggerId}
-        data-task-options=""
+        // Lets the dialog host find this task's button, wherever it now is.
+        data-task-options={task.id}
         type="button"
         aria-label={`Task options for ${task.name}`}
         aria-haspopup="menu"
@@ -254,7 +266,7 @@ export function TaskActions({ task }: { task: ApiTask }) {
                 role="menuitem"
                 tabIndex={-1}
                 onClick={() => {
-                  openDialog(which)
+                  chooseItem(which)
                 }}
                 className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 focus-visible:bg-neutral-2/10 focus-visible:-outline-offset-2"
               >
@@ -265,18 +277,6 @@ export function TaskActions({ task }: { task: ApiTask }) {
           </div>
         </>
       )}
-      {/* Portalled to <body> so the modal is not announced as part of the card
-          or a list-view table cell, and no ancestor's transform or overflow can
-          clip its fixed overlay. */}
-      {dialog !== null &&
-        createPortal(
-          dialog === 'edit' ? (
-            <EditTaskModal task={task} onClose={closeDialog} />
-          ) : (
-            <DeleteTaskDialog task={task} onClose={closeDialog} />
-          ),
-          document.body,
-        )}
     </div>
   )
 }

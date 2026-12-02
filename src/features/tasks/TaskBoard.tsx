@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { SectionToggle } from '@/features/tasks/SectionToggle'
 import { TaskCard } from '@/features/tasks/TaskCard'
+import { TaskDialogsProvider } from '@/features/tasks/TaskDialogs'
 import { useSectionExpanded } from '@/features/tasks/section-collapse'
 import type { BoardColumn } from '@/features/tasks/types'
 
@@ -44,10 +45,12 @@ function BoardLane({ column: { status, title, tasks } }: { column: BoardColumn }
 
 export function TaskBoard({ columns }: { columns: BoardColumn[] }) {
   return (
-    <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-4 overflow-x-auto lg:snap-none lg:gap-8">
-      {columns.map((column) => (
-        <BoardLane key={column.status} column={column} />
-      ))}
-    </div>
+    <TaskDialogsProvider>
+      <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-4 overflow-x-auto lg:snap-none lg:gap-8">
+        {columns.map((column) => (
+          <BoardLane key={column.status} column={column} />
+        ))}
+      </div>
+    </TaskDialogsProvider>
   )
 }
