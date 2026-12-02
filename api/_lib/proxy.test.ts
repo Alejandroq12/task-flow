@@ -141,6 +141,29 @@ describe('proxyGraphqlRequest', () => {
     expect((await proxyGraphqlRequest(request, config)).status).toBe(413)
   })
 
+  it('answers 400 when the upload breaks off midway', async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"query":'))
+        controller.error(new Error('connection reset'))
+      },
+    })
+    const request = new Request('https://taskflow.example/graphql', {
+      method: 'POST',
+      headers: {
+        origin: 'https://taskflow.example',
+        host: 'taskflow.example',
+        'content-type': 'application/json',
+      },
+      body,
+      duplex: 'half',
+    })
+    const response = await proxyGraphqlRequest(request, config)
+    expect(response.status).toBe(400)
+    expect(await errorMessage(response)).toMatch(/could not read/i)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('rejects malformed bodies', async () => {
     expect((await proxyGraphqlRequest(appRequest('{'), config)).status).toBe(400)
   })

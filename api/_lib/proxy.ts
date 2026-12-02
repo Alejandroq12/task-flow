@@ -110,7 +110,14 @@ export async function proxyGraphqlRequest(
     return reject(413, 'body_too_large', 'Request body is too large.')
   }
   // Content-Length can be absent (chunked encoding) or lie, so cap the real size too.
-  const body = await readBodyWithLimit(request, MAX_BODY_BYTES)
+  let body: string | null
+  try {
+    body = await readBodyWithLimit(request, MAX_BODY_BYTES)
+  } catch {
+    // The upload broke off midway (client aborted, connection reset); answer
+    // in GraphQL shape rather than letting the platform turn it into a 500.
+    return reject(400, 'body_unreadable', 'Could not read the request body.')
+  }
   if (body === null) {
     return reject(413, 'body_too_large', 'Request body is too large.')
   }
