@@ -18,8 +18,11 @@ interface PopoverFieldProps {
   className: string
   /** Classes for the trigger button; they change with the field's empty/filled state. */
   triggerClassName: string
-  /** Kind of popup the trigger opens, announced to assistive technology. */
-  haspopup?: 'listbox' | 'dialog'
+  /**
+   * Set to 'dialog' when the popover is a dialog. Option panels are plain groups
+   * of buttons (a disclosure), so they must not claim to be listboxes.
+   */
+  haspopup?: 'dialog'
   isOpen: boolean
   onToggle: () => void
   /** Content rendered inside the trigger button. */
@@ -35,7 +38,7 @@ interface PopoverFieldProps {
 export function PopoverField({
   className,
   triggerClassName,
-  haspopup = 'listbox',
+  haspopup,
   isOpen,
   onToggle,
   trigger,
