@@ -89,12 +89,12 @@ describe('NotificationsProvider toasts', () => {
     renderProvider()
     fireEvent.click(screen.getByRole('button', { name: 'succeed' }))
     const toast = screen.getByText('Saved.', { selector: '[aria-live] p' })
-    fireEvent.mouseEnter(toast)
+    fireEvent.pointerEnter(toast)
     act(() => {
       vi.advanceTimersByTime(10_000)
     })
     expect(liveRegion()).toHaveTextContent('Saved.')
-    fireEvent.mouseLeave(toast)
+    fireEvent.pointerLeave(toast)
     act(() => {
       vi.advanceTimersByTime(4000)
     })

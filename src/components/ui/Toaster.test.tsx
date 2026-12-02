@@ -275,21 +275,32 @@ describe('Toaster timing', () => {
 
   it('resumes the rest of the stack after a pointer close', () => {
     render(<Harness initial={[toast(1, 'First.'), toast(2, 'Second.')]} />)
-    fireEvent.mouseEnter(screen.getByText('First.'))
+    fireEvent.pointerEnter(screen.getByText('First.'))
     const [firstClose] = closeButtons()
     if (firstClose === undefined) throw new Error('no close button')
     // detail 1: a real pointer click. The toast leaves from under the pointer,
-    // so no mouseleave follows.
+    // so no pointerleave follows.
     fireEvent.click(firstClose, { detail: 1 })
     expect(screen.getByText('Second.')).toBeInTheDocument()
     advance(4000)
     expect(screen.queryByText('Second.')).not.toBeInTheDocument()
   })
 
+  it('resumes once a touch lifts, despite the mouse events a tap leaves behind', () => {
+    render(<Harness initial={[toast(1, 'Saved.')]} />)
+    const message = screen.getByText('Saved.')
+    fireEvent.pointerEnter(message, { pointerType: 'touch' })
+    fireEvent.pointerLeave(message, { pointerType: 'touch' })
+    // A tap's compatibility mouseover, with no mouseout until the next tap.
+    fireEvent.mouseEnter(message)
+    advance(4000)
+    expect(screen.queryByText('Saved.')).not.toBeInTheDocument()
+  })
+
   it('does not hold the next toast after the hovered stack empties', () => {
     render(<Harness initial={[toast(1, 'Saved.')]} />)
-    fireEvent.mouseEnter(screen.getByText('Saved.'))
-    // The close button unmounts under the pointer, so no mouseleave follows.
+    fireEvent.pointerEnter(screen.getByText('Saved.'))
+    // The close button unmounts under the pointer, so no pointerleave follows.
     fireEvent.click(onlyCloseButton())
     fireEvent.click(screen.getByRole('button', { name: 'add' }))
     expect(screen.getByText('Added.')).toBeInTheDocument()

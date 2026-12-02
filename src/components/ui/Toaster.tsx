@@ -52,7 +52,7 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
   const pageHidden = useSyncExternalStore(subscribeToVisibility, isPageHidden, () => false)
   const paused = hovered || focused || pageHidden
   // Dismissing the last toast unmounts the element under the pointer/focus, so
-  // mouseleave/blur may never arrive; reset so the next toast is not held.
+  // pointerleave/blur may never arrive; reset so the next toast is not held.
   if (toasts.length === 0 && (hovered || focused)) {
     setHovered(false)
     setFocused(false)
@@ -92,10 +92,10 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
   // A keyboard user moves on to the next toast; a pointer user goes back.
   const closeFromButton = (id: number, button: HTMLButtonElement, fromKeyboard: boolean) => {
     if (button === document.activeElement) moveFocusOff(button, fromKeyboard)
-    // The toast leaves from under the pointer, so no mouseleave follows even
+    // The toast leaves from under the pointer, so no pointerleave follows even
     // when the pointer is now over empty page; the rest of the stack would be
     // held until the next hover. If another toast slides under the pointer,
-    // its mouseover marks the stack hovered again.
+    // its pointerover marks the stack hovered again.
     if (!fromKeyboard) setHovered(false)
     onDismiss(id)
   }
@@ -112,10 +112,13 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
       ref={stackRef}
       aria-live="polite"
       aria-atomic="false"
-      onMouseEnter={() => {
+      // Pointer rather than mouse events: after a tap, a touch screen sends
+      // mouseenter but no mouseleave until the next tap elsewhere, which held
+      // every toast meanwhile. A touch pointer leaves as soon as it lifts.
+      onPointerEnter={() => {
         setHovered(true)
       }}
-      onMouseLeave={() => {
+      onPointerLeave={() => {
         setHovered(false)
       }}
       onFocus={(event) => {
