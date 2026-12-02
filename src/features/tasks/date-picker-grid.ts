@@ -100,7 +100,8 @@ interface DayGridOptions {
  * pages the view, then focuses the target day once it has rendered.
  *
  * Spread `gridRef`, `onKeyDown` and `onFocus` on the element wrapping the days
- * and give each day `tabIndex={tabIndexFor(iso)}`.
+ * and give each day `tabIndex={tabIndexFor(iso)}`. `focusDay` moves focus to
+ * any day the same way, paging the view first when needed.
  */
 export function useDayGrid({
   viewYear,
@@ -134,14 +135,9 @@ export function useDayGrid({
     gridRef.current?.querySelector<HTMLElement>(`[data-iso="${iso}"]`)?.focus()
   })
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!(event.target instanceof HTMLElement)) return
-    const from = parseIsoDay(event.target.dataset.iso ?? '')
-    if (from === null) return
-    const reached = dateForKey(from, event)
-    if (reached === null) return
-    event.preventDefault()
-    const iso = clampDay(toIsoDay(reached), range)
+  // Focuses the day `iso`, first paging the view to its month when it is not
+  // the one on show (the focus then lands once that month has rendered).
+  const focusDay = (iso: string) => {
     const to = parseIsoDay(iso)
     if (to === null) return
     if (to.getFullYear() === viewYear && to.getMonth() === viewMonth) {
@@ -152,6 +148,16 @@ export function useDayGrid({
     showMonthOf(to)
   }
 
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof HTMLElement)) return
+    const from = parseIsoDay(event.target.dataset.iso ?? '')
+    if (from === null) return
+    const reached = dateForKey(from, event)
+    if (reached === null) return
+    event.preventDefault()
+    focusDay(clampDay(toIsoDay(reached), range))
+  }
+
   const onFocus = (event: FocusEvent<HTMLDivElement>) => {
     if (event.target instanceof HTMLElement && event.target.dataset.iso !== undefined) {
       setLastFocus({ iso: event.target.dataset.iso, selected })
@@ -160,5 +166,5 @@ export function useDayGrid({
 
   const tabIndexFor = (iso: string) => (iso === tabStop ? 0 : -1)
 
-  return { gridRef, onKeyDown, onFocus, tabIndexFor }
+  return { gridRef, onKeyDown, onFocus, tabIndexFor, focusDay }
 }

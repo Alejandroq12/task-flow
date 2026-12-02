@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useState } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
@@ -276,6 +277,22 @@ describe('DatePicker navigation', () => {
 
     await user.click(day('Saturday, September 5, 2026'))
     expect(onSelect).toHaveBeenCalledWith('2026-09-05')
+  })
+
+  it('brings a clicked day from the next month into view, keeping focus on it', async () => {
+    const user = userEvent.setup()
+    // A caller that keeps the picker open after a pick.
+    function KeptOpen() {
+      const [value, setValue] = useState('')
+      return <DatePicker value={value} onSelect={setValue} />
+    }
+    render(<KeptOpen />)
+
+    await user.click(day('Saturday, September 5, 2026'))
+    expect(screen.getByRole('grid', { name: 'Sep 2026' })).toBeInTheDocument()
+    const picked = day('Saturday, September 5, 2026')
+    expect(picked).toHaveAttribute('aria-pressed', 'true')
+    expect(picked).toHaveFocus()
   })
 })
 

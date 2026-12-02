@@ -125,7 +125,7 @@ export function DatePicker({ value, onSelect, min, max }: DatePickerProps) {
     range,
   )
   const todayIso = toIsoDay(today)
-  const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid({
+  const { gridRef, onKeyDown, onFocus, tabIndexFor, focusDay } = useDayGrid({
     viewYear,
     viewMonth,
     showMonthOf,
@@ -235,6 +235,10 @@ export function DatePicker({ value, onSelect, min, max }: DatePickerProps) {
                     aria-current={iso === todayIso ? 'date' : undefined}
                     aria-pressed={iso === value}
                     onClick={() => {
+                      // Like a quick pick, a day shown from a neighbouring
+                      // month brings that month into view for callers that
+                      // keep the picker open, with focus following the day.
+                      if (day.getMonth() !== viewMonth) focusDay(iso)
                       onSelect(iso)
                     }}
                     className={`w-6 rounded-xs border text-center text-picker disabled:opacity-40 ${dayTone(
