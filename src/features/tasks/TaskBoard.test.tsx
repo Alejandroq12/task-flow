@@ -20,6 +20,8 @@ beforeEach(() => {
 
 afterEach(() => {
   scrollIntoView.mockReset()
+  // Collapsed sections are remembered for the session; start every test expanded.
+  sessionStorage.clear()
 })
 
 function renderBoard() {

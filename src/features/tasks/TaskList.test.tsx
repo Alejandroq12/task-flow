@@ -20,6 +20,8 @@ beforeEach(() => {
 
 afterEach(() => {
   scrollIntoView.mockReset()
+  // Collapsed sections are remembered for the session; start every test expanded.
+  sessionStorage.clear()
 })
 
 /** Renders the fixture tasks and returns them, timestamps included. */

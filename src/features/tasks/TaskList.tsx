@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { SectionToggle } from '@/features/tasks/SectionToggle'
 import { TaskActions } from '@/features/tasks/TaskActions'
-import { consumeScrollRequest, pendingScrollTarget } from '@/features/tasks/scroll-request'
+import { consumeScrollRequest } from '@/features/tasks/scroll-request'
+import { useSectionExpanded } from '@/features/tasks/section-collapse'
 import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
 import { useToday } from '@/features/tasks/use-today'
 import {
@@ -117,13 +118,7 @@ function TaskRow({ task, index, now }: { task: ApiTask; index: number; now: Date
 }
 
 function TaskGroup({ column, now }: { column: BoardColumn; now: Date }) {
-  const [expanded, setExpanded] = useState(true)
-  // A task just created into a collapsed group would stay hidden: open the
-  // group so its row can mount and scroll itself into view.
-  const target = pendingScrollTarget()
-  if (!expanded && target !== null && column.tasks.some((task) => task.id === target)) {
-    setExpanded(true)
-  }
+  const [expanded, toggle] = useSectionExpanded(column.status, column.tasks)
   return (
     <div role="rowgroup" aria-label={column.title} className="flex flex-col">
       <div role="row" className="flex">
@@ -137,9 +132,7 @@ function TaskGroup({ column, now }: { column: BoardColumn; now: Date }) {
             count={column.tasks.length}
             expanded={expanded}
             countClassName="text-neutral-2"
-            onToggle={() => {
-              setExpanded((current) => !current)
-            }}
+            onToggle={toggle}
           />
         </div>
       </div>

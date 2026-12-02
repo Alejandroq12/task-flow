@@ -1,18 +1,12 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { SectionToggle } from '@/features/tasks/SectionToggle'
 import { TaskCard } from '@/features/tasks/TaskCard'
-import { pendingScrollTarget } from '@/features/tasks/scroll-request'
+import { useSectionExpanded } from '@/features/tasks/section-collapse'
 import type { BoardColumn } from '@/features/tasks/types'
 
-function BoardLane({ column: { title, tasks } }: { column: BoardColumn }) {
-  const [expanded, setExpanded] = useState(true)
+function BoardLane({ column: { status, title, tasks } }: { column: BoardColumn }) {
+  const [expanded, toggle] = useSectionExpanded(status, tasks)
   const contentId = useId()
-  // A task just created into a collapsed column would stay hidden: open the
-  // column so its card can mount and scroll itself into view.
-  const target = pendingScrollTarget()
-  if (!expanded && target !== null && tasks.some((task) => task.id === target)) {
-    setExpanded(true)
-  }
   return (
     <section aria-label={title} className="flex w-85 shrink-0 snap-start flex-col gap-4 lg:w-87">
       <SectionToggle
@@ -20,9 +14,7 @@ function BoardLane({ column: { title, tasks } }: { column: BoardColumn }) {
         count={tasks.length}
         expanded={expanded}
         controls={contentId}
-        onToggle={() => {
-          setExpanded((current) => !current)
-        }}
+        onToggle={toggle}
       />
       {expanded &&
         (tasks.length === 0 ? (
