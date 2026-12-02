@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { TaskActions } from '@/features/tasks/TaskActions'
-import { makeFixtureTasks } from '@/test/fixtures'
+import { makeFixtureTasks, mockApiResponses } from '@/test/fixtures'
 import { renderWithProviders } from '@/test/render'
 import type { ApiTask } from '@/features/tasks/types'
 
@@ -10,6 +10,11 @@ import type { ApiTask } from '@/features/tasks/types'
 vi.mock('@/lib/graphql-client', () => ({
   graphqlClient: { request: vi.fn() },
 }))
+
+// The edit form loads the users for its assignee picker.
+beforeEach(() => {
+  mockApiResponses()
+})
 
 function firstFixtureTask(): ApiTask {
   const [first] = makeFixtureTasks()
@@ -44,6 +49,17 @@ describe('TaskActions with the real dialogs', () => {
 
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('returns focus to the options button when an unchanged edit is closed', async () => {
+    const { user, trigger } = await renderActions()
+    await user.click(trigger)
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
+    expect(screen.getByRole('dialog', { name: 'Edit task' })).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Edit task' })).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()
   })
 })
