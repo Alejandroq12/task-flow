@@ -44,9 +44,10 @@ export function Layout() {
   useEffect(() => {
     if (!sidebarOpen) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setSidebarOpen(false)
-      }
+      // The same contract as useDialogFocus: an IME composition's Escape, or
+      // one a control inside already handled, leaves the drawer open.
+      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return
+      setSidebarOpen(false)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {

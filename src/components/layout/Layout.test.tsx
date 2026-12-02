@@ -118,6 +118,23 @@ describe('Layout', () => {
     expect(trigger()).toHaveFocus()
   })
 
+  it('leaves the drawer open for an Escape a control inside already handled', async () => {
+    const user = userEvent.setup()
+    renderLayout()
+    await user.click(trigger())
+    const drawer = screen.getByRole('dialog', { name: 'Navigation' })
+    const handleEscape = (event: KeyboardEvent) => {
+      event.preventDefault()
+    }
+    drawer.addEventListener('keydown', handleEscape)
+    try {
+      await user.keyboard('{Escape}')
+      expect(screen.getByRole('dialog', { name: 'Navigation' })).toBeInTheDocument()
+    } finally {
+      drawer.removeEventListener('keydown', handleEscape)
+    }
+  })
+
   it('closes the drawer when a nav link is followed', async () => {
     const user = userEvent.setup()
     renderLayout()
