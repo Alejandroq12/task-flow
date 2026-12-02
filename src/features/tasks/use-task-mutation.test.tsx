@@ -52,7 +52,7 @@ describe('useTaskMutation', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: taskKeys.all })
   })
 
-  it('notifies and keeps the form open on failure', async () => {
+  it('notifies, keeps the form open and still refetches on failure', async () => {
     const { result, invalidate, notify, onClose, onSuccess } = setup(() =>
       Promise.reject(new Error('network down')),
     )
@@ -65,6 +65,7 @@ describe('useTaskMutation', () => {
     expect(notify).toHaveBeenCalledWith('Failed.', 'error')
     expect(onClose).not.toHaveBeenCalled()
     expect(onSuccess).not.toHaveBeenCalled()
-    expect(invalidate).not.toHaveBeenCalled()
+    // The server may have applied a write whose response was lost.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: taskKeys.all })
   })
 })

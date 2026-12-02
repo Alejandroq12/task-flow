@@ -17,7 +17,8 @@ export interface TaskMutationOptions<TData, TInput> {
 
 /**
  * Shared success/error handling for the create, update and delete task
- * mutations: notify the user, close the form, and refetch every task list.
+ * mutations: notify the user, close the form on success, and refetch every
+ * task list once the mutation settles either way.
  */
 export function useTaskMutation<TData, TInput>({
   mutationFn,
@@ -35,10 +36,14 @@ export function useTaskMutation<TData, TInput>({
       onSuccess?.(data)
       notify(successMessage, 'success')
       onClose()
-      void queryClient.invalidateQueries({ queryKey: taskKeys.all })
     },
     onError: () => {
       notify(errorMessage, 'error')
+    },
+    // Refetch after a failure too: a request that timed out or lost its
+    // response may still have been applied, and the board must not hide it.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: taskKeys.all })
     },
   })
 }
