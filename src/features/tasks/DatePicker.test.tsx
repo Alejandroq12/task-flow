@@ -71,6 +71,19 @@ describe('DatePicker', () => {
     expect(day('Saturday, February 28, 2026')).toHaveFocus()
   })
 
+  it('brings the current month back into view when Today is pressed', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    render(<DatePicker value="" onSelect={onSelect} />)
+
+    await user.click(screen.getByRole('button', { name: 'Next month' }))
+    expect(screen.getByText('Sep 2026')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Today' }))
+
+    expect(onSelect).toHaveBeenCalledWith('2026-08-06')
+    expect(screen.getByText('Aug 2026')).toBeInTheDocument()
+  })
+
   it('opens on the current month when the value is malformed', () => {
     render(<DatePicker value="not-a-date" onSelect={vi.fn()} />)
     expect(screen.getByText('Aug 2026')).toBeInTheDocument()
