@@ -1,5 +1,23 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
+
+/**
+ * Keeps Tab inside the mobile dialog, which dims the page like a modal: Tab
+ * from its last control wraps to the first and Shift+Tab the other way, rather
+ * than leaving it (which would silently dismiss the staged day).
+ */
+function cycleTab(event: KeyboardEvent<HTMLElement>) {
+  if (event.key !== 'Tab') return
+  const stops = [
+    ...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
+  ].filter((button) => button.tabIndex >= 0)
+  const first = stops.at(0)
+  const last = stops.at(-1)
+  const edge = event.shiftKey ? first : last
+  if (edge === undefined || document.activeElement !== edge) return
+  event.preventDefault()
+  ;(event.shiftKey ? last : first)?.focus()
+}
 
 interface FilterDuePickerProps {
   /** The filtered YYYY-MM-DD day, or null when no due date is filtered. */
@@ -43,7 +61,10 @@ export function FilterDuePicker({ value, onChange, onCancel }: FilterDuePickerPr
           }}
         />
       </div>
-      <div className="fixed inset-x-0 top-1/2 z-30 flex -translate-y-1/2 justify-center px-4 lg:hidden">
+      <div
+        onKeyDown={cycleTab}
+        className="fixed inset-x-0 top-1/2 z-30 flex -translate-y-1/2 justify-center px-4 lg:hidden"
+      >
         <DatePickerDialog value={value ?? ''} onCancel={onCancel} onConfirm={onChange} />
       </div>
     </div>

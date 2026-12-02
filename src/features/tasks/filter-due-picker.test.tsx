@@ -60,4 +60,17 @@ describe('FilterDuePicker', () => {
     expect(onCancel).toHaveBeenCalledOnce()
     expect(onChange).not.toHaveBeenCalled()
   })
+
+  it('keeps Tab inside the mobile dialog, wrapping at both ends', async () => {
+    const { mobile, user } = renderPicker()
+    const ok = within(mobile).getByRole('button', { name: 'OK' })
+    const previous = within(mobile).getByRole('button', { name: 'Previous month' })
+
+    ok.focus()
+    await user.tab()
+    expect(previous).toHaveFocus()
+
+    await user.tab({ shift: true })
+    expect(ok).toHaveFocus()
+  })
 })
