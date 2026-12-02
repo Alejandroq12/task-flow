@@ -17,6 +17,8 @@ export function Layout() {
   const [layout, setLayout] = useState<BoardLayout>('grid')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
+  const routeAnnouncerRef = useRef<HTMLParagraphElement>(null)
+  const announcedPathRef = useRef(location.pathname)
 
   useEffect(() => {
     if (!sidebarOpen) return
@@ -47,6 +49,16 @@ export function Layout() {
   // new page would open at the previous page's scroll offset.
   useEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0
+  }, [location.pathname])
+
+  // Client-side navigation is silent for screen readers, unlike a page load.
+  // Announce the new page by its tab title, which the page has already set by
+  // now (child effects run before this one). The first render is skipped: the
+  // browser reads the initial page itself.
+  useEffect(() => {
+    if (announcedPathRef.current === location.pathname) return
+    announcedPathRef.current = location.pathname
+    if (routeAnnouncerRef.current) routeAnnouncerRef.current.textContent = document.title
   }, [location.pathname])
 
   // The drawer only exists below lg. If the viewport grows past it while the
@@ -107,6 +119,15 @@ export function Layout() {
           </ErrorBoundary>
         </main>
       </div>
+      {/* aria-live rather than role="status" so page-level status regions
+          (e.g. "Loading tasks") stay the only status on the page. */}
+      <p
+        ref={routeAnnouncerRef}
+        aria-live="polite"
+        aria-atomic="true"
+        data-testid="route-announcer"
+        className="sr-only"
+      />
       {shortcutsOpen && (
         <ShortcutsDialog
           onClose={() => {

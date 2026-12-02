@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useEffect } from 'react'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -20,6 +21,14 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** A page that names the tab the way the real pages do. */
+function TitledPage({ title }: { title: string }) {
+  useEffect(() => {
+    document.title = title
+  }, [title])
+  return <h1>{title}</h1>
+}
+
 function renderLayout() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter(
@@ -29,7 +38,7 @@ function renderLayout() {
         element: <Layout />,
         children: [
           { index: true, element: <h1>Page</h1> },
-          { path: 'other', element: <h1>Other</h1> },
+          { path: 'other', element: <TitledPage title="Other page" /> },
         ],
       },
     ],
@@ -116,6 +125,22 @@ describe('Layout', () => {
       await router.navigate('/other')
     })
     expect(main.scrollTop).toBe(0)
+  })
+
+  it('announces the new page title after client-side navigation only', async () => {
+    const router = renderLayout()
+    const announcer = screen.getByTestId('route-announcer')
+    expect(announcer).toBeEmptyDOMElement()
+
+    await act(async () => {
+      await router.navigate('/?q=slack')
+    })
+    expect(announcer).toBeEmptyDOMElement()
+
+    await act(async () => {
+      await router.navigate('/other')
+    })
+    expect(announcer).toHaveTextContent('Other page')
   })
 
   it('closes the drawer when the viewport grows to the desktop breakpoint', async () => {
