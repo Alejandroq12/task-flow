@@ -32,11 +32,13 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
         onClick={onClose}
         className="absolute inset-0 bg-neutral-5/75"
       />
+      {/* Scrolls inside the viewport on short screens (a phone held
+          sideways), so the Close button never ends up out of reach. */}
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={headingId}
-        className="relative flex w-90 max-w-full flex-col gap-6 rounded-lg bg-neutral-3 p-6 shadow-depth-4"
+        className="relative flex max-h-full w-90 max-w-full flex-col gap-6 overflow-y-auto rounded-lg bg-neutral-3 p-6 shadow-depth-4"
       >
         <h2 id={headingId} className="text-body-xl font-semibold text-neutral-1">
           Keyboard shortcuts
