@@ -55,6 +55,7 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
               key={value}
               type="button"
               aria-label={label}
+              title={label}
               aria-pressed={layout === value}
               onClick={() => {
                 onLayoutChange(value)
@@ -70,6 +71,7 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
         <button
           type="button"
           aria-label="Add task"
+          title="Add task"
           aria-haspopup="dialog"
           onClick={openCreate}
           className="flex size-10 items-center justify-center rounded-lg bg-primary-4"
