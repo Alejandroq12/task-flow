@@ -415,3 +415,59 @@ describe('DatePickerDialog', () => {
     expect(onConfirm).not.toHaveBeenCalled()
   })
 })
+
+describe('DatePickerDialog navigation', () => {
+  it('pages months with the arrows and keeps the staged day', async () => {
+    const user = userEvent.setup()
+    const onConfirm = vi.fn()
+    render(<DatePickerDialog value="2026-08-10" onCancel={vi.fn()} onConfirm={onConfirm} />)
+
+    await user.click(screen.getByRole('button', { name: 'Previous month' }))
+    expect(screen.getByRole('grid', { name: 'July 2026' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next month' }))
+    await user.click(screen.getByRole('button', { name: 'Next month' }))
+    expect(screen.getByRole('grid', { name: 'September 2026' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'OK' }))
+    expect(onConfirm).toHaveBeenCalledWith('2026-08-10')
+  })
+
+  it('keeps keyboard moves inside min and max', async () => {
+    const user = userEvent.setup()
+    render(
+      <DatePickerDialog
+        value="2026-08-08"
+        min="2026-08-06"
+        max="2026-08-10"
+        onCancel={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    )
+    day('Saturday, August 8, 2026').focus()
+
+    await user.keyboard('{ArrowDown}')
+    expect(day('Monday, August 10, 2026')).toHaveFocus()
+    await user.keyboard('{ArrowUp}')
+    expect(day('Thursday, August 6, 2026')).toHaveFocus()
+  })
+
+  it('disables quick picks outside the range', () => {
+    render(<DatePickerDialog value="" min="2026-08-07" onCancel={vi.fn()} onConfirm={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Today' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Tomorrow' })).toBeEnabled()
+  })
+
+  it('moves the tab stop to the day picked last', async () => {
+    const user = userEvent.setup()
+    const { container } = render(
+      <DatePickerDialog value="2026-08-10" onCancel={vi.fn()} onConfirm={vi.fn()} />,
+    )
+    const tabStops = () => container.querySelectorAll('[data-iso][tabindex="0"]')
+    expect(tabStops()).toHaveLength(1)
+    expect(tabStops()[0]).toBe(day('Monday, August 10, 2026'))
+
+    await user.click(day('Wednesday, August 12, 2026'))
+    expect(tabStops()).toHaveLength(1)
+    expect(tabStops()[0]).toBe(day('Wednesday, August 12, 2026'))
+  })
+})
