@@ -17,7 +17,9 @@ export function MyTask() {
       {profile.isPending && (
         <TasksSkeleton layout={layout} paused={profile.fetchStatus === 'paused'} />
       )}
-      {profile.isError && (
+      {/* Only a failed first load blocks the page; a failed background refresh
+          keeps the profile already loaded, so the board stays as it is. */}
+      {profile.isError && profile.data === undefined && (
         <QueryErrorAlert
           message="Something went wrong while loading your profile."
           onRetry={() => {

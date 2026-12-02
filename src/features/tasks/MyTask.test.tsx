@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -33,17 +33,19 @@ function LayoutStub() {
 }
 
 function renderAt(path: string) {
+  const queryClient = createTestQueryClient()
   const router = createMemoryRouter(
     [{ element: <LayoutStub />, children: [{ path: '/my-task', element: <MyTask /> }] }],
     { initialEntries: [path] },
   )
   render(
-    <QueryClientProvider client={createTestQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <NotificationsProvider>
         <RouterProvider router={router} />
       </NotificationsProvider>
     </QueryClientProvider>,
   )
+  return { queryClient }
 }
 
 /** Inputs of every Tasks query sent so far. */
@@ -99,5 +101,20 @@ describe('MyTask', () => {
 
     expect(await screen.findByText('Slack')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('keeps the board without an error when a profile refresh fails', async () => {
+    const { queryClient } = renderAt('/my-task')
+    expect(await screen.findByText('Slack')).toBeInTheDocument()
+
+    tasksRequestMock().mockImplementation((document: unknown) =>
+      document === ProfileDocument
+        ? Promise.reject(new Error('network down'))
+        : Promise.resolve({ users: [], tasks: [] }),
+    )
+    await act(() => queryClient.refetchQueries({ queryKey: ['profile'] }))
+
+    expect(screen.queryByText(/loading your profile/i)).not.toBeInTheDocument()
+    expect(screen.getByText('Slack')).toBeInTheDocument()
   })
 })
