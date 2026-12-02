@@ -186,6 +186,63 @@ export function answerRequest<TResult, TVariables>(
   })
 }
 
+interface Settlers<TResult> {
+  resolve: (result: TResult) => void
+  reject: (error: Error) => void
+}
+
+/**
+ * Keeps every request for `document` waiting until the test answers it, so a
+ * pending state ("Updating…", a retry in flight, a skeleton) can be asserted
+ * before the request settles. Other requests go to the behaviour set up
+ * before, as with `answerRequest`.
+ *
+ * `resolve` and `reject` settle every request waiting at that moment, oldest
+ * first, and throw if none is, which usually means the test answered before
+ * the app sent it. Wrap them in `act()`, since settling updates components.
+ *
+ * @example
+ * mockApiResponses()
+ * const save = holdRequest(UpdateTaskDocument)
+ * await user.click(screen.getByRole('button', { name: 'Update' }))
+ * expect(screen.getByRole('button', { name: 'Updating…' })).toBeInTheDocument()
+ * act(() => {
+ *   save.reject(new Error('Server down'))
+ * })
+ */
+export function holdRequest<TResult>(document: TypedDocumentNode<TResult, never>) {
+  const waiting: Settlers<TResult>[] = []
+  answerRequest(
+    document,
+    () =>
+      new Promise<TResult>((resolve, reject) => {
+        waiting.push({ resolve, reject })
+      }),
+  )
+  const settleAll = (settle: (request: Settlers<TResult>) => void) => {
+    if (waiting.length === 0) {
+      throw new Error(`No request for ${operationName(document)} is waiting to be answered`)
+    }
+    for (const request of waiting.splice(0)) settle(request)
+  }
+  return {
+    /** How many requests for `document` are waiting for an answer. */
+    get pending() {
+      return waiting.length
+    },
+    resolve(result: TResult) {
+      settleAll((request) => {
+        request.resolve(result)
+      })
+    },
+    reject(error: Error) {
+      settleAll((request) => {
+        request.reject(error)
+      })
+    },
+  }
+}
+
 interface FixtureApi {
   tasks?: TasksQuery['tasks']
   users?: UsersQuery['users']

@@ -4,6 +4,7 @@ import { ProfileDocument } from '@/lib/profile'
 import { DeleteTaskDocument, TasksDocument, UsersDocument } from '@/features/tasks/queries'
 import {
   answerRequest,
+  holdRequest,
   makeFixtureProfile,
   makeFixtureTasks,
   makeFixtureUsers,
@@ -172,5 +173,59 @@ describe('answerRequest', () => {
     await expect(graphqlClient.request(UsersDocument)).rejects.toThrow(
       'Nothing answers the Users operation',
     )
+  })
+})
+
+describe('holdRequest', () => {
+  it('keeps a request waiting until the test resolves it', async () => {
+    mockApiResponses()
+    const held = holdRequest(DeleteTaskDocument)
+    const settled = vi.fn()
+
+    void graphqlClient.request(DeleteTaskDocument, { input: { id: 'task-1' } }).then(settled)
+    await vi.waitFor(() => {
+      expect(held.pending).toBe(1)
+    })
+    expect(settled).not.toHaveBeenCalled()
+
+    held.resolve({ deleteTask: { id: 'task-1' } })
+    await vi.waitFor(() => {
+      expect(settled).toHaveBeenCalledExactlyOnceWith({ deleteTask: { id: 'task-1' } })
+    })
+    expect(held.pending).toBe(0)
+  })
+
+  it('rejects every waiting request with the error given', async () => {
+    mockApiResponses()
+    const held = holdRequest(DeleteTaskDocument)
+    const first = graphqlClient.request(DeleteTaskDocument, { input: { id: 'task-1' } })
+    const second = graphqlClient.request(DeleteTaskDocument, { input: { id: 'task-2' } })
+    await vi.waitFor(() => {
+      expect(held.pending).toBe(2)
+    })
+
+    held.reject(new Error('Server down'))
+
+    await Promise.all([
+      expect(first).rejects.toThrow('Server down'),
+      expect(second).rejects.toThrow('Server down'),
+    ])
+    expect(held.pending).toBe(0)
+  })
+
+  it('leaves other requests to the fixtures', async () => {
+    mockApiResponses()
+    holdRequest(DeleteTaskDocument)
+    await expect(graphqlClient.request(UsersDocument)).resolves.toEqual({
+      users: makeFixtureUsers(),
+    })
+  })
+
+  it('throws when nothing is waiting, naming the operation', () => {
+    mockApiResponses()
+    const held = holdRequest(DeleteTaskDocument)
+    expect(() => {
+      held.resolve({ deleteTask: { id: 'task-1' } })
+    }).toThrow('No request for the DeleteTask operation is waiting to be answered')
   })
 })
