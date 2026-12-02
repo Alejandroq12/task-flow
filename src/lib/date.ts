@@ -33,14 +33,17 @@ export function addMonths(date: Date, months: number): Date {
   return new Date(first.getFullYear(), first.getMonth(), Math.min(date.getDate(), lastDay))
 }
 
+// Built once: a calendar labels 30-42 days per render, and toLocaleDateString
+// would set up a fresh formatter for each of them.
+const dayLabelFormat = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+})
+
 /** Spoken name for a day, e.g. "Tuesday, December 1, 2026". */
-export const formatDayLabel = (date: Date) =>
-  date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  })
+export const formatDayLabel = (date: Date) => dayLabelFormat.format(date)
 
 /**
  * The weeks (Sunday first) that show `month` of `year` (0-based) in a calendar,
