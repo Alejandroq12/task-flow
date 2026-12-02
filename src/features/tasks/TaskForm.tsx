@@ -62,19 +62,20 @@ export function TaskForm({
   onSubmit,
   onClose,
 }: TaskFormProps) {
-  const [name, setName] = useState(initialValues.name)
-  const [estimate, setEstimate] = useState(initialValues.estimate)
-  const [assigneeId, setAssigneeId] = useState(initialValues.assigneeId)
-  const [tags, setTags] = useState(initialValues.tags)
-  const [dueDate, setDueDate] = useState(initialValues.dueDate)
-  const [status, setStatus] = useState(initialValues.status)
-  const [position, setPosition] = useState(initialValues.position)
+  const [values, setValues] = useState(initialValues)
   const [openMenu, setOpenMenu] = useState<MenuName | null>(null)
   const [showValidation, setShowValidation] = useState(false)
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
   const fieldIdPrefix = useId()
   const discardPromptId = useId()
   const fieldId = (field: TaskFormField) => `${fieldIdPrefix}-${field}`
+
+  /** Setter for one draft value, e.g. `setField('estimate')`. */
+  const setField =
+    <K extends keyof TaskFormValues>(field: K) =>
+    (value: TaskFormValues[K]) => {
+      setValues((current) => ({ ...current, [field]: value }))
+    }
 
   const { containerRef, trapFocus } = useDialogFocus(() => {
     if (openMenu !== null) {
@@ -86,7 +87,6 @@ export function TaskForm({
     }
   })
 
-  const values = { name, estimate, assigneeId, tags, dueDate, status, position }
   const isDirty = hasUnsavedChanges(initialValues, values)
   const issues = validateTaskForm(values, { checkPosition: showPosition })
   const isInvalid = (field: TaskFormField) => issues.some((issue) => issue.field === field)
@@ -123,6 +123,7 @@ export function TaskForm({
     if (isPending) return
     // Saving answers a pending "discard?" prompt.
     setConfirmingDiscard(false)
+    const { name, estimate } = values
     if (!canSubmit || estimate === null) {
       setShowValidation(true)
       // Take the user straight to the first field to fix, in form order.
@@ -213,9 +214,9 @@ export function TaskForm({
             {...invalidProps('name')}
             placeholder="Task Title"
             autoComplete="off"
-            value={name}
+            value={values.name}
             onChange={(event) => {
-              setName(event.target.value)
+              setField('name')(event.target.value)
             }}
             className="w-full bg-transparent text-body-xl font-semibold text-neutral-1 placeholder:text-neutral-2 aria-invalid:placeholder:text-primary-4"
           />
@@ -223,28 +224,28 @@ export function TaskForm({
             <EstimateField
               className="order-1"
               {...menuProps('estimate')}
-              value={estimate}
-              onChange={setEstimate}
+              value={values.estimate}
+              onChange={setField('estimate')}
               triggerId={fieldId('estimate')}
               describedBy={flagged('estimate') ? messageId('estimate') : undefined}
             />
             <LabelField
               className="order-2 lg:order-3"
               {...menuProps('label')}
-              value={tags}
-              onChange={setTags}
+              value={values.tags}
+              onChange={setField('tags')}
             />
             <AssigneeField
               className="order-3 lg:order-2"
               {...menuProps('assignee')}
-              value={assigneeId}
-              onChange={setAssigneeId}
+              value={values.assigneeId}
+              onChange={setField('assigneeId')}
             />
             <DueDateField
               className="order-4"
               {...menuProps('date')}
-              value={dueDate}
-              onChange={setDueDate}
+              value={values.dueDate}
+              onChange={setField('dueDate')}
               triggerId={fieldId('dueDate')}
               describedBy={flagged('dueDate') ? messageId('dueDate') : undefined}
             />
@@ -252,8 +253,8 @@ export function TaskForm({
               <StatusField
                 className="order-5"
                 {...menuProps('status')}
-                value={status}
-                onChange={setStatus}
+                value={values.status}
+                onChange={setField('status')}
               />
             )}
             {showPosition && (
@@ -267,9 +268,9 @@ export function TaskForm({
                   step="1"
                   aria-required="true"
                   {...invalidProps('position')}
-                  value={position}
+                  value={values.position}
                   onChange={(event) => {
-                    setPosition(event.target.value)
+                    setField('position')(event.target.value)
                   }}
                   className="w-16 bg-transparent text-body-m font-normal text-neutral-1 aria-invalid:text-primary-4"
                 />
