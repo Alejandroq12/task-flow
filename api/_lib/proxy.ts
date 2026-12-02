@@ -147,7 +147,10 @@ async function forwardToUpstream(
         durationMs: Date.now() - startedAt,
       })
     }
-    const text = await readBodyWithLimit(upstream, MAX_UPSTREAM_BYTES)
+    // Lenient decoding, as `upstream.text()` would: a stray invalid byte in a
+    // trusted reply is not worth failing the request (and misreporting it as
+    // an unreachable API) over.
+    const text = await readBodyWithLimit(upstream, MAX_UPSTREAM_BYTES, { fatal: false })
     if (text === null) {
       logEvent('error', 'upstream_response_too_large', {
         ...requestFields(request),

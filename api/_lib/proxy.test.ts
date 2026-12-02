@@ -315,6 +315,17 @@ describe('proxyGraphqlRequest', () => {
     })
   })
 
+  it('relays an upstream reply with a stray invalid byte as text() would', async () => {
+    const bytes = new Uint8Array([...new TextEncoder().encode('{"data":{"users":[]}}'), 0xff])
+    fetchMock.mockResolvedValue(
+      new Response(bytes, { headers: { 'content-type': 'application/json' } }),
+    )
+    const response = await proxyGraphqlRequest(appRequest(), config)
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('{"data":{"users":[]}}\uFFFD')
+    expect(loggedEvents()).toEqual([])
+  })
+
   it('logs why a request was rejected', async () => {
     const request = appRequest(undefined, { headers: { origin: 'https://evil.example' } })
     await proxyGraphqlRequest(request, config)
