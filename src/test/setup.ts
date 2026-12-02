@@ -24,6 +24,10 @@ afterEach(() => {
   // so one test's clicks cannot steer the next. The api/ tests run in Node,
   // which has no window and no storage to clear.
   if (typeof window !== 'undefined') {
+    // cleanup() only removes the containers RTL created; an element a test
+    // appended itself (an outside button, a stand-in modal) would otherwise
+    // stay in the page, keep focus or answer queries in the next test.
+    document.body.replaceChildren()
     window.localStorage.clear()
     window.sessionStorage.clear()
     // Picking a theme also stamps it on <html>, which cleanup() leaves alone;

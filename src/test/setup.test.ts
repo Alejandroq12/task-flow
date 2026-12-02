@@ -9,6 +9,10 @@ import { onlineManager } from '@tanstack/react-query'
 describe('the shared afterEach in setup.ts', () => {
   it('step 1: leaves state behind on purpose', () => {
     render(createElement('p', null, 'Left over'))
+    const stray = document.createElement('button')
+    stray.textContent = 'Appended by hand'
+    document.body.append(stray)
+    stray.focus()
     window.localStorage.setItem('task-flow:theme', 'light')
     window.sessionStorage.setItem('task-flow:collapsed', '["DONE"]')
     document.documentElement.dataset.theme = 'light'
@@ -23,6 +27,9 @@ describe('the shared afterEach in setup.ts', () => {
 
   it('step 2: starts from a clean page, storage, theme, clock, globals and network', () => {
     expect(screen.queryByText('Left over')).not.toBeInTheDocument()
+    expect(screen.queryByText('Appended by hand')).not.toBeInTheDocument()
+    expect(document.body).toBeEmptyDOMElement()
+    expect(document.activeElement).toBe(document.body)
     expect(window.localStorage).toHaveLength(0)
     expect(window.sessionStorage).toHaveLength(0)
     expect(document.documentElement.dataset.theme).toBeUndefined()
