@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEffect } from 'react'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -13,6 +13,8 @@ vi.mock('@/lib/graphql-client', () => ({
 }))
 
 beforeEach(() => {
+  // index.html's title: what the tab says before a page names itself.
+  document.title = 'Task Flow'
   tasksRequestMock().mockReset()
   tasksRequestMock().mockResolvedValue({ profile: makeFixtureProfile() })
 })
@@ -29,6 +31,18 @@ function TitledPage({ title }: { title: string }) {
   return <h1>{title}</h1>
 }
 
+/** Names the tab once the test calls this, like a lazy page after its code loads. */
+let nameLatePage: () => void = () => undefined
+
+function LateTitledPage() {
+  useEffect(() => {
+    nameLatePage = () => {
+      document.title = 'Late page'
+    }
+  }, [])
+  return null
+}
+
 function renderLayout() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter(
@@ -39,6 +53,7 @@ function renderLayout() {
         children: [
           { index: true, element: <h1>Page</h1> },
           { path: 'other', element: <TitledPage title="Other page" /> },
+          { path: 'late', element: <LateTitledPage /> },
         ],
       },
     ],
@@ -161,6 +176,24 @@ describe('Layout', () => {
       await router.navigate('/other')
     })
     expect(announcer).toHaveTextContent('Other page')
+  })
+
+  it('waits for a page that names itself late before announcing it', async () => {
+    const router = renderLayout()
+    const announcer = screen.getByTestId('route-announcer')
+
+    await act(async () => {
+      await router.navigate('/late')
+    })
+    // The tab still has the base title: announcing it would name no page.
+    expect(announcer).toBeEmptyDOMElement()
+
+    act(() => {
+      nameLatePage()
+    })
+    await waitFor(() => {
+      expect(announcer).toHaveTextContent('Late page')
+    })
   })
 
   it('closes the drawer when the viewport grows to the desktop breakpoint', async () => {

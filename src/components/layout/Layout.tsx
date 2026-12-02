@@ -21,7 +21,10 @@ export function Layout() {
   const outletContext = useMemo<ViewLayoutContext>(() => ({ layout, setLayout }), [layout])
   const mainRef = useRef<HTMLElement>(null)
   const routeAnnouncerRef = useRef<HTMLParagraphElement>(null)
-  const announcedPathRef = useRef(location.pathname)
+  const announcedPathRef = useRef<string | null>(location.pathname)
+  // The tab title before any page names itself (index.html's), read on the
+  // first render, before the first page's effects run.
+  const baseTitleRef = useRef(document.title)
 
   useEffect(() => {
     if (!sidebarOpen) return
@@ -55,13 +58,35 @@ export function Layout() {
   }, [location.pathname])
 
   // Client-side navigation is silent for screen readers, unlike a page load.
-  // Announce the new page by its tab title, which the page has already set by
-  // now (child effects run before this one). The first render is skipped: the
-  // browser reads the initial page itself.
+  // Announce the new page by its tab title. A page that is already rendered
+  // has set it by now (child effects run before this one); a lazy page still
+  // showing its Suspense fallback names itself later, so until the title moves
+  // off the base title, wait for it to change. The first render is skipped:
+  // the browser reads the initial page itself.
   useEffect(() => {
     if (announcedPathRef.current === location.pathname) return
     announcedPathRef.current = location.pathname
-    if (routeAnnouncerRef.current) routeAnnouncerRef.current.textContent = document.title
+    const announcer = routeAnnouncerRef.current
+    if (announcer === null) return
+    const announce = () => {
+      if (document.title === baseTitleRef.current) return false
+      announcer.textContent = document.title
+      return true
+    }
+    if (announce()) return
+    let pending = true
+    const observer = new MutationObserver(() => {
+      if (!announce()) return
+      pending = false
+      observer.disconnect()
+    })
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true })
+    return () => {
+      observer.disconnect()
+      // Still waiting: let the next run (StrictMode's replay, or a quick
+      // navigation back to this path) start the wait again.
+      if (pending) announcedPathRef.current = null
+    }
   }, [location.pathname])
 
   // The drawer only exists below lg. If the viewport grows past it while the
