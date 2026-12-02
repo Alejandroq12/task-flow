@@ -1,7 +1,8 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import { CloseIcon } from '@/features/tasks/icons'
 import { TaskFormAlert } from '@/features/tasks/task-form-alert'
+import { useDiscardGuard } from '@/features/tasks/task-form-discard-guard'
 import { DiscardPrompt } from '@/features/tasks/task-form-discard-prompt'
 import { PositionField } from '@/features/tasks/task-form-position'
 import { useSaveFocusReturn } from '@/features/tasks/task-form-save-focus'
@@ -73,10 +74,6 @@ export function TaskForm({
   const [values, setValues] = useState(initial)
   const [openMenu, setOpenMenu] = useState<MenuName | null>(null)
   const [showValidation, setShowValidation] = useState(false)
-  const [confirmingDiscard, setConfirmingDiscard] = useState(false)
-  /** The control focused when the discard prompt opened. */
-  const promptOpenerRef = useRef<HTMLElement | null>(null)
-  const keepEditingRef = useRef<HTMLButtonElement>(null)
   const fieldIdPrefix = useId()
   const fieldId = (field: TaskFormField) => `${fieldIdPrefix}-${field}`
   const titleId = fieldId('name')
@@ -117,35 +114,13 @@ export function TaskForm({
   const submitDisabled = isPending
   const submitText = isPending ? pendingLabel : submitLabel
 
-  // Closing with edits asks first, so a stray Escape or backdrop click cannot
-  // throw away a half-written task.
-  const dismiss = () => {
-    if (isPending) return
-    if (!isDirty) {
-      onClose()
-      return
-    }
-    if (confirmingDiscard) {
-      // Closing again (the mobile X, the backdrop) while the question waits:
-      // bring the user back to it rather than doing nothing they can perceive.
-      keepEditingRef.current?.focus()
-      return
-    }
-    const active = document.activeElement
-    promptOpenerRef.current = active instanceof HTMLElement ? active : null
-    setConfirmingDiscard(true)
-  }
-
-  const keepEditing = () => {
-    setConfirmingDiscard(false)
-    // The prompt is about to unmount with focus inside it. Go back to where the
-    // user was, unless that control is gone or outside the Tab order (the
-    // desktop Cancel button the prompt replaced, the backdrop); then the title.
-    const opener = promptOpenerRef.current
-    promptOpenerRef.current = null
-    const canReturn = opener !== null && opener.isConnected && opener.tabIndex >= 0
-    ;(canReturn ? opener : document.getElementById(titleId))?.focus()
-  }
+  // Closing with edits asks first; nothing closes while a save is in flight.
+  const {
+    isConfirming: confirmingDiscard,
+    dismiss,
+    keepEditing,
+    keepEditingRef,
+  } = useDiscardGuard({ isDirty, isBlocked: isPending, onClose, fallbackId: titleId })
 
   // Escape peels back one layer at a time: an open menu, then the discard
   // prompt, then the dialog itself.
