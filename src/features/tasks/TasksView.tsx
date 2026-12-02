@@ -7,7 +7,8 @@ import { groupTasksByStatus, STATUS_COLUMNS } from '@/features/tasks/task-displa
 import type { BoardLayout } from '@/components/layout/view-layout'
 import type { FilterTaskInput } from '@/graphql/generated/graphql'
 
-function TasksSkeleton({ layout }: { layout: BoardLayout }) {
+/** Placeholder board or list shown while tasks (or what they depend on) load. */
+export function TasksSkeleton({ layout }: { layout: BoardLayout }) {
   return (
     <>
       <p role="status" className="sr-only">

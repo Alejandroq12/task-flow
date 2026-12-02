@@ -1,7 +1,7 @@
 import { useProfile } from '@/lib/profile'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
 import { TasksPage } from '@/features/tasks/TasksPage'
-import { TasksView } from '@/features/tasks/TasksView'
+import { TasksSkeleton, TasksView } from '@/features/tasks/TasksView'
 import { useTaskFilters } from '@/features/tasks/use-task-filters'
 import { useViewLayout } from '@/components/layout/view-layout'
 
@@ -12,11 +12,9 @@ export function MyTask() {
 
   return (
     <TasksPage title="My Task">
-      {profile.isPending && (
-        <p role="status" className="p-4 text-body-m text-neutral-2">
-          Loading your profile…
-        </p>
-      )}
+      {/* The tasks query needs the profile id, so its skeleton stands in for
+          both loads instead of a text line followed by a second placeholder. */}
+      {profile.isPending && <TasksSkeleton layout={layout} />}
       {profile.isError && (
         <QueryErrorAlert
           message="Something went wrong while loading your profile."
