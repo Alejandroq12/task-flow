@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
 import { GridIcon, ListIcon, type IconProps } from '@/components/ui/icons'
 import { PlusIcon } from '@/features/tasks/icons'
 import { CreateTaskModal } from '@/features/tasks/CreateTaskModal'
@@ -14,6 +14,14 @@ const VIEW_TOGGLES: { label: string; value: BoardLayout; Icon: ComponentType<Ico
   { label: 'Grid view', value: 'grid', Icon: GridIcon },
 ]
 
+/** Key that opens the create-task dialog from anywhere on the page. */
+const ADD_TASK_KEY = 'n'
+
+/** Whether a key press is text entry (a field, select or editable region). */
+const isTypingTarget = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || target.closest('input, textarea, select') !== null)
+
 interface ToolbarProps {
   layout: BoardLayout
   onLayoutChange: (layout: BoardLayout) => void
@@ -24,6 +32,30 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
   const openCreate = () => {
     setCreateOpen(true)
   }
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key.toLowerCase() !== ADD_TASK_KEY ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.repeat ||
+        event.defaultPrevented ||
+        isTypingTarget(event.target) ||
+        // An open dialog (this one, edit task, delete confirmation) owns the keyboard.
+        document.querySelector('[aria-modal="true"]') !== null
+      ) {
+        return
+      }
+      event.preventDefault()
+      setCreateOpen(true)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
   return (
     <div>
       <div role="group" aria-label="Layout" className="-mx-4 flex lg:hidden">
@@ -71,7 +103,8 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
         <button
           type="button"
           aria-label="Add task"
-          title="Add task"
+          title="Add task (N)"
+          aria-keyshortcuts="N"
           aria-haspopup="dialog"
           onClick={openCreate}
           className="flex size-10 items-center justify-center rounded-lg bg-primary-4"
@@ -82,6 +115,7 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
       <button
         type="button"
         aria-label="Add task"
+        aria-keyshortcuts="N"
         aria-haspopup="dialog"
         onClick={openCreate}
         className="fixed right-4 bottom-4 z-20 flex size-16 items-center justify-center rounded-full bg-primary-4 lg:hidden"
