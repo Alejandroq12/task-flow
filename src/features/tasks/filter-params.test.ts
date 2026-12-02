@@ -9,6 +9,7 @@ import {
   parseStatusParam,
   parseTagsParam,
 } from '@/features/tasks/filter-params'
+import { POINT_ESTIMATES, STATUS_COLUMNS, TASK_TAGS } from '@/features/tasks/task-display'
 
 const params = (query: string) => new URLSearchParams(query)
 
@@ -168,5 +169,19 @@ describe('FILTER_PARAM_KEYS', () => {
     for (const key of FILTER_PARAM_KEYS) all.delete(key)
     expect(hasActiveFilters(all)).toBe(false)
     expect(all.toString()).toBe('')
+  })
+})
+
+describe('picker values', () => {
+  it.each(STATUS_COLUMNS.map((column) => column.status))('accepts status %s', (status) => {
+    expect(parseStatusParam(params(`status=${status}`))).toBe(status)
+  })
+
+  it.each(POINT_ESTIMATES)('accepts estimate %s', (estimate) => {
+    expect(parseEstimateParam(params(`estimate=${estimate}`))).toBe(estimate)
+  })
+
+  it('accepts every tag together', () => {
+    expect(parseTagsParam(params(`tags=${TASK_TAGS.join(',')}`))).toEqual(TASK_TAGS)
   })
 })
