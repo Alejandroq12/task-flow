@@ -81,14 +81,18 @@ const MS_PER_DAY = 86_400_000
 const startOfLocalDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 
-export function dueInfo(dueDate: string): DueInfo {
+/**
+ * Describes a due date relative to `now` (defaults to the current time), which
+ * callers can pass to compare many tasks against the same instant.
+ */
+export function dueInfo(dueDate: string, now: Date = new Date()): DueInfo {
   const due = new Date(dueDate)
   // A malformed timestamp would otherwise render as "NaN INVALID DATE, NaN".
   if (Number.isNaN(due.getTime())) {
     return { label: 'NO DUE DATE', overdue: false, tone: 'secondary' }
   }
   // Rounding absorbs the 23h/25h days around daylight-saving switches.
-  const dayDiff = Math.round((startOfLocalDay(due) - startOfLocalDay(new Date())) / MS_PER_DAY)
+  const dayDiff = Math.round((startOfLocalDay(due) - startOfLocalDay(now)) / MS_PER_DAY)
   const overdue = dayDiff < 0
   const tone: DueTone = overdue ? 'primary' : dayDiff <= 2 ? 'tertiary' : 'secondary'
   if (dayDiff === 0) return { label: 'TODAY', overdue, tone }
