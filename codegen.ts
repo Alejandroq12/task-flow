@@ -1,6 +1,6 @@
 import { config as loadEnv } from 'dotenv'
 import type { CodegenConfig } from '@graphql-codegen/cli'
-import { isLocalhost } from './api/_lib/loopback.ts'
+import { apiUrlProblem } from './api/_lib/loopback.ts'
 
 loadEnv({ path: ['.env.local', '.env'], quiet: true })
 
@@ -9,12 +9,12 @@ if (!process.env.API_URL || !process.env.API_TOKEN) {
   throw new Error(`Set ${missing.join(' and ')} in .env.local (see .env.example)`)
 }
 
-if (!URL.canParse(process.env.API_URL)) {
+// Same rule as the dev proxy: https, or plain http to a local mock server.
+const apiUrlCheck = apiUrlProblem(process.env.API_URL, { allowInsecureLocalhost: true })
+if (apiUrlCheck === 'invalid') {
   throw new Error(`API_URL is not an absolute URL: "${process.env.API_URL}"`)
 }
-
-const { protocol, hostname } = new URL(process.env.API_URL)
-if (protocol !== 'https:' && !isLocalhost(hostname)) {
+if (apiUrlCheck === 'insecure') {
   throw new Error('API_URL must use https — codegen sends the Bearer token with introspection.')
 }
 
