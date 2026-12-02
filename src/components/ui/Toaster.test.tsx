@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Toaster } from '@/components/ui/Toaster'
 import type { AppNotification } from '@/components/ui/notifications-context'
@@ -18,6 +18,14 @@ function Harness({ initial }: { initial: AppNotification[] }) {
   return (
     <>
       <button type="button">outside</button>
+      <button
+        type="button"
+        onClick={() => {
+          setToasts((current) => [...current, toast(100 + current.length, 'Added.')])
+        }}
+      >
+        add
+      </button>
       <Toaster toasts={toasts} onDismiss={dismiss} />
     </>
   )
@@ -92,5 +100,55 @@ describe('Toaster close button', () => {
     const [first, second] = closeButtons()
     expect(first).toHaveAccessibleDescription('First.')
     expect(second).toHaveAccessibleDescription('Second.')
+  })
+})
+
+describe('Toaster timing', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const advance = (ms: number) => {
+    act(() => {
+      vi.advanceTimersByTime(ms)
+    })
+  }
+
+  it('dismisses a toast after four seconds', () => {
+    render(<Harness initial={[toast(1, 'Saved.')]} />)
+    advance(3999)
+    expect(screen.getByText('Saved.')).toBeInTheDocument()
+    advance(1)
+    expect(screen.queryByText('Saved.')).not.toBeInTheDocument()
+  })
+
+  it('holds toasts while focus is inside the stack', () => {
+    render(<Harness initial={[toast(1, 'Saved.')]} />)
+    const [close] = closeButtons()
+    act(() => {
+      close?.focus()
+    })
+    advance(10_000)
+    expect(screen.getByText('Saved.')).toBeInTheDocument()
+    act(() => {
+      screen.getByRole('button', { name: 'outside' }).focus()
+    })
+    advance(4000)
+    expect(screen.queryByText('Saved.')).not.toBeInTheDocument()
+  })
+
+  it('does not hold the next toast after the hovered stack empties', () => {
+    render(<Harness initial={[toast(1, 'Saved.')]} />)
+    fireEvent.mouseEnter(screen.getByText('Saved.'))
+    // The close button unmounts under the pointer, so no mouseleave follows.
+    fireEvent.click(closeButtons()[0] as HTMLElement)
+    fireEvent.click(screen.getByRole('button', { name: 'add' }))
+    expect(screen.getByText('Added.')).toBeInTheDocument()
+    advance(4000)
+    expect(screen.queryByText('Added.')).not.toBeInTheDocument()
   })
 })
