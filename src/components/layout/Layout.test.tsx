@@ -245,6 +245,26 @@ describe('Layout', () => {
   })
 })
 
+describe('Layout go-to shortcuts', () => {
+  it('jumps to Dashboard on g then d', async () => {
+    const user = userEvent.setup()
+    const router = renderLayout('/other')
+    await user.keyboard('gd')
+
+    expect(router.state.location.pathname).toBe('/')
+    expect(screen.getByRole('heading', { name: 'Page' })).toBeInTheDocument()
+  })
+
+  it('stays put on g then d while the navigation drawer is open', async () => {
+    const user = userEvent.setup()
+    const router = renderLayout('/other')
+    await user.click(trigger())
+    await user.keyboard('gd')
+
+    expect(router.state.location.pathname).toBe('/other')
+  })
+})
+
 describe('Layout board layout choice', () => {
   it('starts in grid and remembers a switch to list across reloads', async () => {
     const user = userEvent.setup()
