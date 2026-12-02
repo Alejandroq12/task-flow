@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import { addDays, addMonths, formatDayLabel, parseIsoDay, toIsoDay } from '@/lib/date'
+
+describe('toIsoDay', () => {
+  it('formats the local calendar day with zero padding', () => {
+    expect(toIsoDay(new Date(2026, 0, 5))).toBe('2026-01-05')
+    expect(toIsoDay(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31')
+  })
+})
+
+describe('parseIsoDay', () => {
+  it('parses a day at local noon', () => {
+    const date = parseIsoDay('2026-08-06')
+    expect(date?.getFullYear()).toBe(2026)
+    expect(date?.getMonth()).toBe(7)
+    expect(date?.getDate()).toBe(6)
+    expect(date?.getHours()).toBe(12)
+  })
+
+  it('round-trips with toIsoDay', () => {
+    const date = parseIsoDay('2024-02-29')
+    expect(date).not.toBeNull()
+    if (date !== null) expect(toIsoDay(date)).toBe('2024-02-29')
+  })
+
+  it.each(['', 'not-a-date', '2026-8-6', '2026-08-06T00:00:00Z', ' 2026-08-06'])(
+    'rejects the malformed value %j',
+    (value) => {
+      expect(parseIsoDay(value)).toBeNull()
+    },
+  )
+
+  it.each(['2026-13-01', '2026-00-10', '2026-02-29', '2026-02-31', '2026-04-31', '2026-08-00'])(
+    'rejects the impossible day %s',
+    (value) => {
+      expect(parseIsoDay(value)).toBeNull()
+    },
+  )
+})
+
+describe('addDays', () => {
+  it('moves forwards and backwards across month and year edges', () => {
+    expect(toIsoDay(addDays(new Date(2026, 0, 31), 1))).toBe('2026-02-01')
+    expect(toIsoDay(addDays(new Date(2026, 0, 1), -1))).toBe('2025-12-31')
+    expect(toIsoDay(addDays(new Date(2026, 7, 6), 7))).toBe('2026-08-13')
+  })
+
+  it('returns a new date and leaves the input alone', () => {
+    const start = new Date(2026, 7, 6)
+    const result = addDays(start, 0)
+    expect(result).not.toBe(start)
+    expect(toIsoDay(start)).toBe('2026-08-06')
+  })
+})
+
+describe('addMonths', () => {
+  it('keeps the day of the month when it exists', () => {
+    expect(toIsoDay(addMonths(new Date(2026, 7, 10), 1))).toBe('2026-09-10')
+    expect(toIsoDay(addMonths(new Date(2026, 7, 10), -12))).toBe('2025-08-10')
+  })
+
+  it('clamps to the last day of shorter months', () => {
+    expect(toIsoDay(addMonths(new Date(2026, 0, 31), 1))).toBe('2026-02-28')
+    expect(toIsoDay(addMonths(new Date(2024, 0, 31), 1))).toBe('2024-02-29')
+    expect(toIsoDay(addMonths(new Date(2026, 2, 31), -1))).toBe('2026-02-28')
+    expect(toIsoDay(addMonths(new Date(2024, 1, 29), 12))).toBe('2025-02-28')
+  })
+
+  it('crosses year boundaries', () => {
+    expect(toIsoDay(addMonths(new Date(2026, 11, 15), 1))).toBe('2027-01-15')
+    expect(toIsoDay(addMonths(new Date(2026, 0, 15), -1))).toBe('2025-12-15')
+  })
+})
+
+describe('formatDayLabel', () => {
+  it('spells out the weekday, month, day and year', () => {
+    expect(formatDayLabel(new Date(2026, 11, 1))).toBe('Tuesday, December 1, 2026')
+  })
+})
