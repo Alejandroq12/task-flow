@@ -11,6 +11,7 @@ import {
   POINT_ESTIMATES,
   pointsLabel,
   STATUS_COLUMNS,
+  statusTitle,
   TAG_META,
   TASK_TAGS,
 } from '@/features/tasks/task-display'
@@ -177,7 +178,7 @@ export function FilterBar() {
       )}
       <FilterChip
         name="Status"
-        label={STATUS_COLUMNS.find((column) => column.status === status)?.title ?? 'Status'}
+        label={status !== null ? statusTitle(status) : 'Status'}
         active={status !== null}
         expanded={openMenu === 'status'}
         onToggle={() => {

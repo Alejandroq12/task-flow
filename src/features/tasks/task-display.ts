@@ -11,6 +11,13 @@ export const STATUS_COLUMNS: { status: Status; title: string }[] = [
   { status: 'CANCELLED', title: 'Cancelled' },
 ]
 
+const STATUS_TITLES = Object.fromEntries(
+  STATUS_COLUMNS.map(({ status, title }) => [status, title]),
+) as Record<Status, string>
+
+/** Human-readable column title for a status, e.g. IN_PROGRESS → "In Progress". */
+export const statusTitle = (status: Status) => STATUS_TITLES[status]
+
 /**
  * Splits tasks into one column per status, in board order, sorting each column
  * by its stored position and then by creation time to keep ties stable.
