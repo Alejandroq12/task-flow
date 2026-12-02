@@ -2,8 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
-import { graphqlClient } from '@/lib/graphql-client'
-import { UsersDocument } from '@/features/tasks/queries'
+import { usersQueryOptions } from '@/features/tasks/queries'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
 import { PopoverField } from '@/features/tasks/PopoverField'
@@ -92,10 +91,7 @@ export function TaskForm({
   const errorId = useId()
   const nameRef = useRef<HTMLInputElement>(null)
 
-  const users = useQuery({
-    queryKey: ['users'],
-    queryFn: () => graphqlClient.request(UsersDocument),
-  })
+  const users = useQuery(usersQueryOptions)
 
   const dismiss = () => {
     if (!isPending) onClose()
