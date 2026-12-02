@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { consumeScrollRequest, requestScrollToTask } from '@/features/tasks/scroll-request'
+import {
+  consumeScrollRequest,
+  pendingScrollTarget,
+  requestScrollToTask,
+} from '@/features/tasks/scroll-request'
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -37,5 +41,22 @@ describe('scroll requests', () => {
     requestScrollToTask('task-1')
     vi.setSystemTime(new Date('2026-08-06T12:00:11Z'))
     expect(consumeScrollRequest('task-1')).toBe(false)
+  })
+})
+
+describe('pendingScrollTarget', () => {
+  it('names the requested task without consuming the request', () => {
+    expect(pendingScrollTarget()).toBeNull()
+    requestScrollToTask('task-1')
+    expect(pendingScrollTarget()).toBe('task-1')
+    expect(pendingScrollTarget()).toBe('task-1')
+    expect(consumeScrollRequest('task-1')).toBe(true)
+    expect(pendingScrollTarget()).toBeNull()
+  })
+
+  it('ignores a request that has lapsed', () => {
+    requestScrollToTask('task-1')
+    vi.setSystemTime(new Date('2026-08-06T12:00:11Z'))
+    expect(pendingScrollTarget()).toBeNull()
   })
 })

@@ -13,10 +13,21 @@ export function requestScrollToTask(id: string): void {
   pending = { id, requestedAt: Date.now() }
 }
 
+const isFresh = (request: { requestedAt: number }) =>
+  Date.now() - request.requestedAt < REQUEST_TTL_MS
+
+/**
+ * The id of the task waiting to be scrolled to, without consuming the request,
+ * so a collapsed group can open to reveal it. Null when none is pending.
+ */
+export function pendingScrollTarget(): string | null {
+  return pending !== null && isFresh(pending) ? pending.id : null
+}
+
 /** Returns true, and clears the request, when `id` is the task to scroll to. */
 export function consumeScrollRequest(id: string): boolean {
   if (pending?.id !== id) return false
-  const isFresh = Date.now() - pending.requestedAt < REQUEST_TTL_MS
+  const fresh = isFresh(pending)
   pending = null
-  return isFresh
+  return fresh
 }

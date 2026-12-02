@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CaretDownIcon } from '@/features/tasks/icons'
 import { TaskActions } from '@/features/tasks/TaskActions'
-import { consumeScrollRequest } from '@/features/tasks/scroll-request'
+import { consumeScrollRequest, pendingScrollTarget } from '@/features/tasks/scroll-request'
 import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
 import {
   dueHint,
@@ -118,6 +118,12 @@ function TaskRow({ task, index, now }: { task: ApiTask; index: number; now: Date
 
 function TaskGroup({ column, now }: { column: BoardColumn; now: Date }) {
   const [expanded, setExpanded] = useState(true)
+  // A task just created into a collapsed group would stay hidden: open the
+  // group so its row can mount and scroll itself into view.
+  const target = pendingScrollTarget()
+  if (!expanded && target !== null && column.tasks.some((task) => task.id === target)) {
+    setExpanded(true)
+  }
   return (
     <div role="rowgroup" aria-label={column.title} className="flex flex-col">
       <div role="row" className="flex">
