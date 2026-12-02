@@ -5,8 +5,18 @@ import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query'
 import { NotificationsProvider } from '@/components/ui/notifications'
 import { Dashboard } from '@/features/tasks/Dashboard'
-import { TasksDocument } from '@/features/tasks/queries'
-import { mockApiResponses, tasksRequestMock } from '@/test/fixtures'
+import {
+  CreateTaskDocument,
+  DeleteTaskDocument,
+  TasksDocument,
+  UpdateTaskDocument,
+} from '@/features/tasks/queries'
+import {
+  answerRequest,
+  makeFixtureTasks,
+  mockApiResponses,
+  tasksRequestMock,
+} from '@/test/fixtures'
 import { createTestQueryClient } from '@/test/query'
 import type { BoardLayout, ViewLayoutContext } from '@/components/layout/view-layout'
 
@@ -123,5 +133,72 @@ describe('Dashboard', () => {
     onlineManager.setOnline(false)
     renderAt('/')
     expect(screen.getByText('You are offline.')).toBeInTheDocument()
+  })
+
+  describe('task flows', () => {
+    // jsdom does not implement scrolling; the new card scrolls itself into view.
+    const scrollIntoView = vi.fn()
+
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = scrollIntoView
+    })
+
+    afterEach(() => {
+      scrollIntoView.mockReset()
+    })
+
+    /** Serves the task list from a copy the stubbed mutations then change. */
+    function serveTasks() {
+      const server = { tasks: makeFixtureTasks() }
+      answerRequest(TasksDocument, () => ({ tasks: server.tasks }))
+      return server
+    }
+
+    it('creates a task from the toolbar and shows it on the board', async () => {
+      const server = serveTasks()
+      answerRequest(CreateTaskDocument, ({ input }) => {
+        server.tasks = [
+          ...server.tasks,
+          {
+            id: 'task-new',
+            creator: { id: 'user-9' },
+            createdAt: '2026-08-06T12:00:00.000Z',
+            position: 3,
+            assignee: null,
+            name: input.name,
+            dueDate: input.dueDate,
+            pointEstimate: input.pointEstimate,
+            status: input.status,
+            tags: input.tags,
+          },
+        ]
+        return { createTask: { id: 'task-new' } }
+      })
+      const { user } = renderAt('/')
+      await screen.findByText('Slack')
+
+      const [addTask] = screen.getAllByRole('button', { name: 'Add task' })
+      if (addTask === undefined) throw new Error('add button missing')
+      await user.click(addTask)
+      const dialog = screen.getByRole('dialog', { name: 'Create task' })
+      const title = within(dialog).getByRole('textbox', { name: 'Task name' })
+      await user.type(title, 'Write tests')
+      await user.click(within(dialog).getByRole('button', { name: 'Estimate' }))
+      await user.click(within(dialog).getByRole('button', { name: '4 Points' }))
+      await user.click(within(dialog).getByRole('button', { name: 'Due Date' }))
+      const [day] = screen.getAllByRole('button', { name: 'Wednesday, August 12, 2026' })
+      if (day === undefined) throw new Error('day button missing')
+      await user.click(day)
+      await user.type(title, '{Enter}')
+
+      const backlog = screen.getByRole('region', { name: 'Backlog' })
+      expect(
+        await within(backlog).findByRole('heading', { level: 3, name: 'Write tests' }),
+      ).toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: 'Create task' })).not.toBeInTheDocument()
+      expect(screen.getByText('Task “Write tests” created.')).toBeInTheDocument()
+      // The board scrolls to the new card so it is easy to find.
+      expect(scrollIntoView).toHaveBeenCalledOnce()
+    })
   })
 })
