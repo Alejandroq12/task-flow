@@ -1,41 +1,23 @@
 import { useId, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import avatarUrl from '@/assets/avatar.png'
-import { avatarSrc } from '@/lib/avatar'
-import { usersQueryOptions } from '@/features/tasks/queries'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
-import { MenuPanel } from '@/features/tasks/MenuPanel'
-import { PopoverField } from '@/features/tasks/PopoverField'
+import { CloseIcon } from '@/features/tasks/icons'
 import {
-  POINT_ESTIMATES,
-  STATUS_COLUMNS,
-  TAG_META,
-  TASK_TAGS,
-  pointsLabel,
-  statusTitle,
-} from '@/features/tasks/task-display'
-import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
-import { UserIcon } from '@/components/ui/icons'
-import {
-  CalendarIcon,
-  CheckboxBlankIcon,
-  CheckboxCheckedIcon,
-  CloseIcon,
-  EstimateIcon,
-  LabelIcon,
-} from '@/features/tasks/icons'
+  AssigneeField,
+  DueDateField,
+  EstimateField,
+  LabelField,
+  StatusField,
+} from '@/features/tasks/task-form-fields'
 import {
   MAX_POSITION,
-  formatDue,
   hasUnsavedChanges,
   validateTaskForm,
   type TaskFormField,
   type TaskFormSubmitValues,
   type TaskFormValues,
 } from '@/features/tasks/task-form-values'
-import type { TaskTag } from '@/graphql/generated/graphql'
 
-type MenuName = 'estimate' | 'assignee' | 'label' | 'status' | 'date' | null
+type MenuName = 'estimate' | 'assignee' | 'label' | 'status' | 'date'
 
 interface TaskFormProps {
   /** Accessible name of the dialog, e.g. "Create task". */
@@ -57,9 +39,6 @@ interface TaskFormProps {
   onSubmit: (values: TaskFormSubmitValues) => void
   onClose: () => void
 }
-
-/** Background that marks the option matching the field's current value. */
-const selectedTone = (selected: boolean) => (selected ? 'bg-neutral-2/10' : '')
 
 /**
  * Modal form shared by the create and edit task dialogs. It owns the draft
@@ -85,14 +64,12 @@ export function TaskForm({
   const [dueDate, setDueDate] = useState(initialValues.dueDate)
   const [status, setStatus] = useState(initialValues.status)
   const [position, setPosition] = useState(initialValues.position)
-  const [openMenu, setOpenMenu] = useState<MenuName>(null)
+  const [openMenu, setOpenMenu] = useState<MenuName | null>(null)
   const [showValidation, setShowValidation] = useState(false)
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
   const fieldIdPrefix = useId()
   const discardPromptId = useId()
   const fieldId = (field: TaskFormField) => `${fieldIdPrefix}-${field}`
-
-  const users = useQuery(usersQueryOptions)
 
   const { containerRef, trapFocus } = useDialogFocus(() => {
     if (openMenu !== null) {
@@ -104,18 +81,6 @@ export function TaskForm({
     }
   })
 
-  const selectedAssignee = users.data?.users.find((user) => user.id === assigneeId)
-  const assigneeOptions = (users.data?.users ?? []).toSorted((a, b) =>
-    a.fullName.localeCompare(b.fullName),
-  )
-  // Placeholder for an assignee we cannot show yet, so an assigned task never
-  // looks unassigned while users load or after that request fails.
-  const assigneePlaceholder =
-    assigneeId === null || selectedAssignee !== undefined
-      ? 'Assignee'
-      : users.isPending
-        ? 'Loading assignee…'
-        : 'Unknown assignee'
   const values = { name, estimate, assigneeId, tags, dueDate, status, position }
   const isDirty = hasUnsavedChanges(initialValues, values)
   const issues = validateTaskForm(values, { checkPosition: showPosition })
@@ -171,12 +136,13 @@ export function TaskForm({
     setOpenMenu((current) => (current === menu ? null : menu))
   }
 
-  // Rebuild from TASK_TAGS so chips keep the menu's order, not the click order.
-  const toggleTag = (tag: TaskTag) => {
-    setTags((current) =>
-      TASK_TAGS.filter((item) => (item === tag ? !current.includes(item) : current.includes(item))),
-    )
-  }
+  const menuProps = (menu: MenuName) => ({
+    isOpen: openMenu === menu,
+    onToggle: () => {
+      toggleMenu(menu)
+    },
+    onClose: closeMenu,
+  })
 
   return (
     <div
@@ -249,266 +215,41 @@ export function TaskForm({
             className="w-full bg-transparent text-body-xl font-semibold text-neutral-1 placeholder:text-neutral-2 aria-invalid:placeholder:text-primary-4"
           />
           <div className="flex flex-col items-stretch gap-4 lg:flex-row lg:flex-wrap lg:items-center">
-            <PopoverField
+            <EstimateField
               className="order-1"
+              {...menuProps('estimate')}
+              value={estimate}
+              onChange={setEstimate}
               triggerId={fieldId('estimate')}
-              triggerDescribedBy={flagged('estimate') ? messageId('estimate') : undefined}
-              triggerLabel={estimate === null ? undefined : `Estimate: ${pointsLabel(estimate)}`}
-              isOpen={openMenu === 'estimate'}
-              onFocusLeave={closeMenu}
-              onToggle={() => {
-                toggleMenu('estimate')
-              }}
-              triggerClassName={`flex w-full items-center gap-2 rounded px-4 py-1 text-body-m text-neutral-1 lg:w-auto ${
-                estimate === null ? 'bg-neutral-2/10 font-semibold' : ''
-              }`}
-              trigger={
-                <>
-                  <EstimateIcon className="size-6" />
-                  {estimate === null ? 'Estimate' : pointsLabel(estimate)}
-                </>
-              }
-            >
-              <MenuPanel title="Estimate" className="w-max min-w-31">
-                {POINT_ESTIMATES.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    aria-current={option === estimate}
-                    onClick={() => {
-                      setEstimate(option)
-                      setOpenMenu(null)
-                    }}
-                    className={`flex items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${selectedTone(
-                      option === estimate,
-                    )}`}
-                  >
-                    <EstimateIcon className="size-6" />
-                    {pointsLabel(option)}
-                  </button>
-                ))}
-              </MenuPanel>
-            </PopoverField>
-            <PopoverField
+              describedBy={flagged('estimate') ? messageId('estimate') : undefined}
+            />
+            <LabelField
               className="order-2 lg:order-3"
-              triggerLabel={
-                tags.length === 0
-                  ? undefined
-                  : `Labels: ${tags.map((tag) => TAG_META[tag].label).join(', ')}`
-              }
-              isOpen={openMenu === 'label'}
-              onFocusLeave={closeMenu}
-              onToggle={() => {
-                toggleMenu('label')
-              }}
-              triggerClassName={
-                tags.length === 0
-                  ? 'flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto'
-                  : 'flex w-full flex-wrap items-center gap-4 lg:w-auto'
-              }
-              trigger={
-                tags.length === 0 ? (
-                  <>
-                    <LabelIcon className="size-6" />
-                    Label
-                  </>
-                ) : (
-                  tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1"
-                    >
-                      {TAG_META[tag].label}
-                    </span>
-                  ))
-                )
-              }
-            >
-              <MenuPanel title="Tag Title" className="w-max min-w-58">
-                {TASK_TAGS.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    aria-pressed={tags.includes(tag)}
-                    onClick={() => {
-                      toggleTag(tag)
-                    }}
-                    className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
-                  >
-                    {tags.includes(tag) ? (
-                      <CheckboxCheckedIcon className="size-6" />
-                    ) : (
-                      <CheckboxBlankIcon className="size-6" />
-                    )}
-                    {TAG_META[tag].label}
-                  </button>
-                ))}
-              </MenuPanel>
-            </PopoverField>
-            <PopoverField
+              {...menuProps('label')}
+              value={tags}
+              onChange={setTags}
+            />
+            <AssigneeField
               className="order-3 lg:order-2"
-              triggerLabel={
-                selectedAssignee === undefined
-                  ? undefined
-                  : `Assignee: ${selectedAssignee.fullName}`
-              }
-              isOpen={openMenu === 'assignee'}
-              onFocusLeave={closeMenu}
-              onToggle={() => {
-                toggleMenu('assignee')
-              }}
-              triggerClassName={`flex w-full items-center gap-2 rounded px-4 py-1 text-body-m text-neutral-1 lg:w-auto ${
-                selectedAssignee === undefined ? 'bg-neutral-2/10 font-semibold' : ''
-              }`}
-              trigger={
-                selectedAssignee === undefined ? (
-                  <>
-                    <UserIcon className="size-6" />
-                    {assigneePlaceholder}
-                  </>
-                ) : (
-                  <>
-                    <img
-                      className="size-8 rounded-full"
-                      src={avatarSrc(selectedAssignee.avatar) ?? avatarUrl}
-                      alt=""
-                    />
-                    {selectedAssignee.fullName}
-                  </>
-                )
-              }
-            >
-              <MenuPanel title="Assign To..." className="max-h-80 w-60 overflow-y-auto">
-                <button
-                  type="button"
-                  aria-current={assigneeId === null}
-                  onClick={() => {
-                    setAssigneeId(null)
-                    setOpenMenu(null)
-                  }}
-                  className={`flex h-14 w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${selectedTone(
-                    assigneeId === null,
-                  )}`}
-                >
-                  <UserIcon className="size-8" />
-                  Unassigned
-                </button>
-                {users.isPending && (
-                  <p role="status" className="px-4 py-2 text-body-m text-neutral-2">
-                    Loading users…
-                  </p>
-                )}
-                {users.isError && (
-                  <div className="flex items-center justify-between gap-2 px-4 py-2 text-body-m">
-                    <p className="text-primary-4">Could not load users.</p>
-                    <button
-                      type="button"
-                      disabled={users.isFetching}
-                      onClick={() => {
-                        void users.refetch()
-                      }}
-                      className="text-neutral-1 underline disabled:text-neutral-2"
-                    >
-                      Retry
-                    </button>
-                  </div>
-                )}
-                {users.isSuccess && users.data.users.length === 0 && (
-                  <p className="px-4 py-2 text-body-m text-neutral-2">No users to assign yet.</p>
-                )}
-                {assigneeOptions.map((user) => (
-                  <button
-                    key={user.id}
-                    type="button"
-                    aria-current={user.id === assigneeId}
-                    onClick={() => {
-                      setAssigneeId(user.id)
-                      setOpenMenu(null)
-                    }}
-                    className={`flex h-14 w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${selectedTone(
-                      user.id === assigneeId,
-                    )}`}
-                  >
-                    <img
-                      className="size-8 rounded-full"
-                      src={avatarSrc(user.avatar) ?? avatarUrl}
-                      alt=""
-                    />
-                    {user.fullName}
-                  </button>
-                ))}
-              </MenuPanel>
-            </PopoverField>
-            <PopoverField
+              {...menuProps('assignee')}
+              value={assigneeId}
+              onChange={setAssigneeId}
+            />
+            <DueDateField
               className="order-4"
-              haspopup="dialog"
+              {...menuProps('date')}
+              value={dueDate}
+              onChange={setDueDate}
               triggerId={fieldId('dueDate')}
-              triggerDescribedBy={flagged('dueDate') ? messageId('dueDate') : undefined}
-              triggerLabel={dueDate === '' ? undefined : `Due date: ${formatDue(dueDate)}`}
-              isOpen={openMenu === 'date'}
-              onFocusLeave={closeMenu}
-              onToggle={() => {
-                toggleMenu('date')
-              }}
-              triggerClassName="flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto"
-              trigger={
-                <>
-                  <CalendarIcon className="size-6" />
-                  {dueDate === '' ? 'Due Date' : formatDue(dueDate)}
-                </>
-              }
-            >
-              <div className="absolute top-full left-0 z-10 mt-2 hidden lg:block">
-                <DatePicker
-                  value={dueDate}
-                  onSelect={(iso) => {
-                    setDueDate(iso)
-                    setOpenMenu(null)
-                  }}
-                />
-              </div>
-              <div className="fixed inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center px-4 lg:hidden">
-                <DatePickerDialog
-                  value={dueDate}
-                  onCancel={closeMenu}
-                  onConfirm={(iso) => {
-                    setDueDate(iso)
-                    setOpenMenu(null)
-                  }}
-                />
-              </div>
-            </PopoverField>
+              describedBy={flagged('dueDate') ? messageId('dueDate') : undefined}
+            />
             {showStatus && (
-              <PopoverField
+              <StatusField
                 className="order-5"
-                triggerLabel={`Status: ${statusTitle(status)}`}
-                isOpen={openMenu === 'status'}
-                onFocusLeave={closeMenu}
-                onToggle={() => {
-                  toggleMenu('status')
-                }}
-                triggerClassName="flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto"
-                trigger={statusTitle(status)}
-              >
-                <MenuPanel title="Status" className="w-max min-w-40">
-                  {STATUS_COLUMNS.map((column) => (
-                    <button
-                      key={column.status}
-                      type="button"
-                      aria-current={column.status === status}
-                      onClick={() => {
-                        setStatus(column.status)
-                        setOpenMenu(null)
-                      }}
-                      className={`flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${selectedTone(
-                        column.status === status,
-                      )}`}
-                    >
-                      {column.title}
-                    </button>
-                  ))}
-                </MenuPanel>
-              </PopoverField>
+                {...menuProps('status')}
+                value={status}
+                onChange={setStatus}
+              />
             )}
             {showPosition && (
               <label className="order-6 flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto">
