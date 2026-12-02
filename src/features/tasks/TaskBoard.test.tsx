@@ -1,13 +1,26 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TaskBoard } from '@/features/tasks/TaskBoard'
 import { groupTasksByStatus } from '@/features/tasks/task-display'
+import { requestScrollToTask } from '@/features/tasks/scroll-request'
 import { makeFixtureTasks } from '@/test/fixtures'
+import type { ApiTask } from '@/features/tasks/types'
 
 vi.mock('@/lib/graphql-client', () => ({
   graphqlClient: { request: vi.fn() },
 }))
+
+// jsdom does not implement scrolling.
+const scrollIntoView = vi.fn()
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = scrollIntoView
+})
+
+afterEach(() => {
+  scrollIntoView.mockReset()
+})
 
 function renderBoard() {
   render(<TaskBoard columns={groupTasksByStatus(makeFixtureTasks())} />)
@@ -75,5 +88,41 @@ describe('TaskBoard', () => {
     await user.click(toggle('Backlog'))
     expect(within(column('Backlog')).queryByRole('article')).not.toBeInTheDocument()
     expect(within(column('To Do')).getByRole('article')).toBeInTheDocument()
+  })
+})
+
+/** The fixture tasks plus a new Backlog task, as a refetch after creating it returns them. */
+function withCreatedTask(tasks: ApiTask[]): ApiTask[] {
+  const [template] = tasks
+  if (template === undefined) throw new Error('Missing fixture task')
+  return [...tasks, { ...template, id: 'task-new', name: 'Created', position: 2 }]
+}
+
+describe('TaskBoard new tasks', () => {
+  it('reopens a collapsed column to show and scroll to a task just created in it', async () => {
+    const user = userEvent.setup()
+    const tasks = makeFixtureTasks()
+    const { rerender } = render(<TaskBoard columns={groupTasksByStatus(tasks)} />)
+    await user.click(toggle('Backlog'))
+
+    requestScrollToTask('task-new')
+    rerender(<TaskBoard columns={groupTasksByStatus(withCreatedTask(tasks))} />)
+
+    expect(toggle('Backlog')).toHaveAttribute('aria-expanded', 'true')
+    expect(within(column('Backlog')).getByRole('heading', { name: 'Created' })).toBeInTheDocument()
+    expect(scrollIntoView).toHaveBeenCalledOnce()
+  })
+
+  it('keeps other collapsed columns closed', async () => {
+    const user = userEvent.setup()
+    const tasks = makeFixtureTasks()
+    const { rerender } = render(<TaskBoard columns={groupTasksByStatus(tasks)} />)
+    await user.click(toggle('To Do'))
+
+    requestScrollToTask('task-new')
+    rerender(<TaskBoard columns={groupTasksByStatus(withCreatedTask(tasks))} />)
+
+    expect(toggle('To Do')).toHaveAttribute('aria-expanded', 'false')
+    expect(scrollIntoView).toHaveBeenCalledOnce()
   })
 })
