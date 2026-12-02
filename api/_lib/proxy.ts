@@ -1,12 +1,12 @@
 import { OperationTypeNode } from 'graphql'
-import { findAllowedOperation } from './allowlist.js'
+import { type AllowedOperation, findAllowedOperation } from './allowlist.js'
 import { graphqlError } from './graphql-error.js'
 import { logEvent } from './log.js'
 import { isLocalhost } from './loopback.js'
 import { isSameOriginRequest } from './origin.js'
 import { clientIp, type RateLimiter } from './rate-limit.js'
 import { readBodyWithLimit } from './read-body.js'
-import { parseGraphqlRequestBody } from './request-body.js'
+import { type GraphqlRequestBody, parseGraphqlRequestBody } from './request-body.js'
 
 // Upper bound for a single upstream round trip. Vercel would otherwise keep
 // the function alive (and billed) until its own hard limit, and the client
@@ -49,6 +49,89 @@ function reject(
 ): Response {
   logEvent(status >= 500 ? 'error' : 'warn', 'request_rejected', { reason, status })
   return graphqlError(message, status, headers)
+}
+
+/**
+ * Sends an already validated request to the real API and turns whatever comes
+ * back (or fails to) into a response the client can parse.
+ */
+async function forwardToUpstream(
+  request: Request,
+  graphqlRequest: GraphqlRequestBody,
+  operation: AllowedOperation,
+  apiUrl: string,
+  apiToken: string,
+): Promise<Response> {
+  const startedAt = Date.now()
+  try {
+    const upstream = await fetch(apiUrl, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${apiToken}`,
+      },
+      // Re-serialize instead of relaying the raw text, so only the validated
+      // fields (no `extensions`, no extra keys) ever reach the upstream API.
+      body: JSON.stringify(graphqlRequest),
+      // Also stop when the browser goes away (tab closed, query cancelled):
+      // nobody is left to read the answer, so don't keep the function busy.
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
+    })
+    // A gateway or CDN in front of the API can answer with an HTML error page;
+    // relaying it would surface as a cryptic JSON parse error in the client.
+    const upstreamType = upstream.headers.get('content-type') ?? ''
+    if (!upstreamType.includes('json')) {
+      logEvent('error', 'upstream_unexpected_response', {
+        operation: operation.name,
+        status: upstream.status,
+        contentType: upstreamType,
+        durationMs: Date.now() - startedAt,
+      })
+      // The page is discarded; cancel it so undici can free the connection
+      // instead of buffering a body nobody will read.
+      await upstream.body?.cancel()
+      return graphqlError(
+        `The task API returned an unexpected response (HTTP ${String(upstream.status)}).`,
+        502,
+      )
+    }
+    // Relayed as-is, but a rejected token or a failing API needs someone to act,
+    // and nothing else would record it: the client only shows a message.
+    if (upstream.status === 401 || upstream.status === 403 || upstream.status >= 500) {
+      logEvent('error', 'upstream_error_status', {
+        operation: operation.name,
+        status: upstream.status,
+        durationMs: Date.now() - startedAt,
+      })
+    }
+    return new Response(await upstream.text(), {
+      status: upstream.status,
+      // Task data is per-account and changes constantly: never let a CDN or
+      // the browser cache serve a stale or someone else's response.
+      headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+    })
+  } catch (error) {
+    if (request.signal.aborted) {
+      // The client disconnected; that is not an upstream failure worth an alert.
+      return graphqlError('The request was cancelled.', 499)
+    }
+    // Network, DNS, TLS, or timeout failure: there is no upstream response to
+    // relay, so answer in GraphQL shape for the client to surface the message.
+    const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
+    // The client only sees a generic message; keep the cause in the server logs.
+    logEvent('error', 'upstream_failed', {
+      operation: operation.name,
+      timedOut,
+      durationMs: Date.now() - startedAt,
+      error,
+    })
+    return graphqlError(
+      timedOut
+        ? 'The task API did not respond in time. Please try again.'
+        : 'Could not reach the task API. Please try again.',
+      502,
+    )
+  }
 }
 
 /**
@@ -140,74 +223,5 @@ export async function proxyGraphqlRequest(
       )
     }
   }
-  const startedAt = Date.now()
-  try {
-    const upstream = await fetch(apiUrl, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        authorization: `Bearer ${apiToken}`,
-      },
-      // Re-serialize instead of relaying the raw text, so only the validated
-      // fields (no `extensions`, no extra keys) ever reach the upstream API.
-      body: JSON.stringify(graphqlRequest),
-      // Also stop when the browser goes away (tab closed, query cancelled):
-      // nobody is left to read the answer, so don't keep the function busy.
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
-    })
-    // A gateway or CDN in front of the API can answer with an HTML error page;
-    // relaying it would surface as a cryptic JSON parse error in the client.
-    const upstreamType = upstream.headers.get('content-type') ?? ''
-    if (!upstreamType.includes('json')) {
-      logEvent('error', 'upstream_unexpected_response', {
-        operation: operation.name,
-        status: upstream.status,
-        contentType: upstreamType,
-        durationMs: Date.now() - startedAt,
-      })
-      // The page is discarded; cancel it so undici can free the connection
-      // instead of buffering a body nobody will read.
-      await upstream.body?.cancel()
-      return graphqlError(
-        `The task API returned an unexpected response (HTTP ${String(upstream.status)}).`,
-        502,
-      )
-    }
-    // Relayed as-is, but a rejected token or a failing API needs someone to act,
-    // and nothing else would record it: the client only shows a message.
-    if (upstream.status === 401 || upstream.status === 403 || upstream.status >= 500) {
-      logEvent('error', 'upstream_error_status', {
-        operation: operation.name,
-        status: upstream.status,
-        durationMs: Date.now() - startedAt,
-      })
-    }
-    return new Response(await upstream.text(), {
-      status: upstream.status,
-      // Task data is per-account and changes constantly: never let a CDN or
-      // the browser cache serve a stale or someone else's response.
-      headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
-    })
-  } catch (error) {
-    // Network, DNS, TLS, or timeout failure: there is no upstream response to
-    // relay, so answer in GraphQL shape for the client to surface the message.
-    if (request.signal.aborted) {
-      // The client disconnected; that is not an upstream failure worth an alert.
-      return graphqlError('The request was cancelled.', 499)
-    }
-    const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
-    // The client only sees a generic message; keep the cause in the server logs.
-    logEvent('error', 'upstream_failed', {
-      operation: operation.name,
-      timedOut,
-      durationMs: Date.now() - startedAt,
-      error,
-    })
-    return graphqlError(
-      timedOut
-        ? 'The task API did not respond in time. Please try again.'
-        : 'Could not reach the task API. Please try again.',
-      502,
-    )
-  }
+  return forwardToUpstream(request, graphqlRequest, operation, apiUrl, apiToken)
 }
