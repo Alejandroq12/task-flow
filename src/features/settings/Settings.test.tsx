@@ -83,6 +83,13 @@ describe('Settings', () => {
     )
   })
 
+  it('shows the bundled placeholder when the profile has no avatar', async () => {
+    mockProfile({ avatar: null })
+    const { container } = renderSettings()
+    await screen.findByRole('region', { name: 'Profile' })
+    expect(container.querySelector('img')?.getAttribute('src')).toMatch(/avatar\.png$/)
+  })
+
   it('shows "Unknown" for a malformed timestamp', async () => {
     mockProfile({ updatedAt: 'not-a-date' })
     renderSettings()
