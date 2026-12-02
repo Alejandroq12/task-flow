@@ -16,6 +16,13 @@ describe('toIsoDay', () => {
     expect(toIsoDay(new Date(2026, 0, 5))).toBe('2026-01-05')
     expect(toIsoDay(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31')
   })
+
+  it('pads years before 1000 to four digits', () => {
+    const date = new Date(2026, 0, 5)
+    date.setFullYear(987)
+    expect(toIsoDay(date)).toBe('0987-01-05')
+    expect(parseIsoDay('0987-01-05')?.getFullYear()).toBe(987)
+  })
 })
 
 describe('parseIsoDay', () => {

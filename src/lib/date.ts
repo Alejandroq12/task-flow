@@ -4,9 +4,12 @@
  * midnight and are only ever read back through their local getters.
  */
 
-/** Formats `date` as its local YYYY-MM-DD calendar day. */
+/**
+ * Formats `date` as its local YYYY-MM-DD calendar day. The year is padded to
+ * four digits so years before 1000 still round-trip through `parseIsoDay`.
+ */
 export const toIsoDay = (date: Date) =>
-  `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+  `${String(date.getFullYear()).padStart(4, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
     date.getDate(),
   ).padStart(2, '0')}`
 
