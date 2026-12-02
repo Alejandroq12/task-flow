@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { NotificationsBell } from '@/components/layout/NotificationsBell'
+import { NotificationsProvider } from '@/components/ui/notifications'
+import { useNotify } from '@/components/ui/notifications-context'
+
+function Notifier() {
+  const notify = useNotify()
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        notify('Task deleted.', 'success')
+        notify('The task could not be updated.', 'error')
+      }}
+    >
+      emit
+    </button>
+  )
+}
+
+function renderBell() {
+  render(
+    <NotificationsProvider>
+      <Notifier />
+      <NotificationsBell />
+    </NotificationsProvider>,
+  )
+  return screen.getByRole('button', { name: /^notifications/i })
+}
+
+describe('NotificationsBell', () => {
+  it('shows an empty state', () => {
+    fireEvent.click(renderBell())
+    expect(screen.getByText('No notifications yet.')).toBeInTheDocument()
+  })
+
+  it('announces the unread count and clears it on open', () => {
+    const bell = renderBell()
+    fireEvent.click(screen.getByRole('button', { name: 'emit' }))
+    expect(bell).toHaveAccessibleName('Notifications, 2 unread')
+    fireEvent.click(bell)
+    expect(bell).toHaveAccessibleName('Notifications')
+    expect(bell).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('lists the history newest first with tone text', () => {
+    const bell = renderBell()
+    fireEvent.click(screen.getByRole('button', { name: 'emit' }))
+    fireEvent.click(bell)
+    const region = screen.getByRole('region', { name: 'Notifications' })
+    const items = region.querySelectorAll('li')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('Error: The task could not be updated.')
+    expect(items[1]).toHaveTextContent('Success: Task deleted.')
+  })
+
+  it('clears the history and keeps focus on the bell', () => {
+    const bell = renderBell()
+    fireEvent.click(screen.getByRole('button', { name: 'emit' }))
+    fireEvent.click(bell)
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    expect(screen.getByText('No notifications yet.')).toBeInTheDocument()
+    expect(bell).toHaveFocus()
+  })
+
+  it('closes on Escape and refocuses the bell', () => {
+    const bell = renderBell()
+    fireEvent.click(bell)
+    fireEvent.keyDown(screen.getByRole('region', { name: 'Notifications' }), { key: 'Escape' })
+    expect(screen.queryByRole('region', { name: 'Notifications' })).not.toBeInTheDocument()
+    expect(bell).toHaveAttribute('aria-expanded', 'false')
+    expect(bell).toHaveFocus()
+  })
+})
