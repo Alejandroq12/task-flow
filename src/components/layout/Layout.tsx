@@ -37,8 +37,8 @@ export function Layout() {
   // drawer is open (rotation, window resize), drop the stale open state so the
   // trigger's aria-expanded and the Escape listener don't linger.
   useEffect(() => {
-    // jsdom (tests) has no matchMedia.
-    if (!sidebarOpen || !('matchMedia' in window)) return
+    // jsdom (tests) exposes window.matchMedia without implementing it.
+    if (!sidebarOpen || typeof window.matchMedia !== 'function') return
     const desktop = window.matchMedia(DESKTOP_MEDIA_QUERY)
     const onChange = (event: MediaQueryListEvent) => {
       if (event.matches) setSidebarOpen(false)
