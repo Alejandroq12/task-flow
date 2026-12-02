@@ -81,7 +81,7 @@ describe('TaskForm', () => {
   it('submits the filled-in values', async () => {
     const { onSubmit, user } = renderForm()
 
-    await user.type(screen.getByRole('textbox', { name: 'Task name' }), 'Write tests')
+    await user.type(screen.getByRole('textbox', { name: 'Task name' }), '  Write tests ')
     await user.click(screen.getByRole('button', { name: 'Estimate' }))
     await user.click(screen.getByRole('button', { name: '4 Points' }))
     await user.click(screen.getByRole('button', { name: 'Due Date' }))

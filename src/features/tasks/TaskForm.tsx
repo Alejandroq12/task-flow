@@ -149,7 +149,7 @@ export function TaskForm({
       if (nameMissing) nameRef.current?.focus()
       return
     }
-    onSubmit({ name, estimate, assigneeId, tags, dueDate, status, position })
+    onSubmit({ name: name.trim(), estimate, assigneeId, tags, dueDate, status, position })
   }
 
   const toggleMenu = (menu: MenuName) => {
