@@ -77,7 +77,7 @@ function Toast({ toast, paused, onDismiss }: ToastProps) {
         onClick={() => {
           onDismiss(toast.id)
         }}
-        className="flex size-6 items-center justify-center rounded text-neutral-2 hover:text-neutral-1"
+        className="flex size-6 shrink-0 items-center justify-center rounded text-neutral-2 hover:text-neutral-1"
       >
         <span aria-hidden="true">×</span>
       </button>
