@@ -4,7 +4,7 @@
 
 Task Flow is a complete task management app built on a GraphQL API. You can browse, create, update, and organize tasks on a kanban-style dashboard.
 
-**Contents:** [Live Demo](#live-demo) · [Tech Stack](#tech-stack) · [Setup](#setup--running-locally) · [Project Structure](#project-structure) · [Rationale](#rationale--decisions) · [What's Implemented](#whats-implemented) · [Bonus Points](#bonus-points) · [Accessibility](#accessibility) · [Additional Notes](#additional-notes)
+**Contents:** [Live Demo](#live-demo) · [Tech Stack](#tech-stack) · [Setup](#setup--running-locally) · [Project Structure](#project-structure) · [Rationale](#rationale--decisions) · [What's Implemented](#whats-implemented) · [Bonus Points](#bonus-points) · [Accessibility](#accessibility) · [Keyboard Shortcuts](#keyboard-shortcuts) · [Additional Notes](#additional-notes)
 
 ## Live Demo
 
@@ -139,6 +139,21 @@ I'd also add optimistic updates: today every mutation waits for the server befor
 - **Status changes are announced.** Success toasts sit in a polite live region, and the bell's label carries the unread count. While a new filter loads, the previous results are marked `aria-busy`.
 - **Visual shorthand has a text equivalent.** Column counts read as "3 tasks" rather than "(03)", due-date chips are prefixed with "Due" for screen readers, and the active sidebar item is exposed with `aria-current="page"`.
 - **Reduced motion is respected.** With `prefers-reduced-motion: reduce`, a global rule shortens every animation and transition to near-zero, so card entrances and the loading fade happen instantly.
+
+## Keyboard Shortcuts
+
+Press `?` anywhere to list the page-wide shortcuts in a dialog. Single-key shortcuts stand down while you type in a field, while Ctrl, Alt or Cmd is held, and while a dialog is open, so they never steal a keystroke meant for something else.
+
+- `/` focuses the task search (and expands it first on mobile).
+- `N` opens the create-task dialog on Dashboard and My Task.
+- `?` opens the shortcuts dialog.
+- `Esc` closes the open dialog, menu, filter panel, notification panel, mobile drawer or mobile search, and dismisses a focused toast. In the task form it peels back one layer at a time: an open picker first, then the form itself, which asks before discarding unsaved changes.
+- `Ctrl+Enter` (`Cmd+Enter` on macOS) saves the task form from any of its controls; plain `Enter` saves from the title field.
+
+Inside the widgets:
+
+- **Menus** (filter chips, form pickers, task options): arrow keys, `Home` and `End` move between options, and typing jumps to the option that starts with the typed letters. On a card's options button, `ArrowDown` opens the menu at its first item and `ArrowUp` at its last.
+- **Date picker:** the arrow keys move by day and week, `Home` and `End` go to the edges of the week, and `PageUp`/`PageDown` change the month (with `Shift`, the year), never past the allowed range.
 
 ## Additional Notes
 
