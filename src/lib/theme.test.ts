@@ -169,6 +169,19 @@ describe('watchTheme', () => {
     stop()
   })
 
+  it('falls back to the default when another tab clears storage', async () => {
+    localStorage.setItem('task-flow:theme', 'light')
+    const { getThemePreference, watchTheme } = await loadTheme()
+    const stop = watchTheme()
+    expect(root.dataset.theme).toBe('light')
+    localStorage.clear()
+    // Storage.clear() in another tab arrives as an event with a null key.
+    window.dispatchEvent(new StorageEvent('storage', { key: null }))
+    expect(getThemePreference()).toBe('dark')
+    expect(root.dataset.theme).toBe('dark')
+    stop()
+  })
+
   it('ignores storage events for other keys', async () => {
     const { getThemePreference, watchTheme } = await loadTheme()
     const stop = watchTheme()
