@@ -324,6 +324,10 @@ export async function proxyGraphqlRequest(
       403,
       'operation_not_allowed',
       'This operation is not allowed through the proxy.',
+      // The name the caller claims, unverified: after a deploy, a tab still
+      // running the old bundle sends documents the new allowlist lacks, and
+      // the name tells that apart from a probe.
+      { fields: { claimedOperation: graphqlRequest.operationName?.slice(0, 128) } },
     )
   }
   if (operation.type === OperationTypeNode.MUTATION && mutationRateLimiter) {

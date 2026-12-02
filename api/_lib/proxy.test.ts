@@ -260,6 +260,19 @@ describe('proxyGraphqlRequest', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('logs the operation name a refused document claimed', async () => {
+    // Asks for a field the app's own Users query does not.
+    const request = appRequest({
+      query: 'query Users { users { id email } }',
+      operationName: 'Users',
+    })
+    await proxyGraphqlRequest(request, config)
+    expect(loggedEvents()[0]).toMatchObject({
+      reason: 'operation_not_allowed',
+      claimedOperation: 'Users',
+    })
+  })
+
   it('answers 502 in GraphQL shape when the upstream is unreachable', async () => {
     fetchMock.mockRejectedValue(new TypeError('fetch failed'))
     const response = await proxyGraphqlRequest(appRequest(), config)
