@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
 import { useProfile } from '@/lib/profile'
+import { useDocumentTitle } from '@/app/use-document-title'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
 import type { ProfileQuery, UserType } from '@/graphql/generated/graphql'
 
@@ -112,6 +113,7 @@ function ProfileCard({ user }: { user: ProfileQuery['profile'] }) {
 }
 
 export function Settings() {
+  useDocumentTitle('Settings')
   const profile = useProfile()
 
   return (
