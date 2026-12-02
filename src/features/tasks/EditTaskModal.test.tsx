@@ -127,6 +127,30 @@ describe('EditTaskModal', () => {
     expect(updateCalls()).toHaveLength(0)
   })
 
+  it('treats the same labels in another order as unchanged', async () => {
+    const { onClose, title, user } = renderModal({ ...fixtureTask(), tags: ['ANDROID', 'IOS'] })
+    await user.click(screen.getByRole('button', { name: 'Labels: ANDROID, IOS' }))
+    // Toggling rebuilds the list in menu order: IOS, ANDROID.
+    const react = screen.getByRole('button', { name: 'REACT' })
+    await user.click(react)
+    await user.click(react)
+    await user.type(title, '{Enter}')
+
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(updateCalls()).toHaveLength(0)
+  })
+
+  it('sends the new label list when a label is added', async () => {
+    const { title, user } = renderModal()
+    await user.click(screen.getByRole('button', { name: 'Labels: IOS, ANDROID' }))
+    await user.click(screen.getByRole('button', { name: 'REACT' }))
+    await user.type(title, '{Enter}')
+
+    expect(updateCalls()[0]?.[1]).toEqual({
+      input: { id: 'task-1', tags: ['IOS', 'ANDROID', 'REACT'] },
+    })
+  })
+
   it('sends only the fields that changed', async () => {
     const { title, user } = renderModal()
     await user.clear(title)
