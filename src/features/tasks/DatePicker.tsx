@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type FocusEvent,
+  type KeyboardEvent,
+} from 'react'
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -96,9 +103,18 @@ function useDayGridKeys(
   viewYear: number,
   viewMonth: number,
   showMonthOf: (date: Date) => void,
+  preferredStops: string[],
 ) {
   const gridRef = useRef<HTMLDivElement>(null)
   const pendingFocus = useRef<string | null>(null)
+  const [focusedIso, setFocusedIso] = useState<string | null>(null)
+
+  // Roving tab stop: only one day of the visible month is in the Tab order,
+  // preferring the last focused day, then the caller's picks, then the 1st.
+  const monthPrefix = toIso(new Date(viewYear, viewMonth, 1)).slice(0, 8)
+  const tabStop =
+    [focusedIso, ...preferredStops].find((iso) => iso?.startsWith(monthPrefix) === true) ??
+    `${monthPrefix}01`
 
   useEffect(() => {
     const iso = pendingFocus.current
@@ -123,7 +139,15 @@ function useDayGridKeys(
     showMonthOf(to)
   }
 
-  return { gridRef, onKeyDown }
+  const onFocus = (event: FocusEvent<HTMLDivElement>) => {
+    if (event.target instanceof HTMLElement && event.target.dataset.iso !== undefined) {
+      setFocusedIso(event.target.dataset.iso)
+    }
+  }
+
+  const tabIndexFor = (iso: string) => (iso === tabStop ? 0 : -1)
+
+  return { gridRef, onKeyDown, onFocus, tabIndexFor }
 }
 
 const dayTone = (selected: boolean, isToday: boolean, inMonth: boolean) => {
@@ -164,7 +188,8 @@ function NavButton({
 
 export function DatePicker({ value, onSelect }: DatePickerProps) {
   const { today, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
-  const dayGrid = useDayGridKeys(viewYear, viewMonth, showMonthOf)
+  const todayIso = toIso(today)
+  const dayGrid = useDayGridKeys(viewYear, viewMonth, showMonthOf, [value, todayIso])
 
   const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', {
     month: 'short',
@@ -174,7 +199,6 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
   const cells = Array.from({ length: 42 }, (_, index) => {
     return new Date(viewYear, viewMonth, index + 1 - firstWeekday)
   })
-  const todayIso = toIso(today)
 
   return (
     <div
@@ -199,6 +223,7 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
       <div
         ref={dayGrid.gridRef}
         onKeyDown={dayGrid.onKeyDown}
+        onFocus={dayGrid.onFocus}
         className="flex w-full flex-col px-3 py-2"
       >
         <div aria-hidden="true" className="flex w-full">
@@ -218,6 +243,7 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
                     type="button"
                     aria-label={dayLabel(day)}
                     data-iso={iso}
+                    tabIndex={dayGrid.tabIndexFor(iso)}
                     aria-current={iso === todayIso ? 'date' : undefined}
                     aria-pressed={iso === value}
                     onClick={() => {
@@ -267,8 +293,9 @@ interface DatePickerDialogProps {
 
 export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialogProps) {
   const { today, initial, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
-  const dayGrid = useDayGridKeys(viewYear, viewMonth, showMonthOf)
   const [pending, setPending] = useState(toIso(initial))
+  const todayIso = toIso(today)
+  const dayGrid = useDayGridKeys(viewYear, viewMonth, showMonthOf, [pending, todayIso])
 
   const pendingDate = fromIso(pending) ?? initial
   const headline = pendingDate.toLocaleDateString('en-US', {
@@ -283,7 +310,6 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
   const firstWeekday = new Date(viewYear, viewMonth, 1).getDay()
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate()
   const rowCount = Math.ceil((firstWeekday + daysInMonth) / 7)
-  const todayIso = toIso(today)
 
   return (
     <div role="dialog" aria-label="Choose due date" className="flex w-80 flex-col bg-neutral-5">
@@ -296,6 +322,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
       <div
         ref={dayGrid.gridRef}
         onKeyDown={dayGrid.onKeyDown}
+        onFocus={dayGrid.onFocus}
         className="flex w-full flex-col items-center border-x border-b border-neutral-2 px-5 py-6"
       >
         <div className="flex w-full items-center">
@@ -351,6 +378,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
                   type="button"
                   aria-label={dayLabel(date)}
                   data-iso={iso}
+                  tabIndex={dayGrid.tabIndexFor(iso)}
                   aria-current={iso === todayIso ? 'date' : undefined}
                   aria-pressed={iso === pending}
                   onClick={() => {
