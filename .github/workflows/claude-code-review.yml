@@ -13,6 +13,12 @@ permissions: {}
 jobs:
   claude-review:
     name: Claude review
+    # Drafts are still in flux (ready_for_review triggers the first review), and
+    # Dependabot and fork PRs get no repository secrets, so the run would fail.
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
