@@ -48,14 +48,15 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
   const due = dueInfo(task.dueDate)
   const firstTag = task.tags.at(0)
   return (
-    <div className="flex">
+    <div role="row" className="flex">
       <div
+        role="rowheader"
         className={`${cellBase} ${nameWidth} gap-2 border-l-4 pr-4 pl-9 ${toneBorder[due.tone]}`}
       >
         <span className="text-body-m text-neutral-1">{twoDigits(index + 1)}</span>
         <span className="min-w-0 flex-1 truncate text-body-m text-neutral-1">{task.name}</span>
       </div>
-      <div className={`${cellBase} ${tagsWidth} gap-2 pr-4 pl-2`}>
+      <div role="cell" className={`${cellBase} ${tagsWidth} gap-2 pr-4 pl-2`}>
         {firstTag !== undefined && (
           <span
             className={`rounded px-4 py-1 text-body-m font-semibold whitespace-nowrap ${tagToneClasses[TAG_META[firstTag].tone]}`}
@@ -69,10 +70,10 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
           </span>
         )}
       </div>
-      <div className={`${cellBase} ${estimateWidth} pr-4 pl-2`}>
+      <div role="cell" className={`${cellBase} ${estimateWidth} pr-4 pl-2`}>
         <span className="text-body-m text-neutral-1">{pointsLabel(task.pointEstimate)}</span>
       </div>
-      <div className={`${cellBase} ${assigneeWidth} gap-2 pr-4 pl-2`}>
+      <div role="cell" className={`${cellBase} ${assigneeWidth} gap-2 pr-4 pl-2`}>
         <img
           className="size-8 rounded-full"
           src={avatarSrc(task.assignee?.avatar) ?? avatarUrl}
@@ -82,10 +83,10 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
           {task.assignee?.fullName ?? 'Unassigned'}
         </span>
       </div>
-      <div className={`${cellBase} ${dueWidth} pr-4 pl-2`}>
+      <div role="cell" className={`${cellBase} ${dueWidth} pr-4 pl-2`}>
         <span className={`text-body-m ${toneText[due.tone]}`}>{titleCase(due.label)}</span>
       </div>
-      <div className={`${cellBase} ${actionsWidth} justify-center`}>
+      <div role="cell" className={`${cellBase} ${actionsWidth} justify-center`}>
         <TaskActions task={task} />
       </div>
     </div>
@@ -95,11 +96,12 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
 export function TaskList({ columns }: { columns: BoardColumn[] }) {
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className="flex min-w-239 flex-col gap-4">
-        <div className="flex">
+      <div role="table" aria-label="Tasks" className="flex min-w-239 flex-col gap-4">
+        <div role="row" className="flex">
           {HEADERS.map((header) => (
             <div
               key={header.label}
+              role="columnheader"
               className={`${cellBase} ${header.className} text-body-m text-neutral-1`}
             >
               {header.hidden === true ? (
@@ -111,21 +113,32 @@ export function TaskList({ columns }: { columns: BoardColumn[] }) {
           ))}
         </div>
         {columns.map((column) => (
-          <section key={column.status} className="flex flex-col">
-            <div className="flex h-14 items-center gap-2 rounded-t border border-neutral-3 bg-neutral-4 px-4 py-1">
-              <CaretDownIcon className="size-6 text-neutral-2" />
-              <h2 className="text-body-l font-semibold text-neutral-1">
-                {column.title}{' '}
-                <span aria-hidden="true" className="text-neutral-2">
-                  ({twoDigits(column.tasks.length)})
-                </span>
-                <span className="sr-only">, {taskCountLabel(column.tasks.length)}</span>
-              </h2>
+          <div
+            key={column.status}
+            role="rowgroup"
+            aria-label={column.title}
+            className="flex flex-col"
+          >
+            <div role="row" className="flex">
+              <div
+                role="cell"
+                aria-colspan={HEADERS.length}
+                className="flex h-14 flex-1 items-center gap-2 rounded-t border border-neutral-3 bg-neutral-4 px-4 py-1"
+              >
+                <CaretDownIcon className="size-6 text-neutral-2" />
+                <h2 className="text-body-l font-semibold text-neutral-1">
+                  {column.title}{' '}
+                  <span aria-hidden="true" className="text-neutral-2">
+                    ({twoDigits(column.tasks.length)})
+                  </span>
+                  <span className="sr-only">, {taskCountLabel(column.tasks.length)}</span>
+                </h2>
+              </div>
             </div>
             {column.tasks.map((task, index) => (
               <TaskRow key={task.id} task={task} index={index} />
             ))}
-          </section>
+          </div>
         ))}
       </div>
     </div>
