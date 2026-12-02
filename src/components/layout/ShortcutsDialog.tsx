@@ -13,7 +13,7 @@ const SHORTCUTS: { keys: readonly string[]; description: string }[] = [
     keys: ['G', key.toUpperCase()],
     description: `Go to ${page}`,
   })),
-  { keys: ['?'], description: 'Show keyboard shortcuts' },
+  { keys: ['?'], description: 'Show or hide keyboard shortcuts' },
   // Handled by the Toaster; listed here so it is discoverable at all.
   { keys: ['F8'], description: 'Focus the newest toast' },
   { keys: ['Esc'], description: 'Close a dialog, menu or panel' },
@@ -27,7 +27,22 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   return (
     <div
       ref={containerRef}
-      onKeyDown={trapFocus}
+      onKeyDown={(event) => {
+        // The key that opened the dialog closes it again, as a toggle. Held
+        // down, it would open and close on every repeat, so repeats are skipped.
+        if (
+          event.key === '?' &&
+          !event.repeat &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey
+        ) {
+          event.preventDefault()
+          onClose()
+          return
+        }
+        trapFocus(event)
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
     >
       <button

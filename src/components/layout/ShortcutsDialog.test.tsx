@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ShortcutsDialog } from '@/components/layout/ShortcutsDialog'
 
@@ -35,7 +35,7 @@ describe('ShortcutsDialog', () => {
       'Go to Dashboard',
       'Go to My Task',
       'Go to Settings',
-      'Show keyboard shortcuts',
+      'Show or hide keyboard shortcuts',
       'Focus the newest toast',
       'Close a dialog, menu or panel',
     ])
@@ -64,5 +64,21 @@ describe('ShortcutsDialog', () => {
     await user.keyboard('{Escape}')
 
     expect(onClose).toHaveBeenCalledTimes(3)
+  })
+
+  it('closes on ? as well, the key that opened it', async () => {
+    const user = userEvent.setup()
+    const { onClose } = renderDialog()
+    await user.keyboard('?')
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('stays open on ? held down or pressed with a modifier', async () => {
+    const user = userEvent.setup()
+    const { onClose } = renderDialog()
+    // The repeats of the very key press that opened the dialog.
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: '?', repeat: true })
+    await user.keyboard('{Control>}?{/Control}')
+    expect(onClose).not.toHaveBeenCalled()
   })
 })
