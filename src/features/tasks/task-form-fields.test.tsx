@@ -269,3 +269,32 @@ describe('DueDateField', () => {
     expect(props.onClose).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('while the form saves', () => {
+  it('marks every trigger unavailable and keeps it shut', async () => {
+    const user = userEvent.setup()
+    const { queryClient, wrapper } = createQueryWrapper()
+    queryClient.setQueryData(usersQueryOptions.queryKey, { users: makeFixtureUsers() })
+    const props = { ...menuProps(), isOpen: false, disabled: true }
+    render(
+      <>
+        <EstimateField {...props} triggerId="estimate" value={null} onChange={vi.fn()} />
+        <LabelField {...props} value={[]} onChange={vi.fn()} />
+        <AssigneeField {...props} value={null} onChange={vi.fn()} />
+        <DueDateField {...props} triggerId="due" value="" onChange={vi.fn()} />
+        <StatusField {...props} value="TODO" onChange={vi.fn()} />
+      </>,
+      { wrapper },
+    )
+    const triggers = ['Estimate', 'Label', 'Assignee', 'Due Date', 'Status: To Do'].map((name) =>
+      screen.getByRole('button', { name }),
+    )
+
+    for (const trigger of triggers) {
+      expect(trigger).toHaveAttribute('aria-disabled', 'true')
+      await user.click(trigger)
+    }
+
+    expect(props.onToggle).not.toHaveBeenCalled()
+  })
+})
