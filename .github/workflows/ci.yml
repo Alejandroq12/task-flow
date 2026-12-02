@@ -84,11 +84,14 @@ jobs:
           retention-days: 14
 
       - name: Build
+        id: build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
 
       # Raw and gzip size of every emitted asset plus their total, so a change
       # that bloats the bundle is visible on the run page without downloading anything.
       - name: Summarize bundle size
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           {
             echo '### Bundle size'
