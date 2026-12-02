@@ -17,14 +17,26 @@ export function RouteError() {
       <div role="alert" className="flex max-w-md flex-col items-start gap-4">
         <h1 className="text-body-xl font-semibold text-neutral-1">Something went wrong.</h1>
         <p className="text-body-m text-neutral-2">
-          The page hit an unexpected error. Your tasks are safe on the server.
+          The page hit an unexpected error. Reloading often fixes it; otherwise head back to
+          the dashboard.
         </p>
-        <Link
-          to="/"
-          className="rounded bg-primary-4 px-4 py-1 text-body-m font-semibold text-neutral-1"
-        >
-          Back to dashboard
-        </Link>
+        <div className="flex flex-wrap gap-4">
+          <button
+            type="button"
+            onClick={() => {
+              window.location.reload()
+            }}
+            className="rounded bg-primary-4 px-4 py-1 text-body-m font-semibold text-neutral-1"
+          >
+            Reload page
+          </button>
+          <Link
+            to="/"
+            className="rounded px-4 py-1 text-body-m font-semibold text-neutral-1 ring-1 ring-neutral-2 ring-inset"
+          >
+            Back to dashboard
+          </Link>
+        </div>
       </div>
     </main>
   )
