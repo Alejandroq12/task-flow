@@ -47,6 +47,13 @@ describe('useDialogFocus', () => {
     expect(onEscape).not.toHaveBeenCalled()
   })
 
+  it('ignores the repeats of a held Escape', () => {
+    const onEscape = vi.fn()
+    render(<Dialog onEscape={onEscape} />)
+    fireEvent.keyDown(window, { key: 'Escape', repeat: true })
+    expect(onEscape).not.toHaveBeenCalled()
+  })
+
   it('leaves Escape to a control inside that already handled it', () => {
     const onEscape = vi.fn()
     function DialogWithPopup() {

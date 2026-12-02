@@ -63,7 +63,7 @@ export function isDialogOpen(): boolean {
  * Modal keyboard behaviour for a dialog rendered while mounted.
  *
  * - Calls `onEscape` when Escape is pressed anywhere in the window, unless
- *   during IME composition, already handled (`preventDefault`) by a control
+ *   it is a held key repeating, during IME composition, already handled (`preventDefault`) by a control
  *   inside, or while a dialog opened later is still mounted.
  * - `trapFocus` (attach as the container's `onKeyDown`) cycles Tab within
  *   `containerRef`.
@@ -136,8 +136,10 @@ export function useDialogFocus(onEscape: () => void) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       // A control that consumed Escape itself (closing its own popup, say)
-      // marks it handled; the dialog stays open for the next press.
-      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return
+      // marks it handled; the dialog stays open for the next press. A held key
+      // repeats, and would close every layer under this one in turn.
+      if (event.key !== 'Escape' || event.repeat) return
+      if (event.isComposing || event.defaultPrevented) return
       // With dialogs stacked, one Escape closes only the one on top.
       const container = containerRef.current
       if (container !== null && openDialogs.at(-1) !== container) return
