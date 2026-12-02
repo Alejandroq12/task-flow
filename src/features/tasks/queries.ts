@@ -55,12 +55,15 @@ export function tasksQueryOptions(input: FilterTaskInput) {
 /**
  * What to suggest after a load failed for good (retries included), appended
  * to the page's error. Like the save hint, only a request that got no answer
- * points at the connection.
+ * points at the connection, and a 403 (the proxy refusing a query its
+ * allowlist lacks, i.e. a tab older than the deployed app) asks for a reload,
+ * since trying again from the same tab would be refused the same way.
  */
 export function loadErrorHint(error: Error | null): string {
-  return error instanceof ClientError
-    ? 'The server could not answer. Try again in a moment.'
-    : 'Check your connection and try again.'
+  if (!(error instanceof ClientError)) return 'Check your connection and try again.'
+  return error.response.status === 403
+    ? 'The app may be out of date. Reload the page to continue.'
+    : 'The server could not answer. Try again in a moment.'
 }
 
 /**

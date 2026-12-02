@@ -140,4 +140,12 @@ describe('loadErrorHint', () => {
     )
     expect(loadErrorHint(error)).toBe('The server could not answer. Try again in a moment.')
   })
+
+  it('asks for a reload when the server refuses a query from an outdated tab', () => {
+    const error = new ClientError(
+      { status: 403, headers: new Headers(), body: '' },
+      { query: 'query Tasks { tasks { id } }' },
+    )
+    expect(loadErrorHint(error)).toBe('The app may be out of date. Reload the page to continue.')
+  })
 })
