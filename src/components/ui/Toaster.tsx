@@ -2,8 +2,23 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalSto
 import type { AppNotification } from '@/components/ui/notifications-context'
 import { isDialogOpen } from '@/components/ui/use-dialog-focus'
 
-/** How long a success toast stays on screen before dismissing itself. */
-const TOAST_DURATION_MS = 4000
+/** The shortest time a success toast stays on screen before dismissing itself. */
+const MIN_TOAST_DURATION_MS = 4000
+/** The longest; past this the bell's history is the better place to read it. */
+const MAX_TOAST_DURATION_MS = 10_000
+/** Reading time per character, about 200 words a minute. */
+const MS_PER_CHARACTER = 60
+
+/**
+ * Messages name the task they are about, so a long task name makes a long
+ * toast; it gets the time to read it rather than the same four seconds.
+ */
+function toastDuration(message: string): number {
+  return Math.min(
+    Math.max(message.length * MS_PER_CHARACTER, MIN_TOAST_DURATION_MS),
+    MAX_TOAST_DURATION_MS,
+  )
+}
 
 function subscribeToVisibility(onChange: () => void) {
   document.addEventListener('visibilitychange', onChange)
@@ -163,11 +178,11 @@ function Toast({ toast, paused, onDismiss, onClose, onRemovedWithFocus }: ToastP
     if (paused) return
     const timer = setTimeout(() => {
       onDismiss(toast.id)
-    }, TOAST_DURATION_MS)
+    }, toastDuration(toast.message))
     return () => {
       clearTimeout(timer)
     }
-  }, [toast.id, paused, onDismiss])
+  }, [toast.id, toast.message, paused, onDismiss])
 
   // Slides in from its @starting-style; the global reduced-motion rule makes
   // the transition instant. The transparent outline is for forced-colors mode,

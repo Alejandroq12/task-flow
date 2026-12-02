@@ -189,6 +189,21 @@ describe('Toaster timing', () => {
     expect(screen.queryByText('Saved.')).not.toBeInTheDocument()
   })
 
+  it('gives a long message more time to be read, up to ten seconds', () => {
+    // 100 characters at 60 ms each.
+    const long = 'x'.repeat(100)
+    const huge = 'y'.repeat(1000)
+    render(<Harness initial={[toast(1, long), toast(2, huge)]} />)
+    advance(5999)
+    expect(screen.getByText(long)).toBeInTheDocument()
+    advance(1)
+    expect(screen.queryByText(long)).not.toBeInTheDocument()
+    advance(3999)
+    expect(screen.getByText(huge)).toBeInTheDocument()
+    advance(1)
+    expect(screen.queryByText(huge)).not.toBeInTheDocument()
+  })
+
   it('holds toasts while focus is inside the stack', () => {
     render(<Harness initial={[toast(1, 'Saved.')]} />)
     const close = onlyCloseButton()
