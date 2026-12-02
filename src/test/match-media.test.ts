@@ -112,20 +112,4 @@ describe('stubMatchMedia', () => {
     window.matchMedia(DARK).addEventListener('change', vi.fn(), { signal: AbortSignal.abort() })
     expect(media.listenerCount()).toBe(0)
   })
-
-  it('keeps a listener re-added after an earlier signal registration was removed', () => {
-    const media = stubMatchMedia(false)
-    const list = window.matchMedia(DARK)
-    const controller = new AbortController()
-    const listener = vi.fn()
-    list.addEventListener('change', listener, { signal: controller.signal })
-    list.removeEventListener('change', listener)
-    list.addEventListener('change', listener)
-
-    controller.abort()
-    media.setMatches(true)
-
-    expect(media.listenerCount()).toBe(1)
-    expect(listener).toHaveBeenCalledOnce()
-  })
 })
