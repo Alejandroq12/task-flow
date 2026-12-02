@@ -63,6 +63,25 @@ describe('parseDueParam', () => {
     expect(parseDueParam(params('due=2026-2-3'))).toBeNull()
     expect(parseDueParam(params('due=tomorrow'))).toBeNull()
   })
+
+  it('follows leap-year rules for 29 February', () => {
+    expect(parseDueParam(params('due=2028-02-29'))).toBe('2028-02-29')
+    expect(parseDueParam(params('due=2026-02-29'))).toBeNull()
+    expect(parseDueParam(params('due=2100-02-29'))).toBeNull()
+  })
+
+  it('rejects out-of-range months and days', () => {
+    expect(parseDueParam(params('due=2026-13-01'))).toBeNull()
+    expect(parseDueParam(params('due=2026-00-10'))).toBeNull()
+    expect(parseDueParam(params('due=2026-04-31'))).toBeNull()
+    expect(parseDueParam(params('due=2026-04-00'))).toBeNull()
+  })
+
+  it('rejects full timestamps and padded days', () => {
+    expect(parseDueParam(params('due=2026-08-06T12:00:00Z'))).toBeNull()
+    expect(parseDueParam(params('due=%202026-08-06'))).toBeNull()
+    expect(parseDueParam(params('due='))).toBeNull()
+  })
 })
 
 describe('filterInputFromParams', () => {
