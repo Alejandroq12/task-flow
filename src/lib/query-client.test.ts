@@ -28,6 +28,11 @@ describe('shouldRetry', () => {
     expect(shouldRetry(1, clientError(503))).toBe(false)
   })
 
+  it('gives up at once when Retry-After asks for more than 30 seconds', () => {
+    expect(shouldRetry(0, clientError(429, { 'Retry-After': '120' }))).toBe(false)
+    expect(shouldRetry(0, clientError(503, { 'Retry-After': '30' }))).toBe(true)
+  })
+
   it('does not retry GraphQL errors or client errors', () => {
     expect(shouldRetry(0, clientError(200))).toBe(false)
     expect(shouldRetry(0, clientError(401))).toBe(false)
