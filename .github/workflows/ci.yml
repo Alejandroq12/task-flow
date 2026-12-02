@@ -94,6 +94,8 @@ jobs:
 
       # Raw and gzip size of every emitted asset plus their total, so a change
       # that bloats the bundle is visible on the run page without downloading anything.
+      # index.html and the pre-paint theme script (copied from public/) count too:
+      # both block the first paint, so growth there costs more than in a chunk.
       - name: Summarize bundle size
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
@@ -106,7 +108,7 @@ jobs:
             total_gzip=0
             # Largest first, where a regression is most likely to show. Vite's
             # hashed file names hold no spaces, so splitting ls output is safe.
-            for file in $(ls -S dist/assets/*); do
+            for file in $(ls -S dist/assets/* dist/index.html dist/theme-init.js); do
               size=$(stat -c %s "$file")
               gzip_size=$(gzip -9 -c "$file" | wc -c)
               total=$((total + size))
