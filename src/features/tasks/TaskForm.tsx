@@ -418,6 +418,43 @@ export function TaskForm({
               ))}
             </MenuPanel>
           </PopoverField>
+          <PopoverField
+            className="order-4"
+            haspopup="dialog"
+            triggerLabel={dueDate === '' ? undefined : `Due date: ${formatDue(dueDate)}`}
+            isOpen={openMenu === 'date'}
+            onFocusLeave={closeMenu}
+            onToggle={() => {
+              toggleMenu('date')
+            }}
+            triggerClassName="flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto"
+            trigger={
+              <>
+                <CalendarIcon className="size-6" />
+                {dueDate === '' ? 'Due Date' : formatDue(dueDate)}
+              </>
+            }
+          >
+            <div className="absolute top-full left-0 z-10 mt-2 hidden lg:block">
+              <DatePicker
+                value={dueDate}
+                onSelect={(iso) => {
+                  setDueDate(iso)
+                  setOpenMenu(null)
+                }}
+              />
+            </div>
+            <div className="fixed inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center px-4 lg:hidden">
+              <DatePickerDialog
+                value={dueDate}
+                onCancel={closeMenu}
+                onConfirm={(iso) => {
+                  setDueDate(iso)
+                  setOpenMenu(null)
+                }}
+              />
+            </div>
+          </PopoverField>
           {showStatus && (
             <PopoverField
               className="order-5"
@@ -469,43 +506,6 @@ export function TaskForm({
               />
             </label>
           )}
-          <PopoverField
-            className="order-4"
-            haspopup="dialog"
-            triggerLabel={dueDate === '' ? undefined : `Due date: ${formatDue(dueDate)}`}
-            isOpen={openMenu === 'date'}
-            onFocusLeave={closeMenu}
-            onToggle={() => {
-              toggleMenu('date')
-            }}
-            triggerClassName="flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto"
-            trigger={
-              <>
-                <CalendarIcon className="size-6" />
-                {dueDate === '' ? 'Due Date' : formatDue(dueDate)}
-              </>
-            }
-          >
-            <div className="absolute top-full left-0 z-10 mt-2 hidden lg:block">
-              <DatePicker
-                value={dueDate}
-                onSelect={(iso) => {
-                  setDueDate(iso)
-                  setOpenMenu(null)
-                }}
-              />
-            </div>
-            <div className="fixed inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center px-4 lg:hidden">
-              <DatePickerDialog
-                value={dueDate}
-                onCancel={closeMenu}
-                onConfirm={(iso) => {
-                  setDueDate(iso)
-                  setOpenMenu(null)
-                }}
-              />
-            </div>
-          </PopoverField>
         </div>
         {(isError || (showValidation && !canSubmit)) && (
           <div
