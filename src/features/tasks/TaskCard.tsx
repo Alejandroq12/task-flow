@@ -52,7 +52,8 @@ export function TaskCard({ task }: { task: ApiTask }) {
           className={`flex items-center gap-2 rounded px-4 py-1 text-body-m font-semibold ${toneChip[due.tone]}`}
         >
           <AlarmIcon className="size-6" />
-          {due.label}
+          <span className="sr-only">Due </span>
+          <time dateTime={task.dueDate}>{due.label}</time>
         </span>
       </div>
       <div className="flex flex-wrap gap-2">
