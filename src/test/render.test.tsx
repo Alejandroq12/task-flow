@@ -129,6 +129,9 @@ describe('renderWithProviders', () => {
 
   it('passes user-event options through, so clicks work under fake timers', async () => {
     vi.useFakeTimers()
+    // RTL's asyncWrapper ends each user-event call on a setTimeout(0) and only
+    // advances it itself when it sees Jest's fake timers; point it at Vitest's.
+    vi.stubGlobal('jest', { advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms) })
     const { user } = renderWithProviders(<SaveButton />, {
       userOptions: {
         advanceTimers: (ms) => {
