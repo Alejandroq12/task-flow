@@ -16,6 +16,11 @@ interface FilterChipProps {
   popup?: 'dialog'
   expanded: boolean
   onToggle: () => void
+  /**
+   * Called when the chip is likely about to be opened (the pointer moves over
+   * it, or it takes focus), so its panel's data can start loading early.
+   */
+  onIntent?: () => void
   /** Closes the panel without moving focus, once focus has left the chip and panel. */
   onDismiss: () => void
   /** Removes this filter; shown as a small × button while the chip is active. */
@@ -34,6 +39,7 @@ export function FilterChip({
   popup,
   expanded,
   onToggle,
+  onIntent,
   onDismiss,
   onClear,
   clearLabel = `Remove ${name.toLowerCase()} filter`,
@@ -64,6 +70,8 @@ export function FilterChip({
         aria-expanded={expanded}
         aria-controls={expanded ? panelId : undefined}
         onClick={onToggle}
+        onPointerEnter={onIntent}
+        onFocus={onIntent}
         className={chipClasses(active)}
       >
         {active && <span className="sr-only">{name}: </span>}

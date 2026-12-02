@@ -252,6 +252,18 @@ describe('FilterBar owner', () => {
     expect(tasksRequestMock()).not.toHaveBeenCalled()
   })
 
+  it('starts loading users as soon as the owner chip is hovered', async () => {
+    const user = renderBar()
+    await user.hover(chip('Owner'))
+    expect(tasksRequestMock()).toHaveBeenCalledWith(UsersDocument)
+
+    await user.click(chip('Owner'))
+    expect(
+      await within(panel('Owner')).findByRole('button', { name: 'Sam Lee' }),
+    ).toBeInTheDocument()
+    expect(tasksRequestMock()).toHaveBeenCalledTimes(1)
+  })
+
   it('lists users when the panel opens and filters by the picked one', async () => {
     const user = renderBar()
     await user.click(chip('Owner'))

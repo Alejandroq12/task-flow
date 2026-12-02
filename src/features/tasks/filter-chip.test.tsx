@@ -118,6 +118,17 @@ describe('FilterChip', () => {
     expect(onDismiss).toHaveBeenCalledOnce()
   })
 
+  it('signals intent when the pointer moves over the chip or it takes focus', async () => {
+    const onIntent = vi.fn()
+    const { user } = renderChip({ onIntent })
+    await user.hover(screen.getByRole('button', { name: 'Status' }))
+    expect(onIntent).toHaveBeenCalledTimes(1)
+
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Status' })).toHaveFocus()
+    expect(onIntent).toHaveBeenCalledTimes(2)
+  })
+
   it('accepts a custom remove label', () => {
     renderChip({ active: true, label: 'Newest first', clearLabel: 'Reset sort order' })
     expect(screen.getByRole('button', { name: 'Reset sort order' })).toBeInTheDocument()

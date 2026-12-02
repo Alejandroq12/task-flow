@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { usersQueryOptions } from '@/features/tasks/queries'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
 import { FilterChip, FilterOption } from '@/features/tasks/filter-chip'
@@ -71,6 +71,7 @@ export function FilterBar() {
   const [announcement, setAnnouncement] = useState<Announcement | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const clearFilters = useClearTaskFilters()
+  const queryClient = useQueryClient()
 
   const status = parseStatusParam(searchParams)
   const estimate = parseEstimateParam(searchParams)
@@ -273,6 +274,11 @@ export function FilterBar() {
         label={ownerLabel}
         active={owner !== null}
         {...menuProps('owner')}
+        // Start loading on hover or focus so the panel usually opens filled
+        // rather than on "Loading users…"; a fresh cached list is not refetched.
+        onIntent={() => {
+          void queryClient.prefetchQuery(usersQueryOptions)
+        }}
       >
         <MenuPanel title="Owner" className="max-h-80 w-60 overflow-y-auto">
           <FilterOwnerOptions
