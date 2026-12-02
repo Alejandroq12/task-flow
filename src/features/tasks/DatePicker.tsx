@@ -26,6 +26,15 @@ const fromIso = (iso: string): Date | null => {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+/** Spoken name for a day button, e.g. "Tuesday, December 1, 2026". */
+const dayLabel = (date: Date) =>
+  date.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  })
+
 function useMonthView(value: string) {
   const today = new Date()
   const initial = fromIso(value) ?? today
@@ -124,7 +133,7 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
                 <div key={iso} className="flex flex-1 justify-center px-1.5 py-0.75">
                   <button
                     type="button"
-                    aria-label={day.toDateString()}
+                    aria-label={dayLabel(day)}
                     aria-current={iso === todayIso ? 'date' : undefined}
                     aria-pressed={iso === value}
                     onClick={() => {
@@ -242,12 +251,13 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
               if (dayNumber < 1 || dayNumber > daysInMonth) {
                 return <span key={column} className="h-10 flex-1" />
               }
-              const iso = toIso(new Date(viewYear, viewMonth, dayNumber))
+              const date = new Date(viewYear, viewMonth, dayNumber)
+              const iso = toIso(date)
               return (
                 <button
                   key={column}
                   type="button"
-                  aria-label={new Date(viewYear, viewMonth, dayNumber).toDateString()}
+                  aria-label={dayLabel(date)}
                   aria-current={iso === todayIso ? 'date' : undefined}
                   aria-pressed={iso === pending}
                   onClick={() => {
