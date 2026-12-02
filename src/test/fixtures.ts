@@ -1,4 +1,5 @@
 import { vi } from 'vitest'
+import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 import { graphqlClient } from '@/lib/graphql-client'
 import { ProfileDocument } from '@/lib/profile'
 import { UsersDocument } from '@/features/tasks/queries'
@@ -102,6 +103,22 @@ function documentOf(argument: unknown): unknown {
     return argument.document
   }
   return argument
+}
+
+/**
+ * The variables of every request sent so far with `document`, oldest first,
+ * whichever call form was used — e.g. `requestVariables(TasksDocument)` lists
+ * the filter input of each tasks query.
+ */
+export function requestVariables<TVariables>(
+  document: TypedDocumentNode<unknown, TVariables>,
+): TVariables[] {
+  return tasksRequestMock().mock.calls.flatMap(([request, variables]) => {
+    if (documentOf(request) !== document) return []
+    if (request === document) return [variables as TVariables]
+    // Object form: the variables travel inside the first argument.
+    return [(request as { variables: TVariables }).variables]
+  })
 }
 
 interface FixtureApi {
