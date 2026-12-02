@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import { CloseIcon } from '@/features/tasks/icons'
 import { DiscardPrompt } from '@/features/tasks/task-form-discard-prompt'
+import { useUnloadGuard } from '@/features/tasks/task-form-unload-guard'
 import {
   AssigneeField,
   DueDateField,
@@ -84,6 +85,8 @@ export function TaskForm({
     }
 
   const isDirty = hasUnsavedChanges(initial, values)
+  // Closing the tab or reloading would lose edits as surely as Escape would.
+  useUnloadGuard(isDirty)
   const issues = validateTaskForm(values, { checkPosition: showPosition })
   const isInvalid = (field: TaskFormField) => issues.some((issue) => issue.field === field)
   const canSubmit = issues.length === 0

@@ -436,6 +436,20 @@ describe('TaskForm', () => {
       expect(onClose).not.toHaveBeenCalled()
     })
 
+    it('asks the browser to confirm leaving the page only with edits', async () => {
+      const { user } = renderForm()
+      const unloadIsBlocked = () => {
+        const event = new Event('beforeunload', { cancelable: true })
+        window.dispatchEvent(event)
+        return event.defaultPrevented
+      }
+      expect(unloadIsBlocked()).toBe(false)
+
+      await user.type(screen.getByRole('textbox', { name: 'Task name' }), 'Draft')
+
+      expect(unloadIsBlocked()).toBe(true)
+    })
+
     it('cannot be closed while saving', async () => {
       const { onClose, user } = renderForm({ isPending: true })
 
