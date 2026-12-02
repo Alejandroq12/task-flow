@@ -53,6 +53,9 @@ interface TaskFormProps {
   onClose: () => void
 }
 
+/** Background that marks the option matching the field's current value. */
+const selectedTone = (selected: boolean) => (selected ? 'bg-neutral-2/10' : '')
+
 const formatDue = (iso: string) => {
   const date = new Date(`${iso}T12:00:00`)
   const month = date.toLocaleDateString('en-US', { month: 'short' })
@@ -215,11 +218,14 @@ export function TaskForm({
                 <button
                   key={option}
                   type="button"
+                  aria-current={option === estimate}
                   onClick={() => {
                     setEstimate(option)
                     setOpenMenu(null)
                   }}
-                  className="flex items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+                  className={`flex items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${selectedTone(
+                    option === estimate,
+                  )}`}
                 >
                   <EstimateIcon className="size-6" />
                   {pointsLabel(option)}
@@ -315,11 +321,14 @@ export function TaskForm({
                 <button
                   key={user.id}
                   type="button"
+                  aria-current={user.id === assigneeId}
                   onClick={() => {
                     setAssigneeId(user.id)
                     setOpenMenu(null)
                   }}
-                  className="flex h-14 w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+                  className={`flex h-14 w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${selectedTone(
+                    user.id === assigneeId,
+                  )}`}
                 >
                   <img
                     className="size-8 rounded-full"
@@ -346,11 +355,14 @@ export function TaskForm({
                   <button
                     key={column.status}
                     type="button"
+                    aria-current={column.status === status}
                     onClick={() => {
                       setStatus(column.status)
                       setOpenMenu(null)
                     }}
-                    className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+                    className={`flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${selectedTone(
+                      column.status === status,
+                    )}`}
                   >
                     {column.title}
                   </button>
