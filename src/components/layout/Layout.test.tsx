@@ -69,6 +69,7 @@ function renderLayout(path = '/') {
         children: [
           { index: true, element: <h1>Page</h1> },
           { path: 'other', element: <TitledPage title="Other page" /> },
+          { path: 'other-twin', element: <TitledPage title="Other page" /> },
           { path: 'late', element: <LateTitledPage /> },
           { path: 'probe', element: <LayoutProbe /> },
         ],
@@ -192,6 +193,23 @@ describe('Layout', () => {
     await act(async () => {
       await router.navigate('/other')
     })
+    expect(announcer).toHaveTextContent('Other page')
+  })
+
+  it('announces a page whose title matches the previous one', async () => {
+    const router = renderLayout()
+    const announcer = screen.getByTestId('route-announcer')
+
+    await act(async () => {
+      await router.navigate('/other')
+    })
+    const first = announcer.textContent
+
+    await act(async () => {
+      await router.navigate('/other-twin')
+    })
+    // Unchanged text would not be spoken again.
+    expect(announcer.textContent).not.toBe(first)
     expect(announcer).toHaveTextContent('Other page')
   })
 

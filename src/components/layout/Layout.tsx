@@ -81,8 +81,12 @@ export function Layout() {
     const announcer = routeAnnouncerRef.current
     if (announcer === null) return
     const announce = () => {
-      if (document.title === baseTitleRef.current) return false
-      announcer.textContent = document.title
+      const title = document.title
+      if (title === baseTitleRef.current) return false
+      // A live region only speaks when its text changes, so two pages in a row
+      // with the same title (two "Page not found"s) would pass in silence.
+      // Toggling a trailing no-break space changes the text, not what is read.
+      announcer.textContent = announcer.textContent === title ? `${title}\u00A0` : title
       return true
     }
     if (announce()) return
