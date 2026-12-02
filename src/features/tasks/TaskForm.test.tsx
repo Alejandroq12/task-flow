@@ -806,4 +806,26 @@ describe('TaskForm', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('group', { name: 'Tag Title' })).not.toBeInTheDocument()
   })
+
+  it('submits with Cmd+Enter as well, for macOS', async () => {
+    const { onSubmit, user } = renderForm({
+      initialValues: { ...emptyValues, name: 'Slack', estimate: 'TWO', dueDate: '2026-08-10' },
+    })
+    screen.getByRole('button', { name: 'Label' }).focus()
+
+    await user.keyboard('{Meta>}{Enter}{/Meta}')
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports problems on Ctrl+Enter just as a click on submit does', async () => {
+    const { onSubmit, user } = renderForm({ initialValues: { ...emptyValues, name: 'Slack' } })
+    screen.getByRole('button', { name: 'Label' }).focus()
+
+    await user.keyboard('{Control>}{Enter}{/Control}')
+
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('An estimate is required.')
+    expect(screen.getByRole('button', { name: 'Estimate' })).toHaveFocus()
+  })
 })
