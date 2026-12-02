@@ -4,7 +4,7 @@ import { CaretDownIcon } from '@/features/tasks/icons'
 import { TaskActions } from '@/features/tasks/TaskActions'
 import {
   dueInfo,
-  POINTS,
+  pointsLabel,
   TAG_META,
   tagToneClasses,
   type DueTone,
@@ -68,9 +68,7 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
         )}
       </div>
       <div className={`${cellBase} ${estimateWidth} pr-4 pl-2`}>
-        <span className="text-body-m text-neutral-1">
-          {String(POINTS[task.pointEstimate])} Points
-        </span>
+        <span className="text-body-m text-neutral-1">{pointsLabel(task.pointEstimate)}</span>
       </div>
       <div className={`${cellBase} ${assigneeWidth} gap-2 pr-4 pl-2`}>
         <img
