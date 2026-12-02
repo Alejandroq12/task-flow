@@ -37,6 +37,12 @@ export function parseEstimateParam(params: URLSearchParams): PointEstimate | nul
   return estimate !== null && isPointEstimate(estimate) ? estimate : null
 }
 
+/** Reads the `owner` (creator id) param, or null when it is missing or blank. */
+export function parseOwnerParam(params: URLSearchParams): string | null {
+  const owner = params.get('owner')?.trim()
+  return owner === undefined || owner === '' ? null : owner
+}
+
 /**
  * Reads the comma-separated `tags` param, dropping unknown, padded-out or
  * repeated entries so a hand-edited URL never sends duplicates to the API.
@@ -63,8 +69,8 @@ export function filterInputFromParams(params: URLSearchParams): FilterTaskInput 
   if (tags.length > 0) input.tags = tags
   const due = parseDueParam(params)
   if (due !== null) input.dueDate = dueDateToIso(due)
-  const owner = params.get('owner')
-  if (owner !== null && owner !== '') input.ownerId = owner
+  const owner = parseOwnerParam(params)
+  if (owner !== null) input.ownerId = owner
   return input
 }
 

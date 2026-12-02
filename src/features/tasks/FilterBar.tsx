@@ -19,6 +19,7 @@ import {
   hasActiveFilters,
   parseDueParam,
   parseEstimateParam,
+  parseOwnerParam,
   parseStatusParam,
   parseTagsParam,
 } from '@/features/tasks/filter-params'
@@ -67,7 +68,7 @@ export function FilterBar() {
   const estimate = parseEstimateParam(searchParams)
   const selectedTags = parseTagsParam(searchParams)
   const due = parseDueParam(searchParams)
-  const owner = searchParams.get('owner')
+  const owner = parseOwnerParam(searchParams)
   const ownerName = users.data?.users.find((user) => user.id === owner)?.fullName
 
   const toggleTag = (tag: TaskTag) => {
