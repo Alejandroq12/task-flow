@@ -415,6 +415,22 @@ describe('proxyGraphqlRequest', () => {
     })
   })
 
+  it('logs the Origin and Host a cross-origin refusal compared', async () => {
+    const request = appRequest(undefined, { headers: { origin: 'https://evil.example' } })
+    await proxyGraphqlRequest(request, config)
+    expect(loggedEvents()[0]).toMatchObject({
+      reason: 'cross_origin',
+      origin: 'https://evil.example',
+      host: 'taskflow.example',
+    })
+  })
+
+  it('caps a caller-supplied Origin in the logs', async () => {
+    const origin = `https://${'a'.repeat(1_000)}.example`
+    await proxyGraphqlRequest(appRequest(undefined, { headers: { origin } }), config)
+    expect(loggedEvents()[0]?.origin).toBe(origin.slice(0, 256))
+  })
+
   it('tags log lines with the Vercel request id', async () => {
     fetchMock.mockRejectedValue(new TypeError('fetch failed'))
     await proxyGraphqlRequest(

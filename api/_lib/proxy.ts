@@ -63,6 +63,14 @@ function requestFields(request: Request): Record<string, string> {
 }
 
 /**
+ * A caller-controlled header value, cut short enough that a hostile client
+ * cannot bloat the log line carrying it. `undefined` drops the field.
+ */
+function headerField(request: Request, name: string): string | undefined {
+  return request.headers.get(name)?.slice(0, 256)
+}
+
+/**
  * Answers a request the proxy refuses, logging why. Server-side problems
  * (5xx) are errors someone must fix; client-side ones (4xx) are warnings,
  * since probes and stale tabs trigger them routinely.
@@ -268,7 +276,11 @@ export async function proxyGraphqlRequest(
     )
   }
   if (!isSameOriginRequest(request)) {
-    return reject(request, 403, 'cross_origin', 'Cross-origin requests are not allowed.')
+    return reject(request, 403, 'cross_origin', 'Cross-origin requests are not allowed.', {
+      // Both sides of the comparison: a custom domain or a proxy in front that
+      // rewrites Host shows up here as a mismatch on every request.
+      fields: { origin: headerField(request, 'origin'), host: headerField(request, 'host') },
+    })
   }
   // Forms and other "simple" cross-site requests cannot send application/json
   // without a CORS preflight, which this endpoint never grants.
