@@ -38,6 +38,29 @@ function restrictImports(...patterns) {
   ]
 }
 
+/** Window properties that a bare identifier silently resolves to; see below. */
+const windowGlobals = [
+  'blur',
+  'close',
+  'closed',
+  'event',
+  'focus',
+  'length',
+  'name',
+  'open',
+  'opener',
+  'origin',
+  'parent',
+  'print',
+  'self',
+  'status',
+  'stop',
+  'top',
+].map((name) => ({
+  name,
+  message: `Bare \`${name}\` is a window property; declare the variable, or write window.${name}.`,
+}))
+
 export default defineConfig(
   globalIgnores(['dist', 'coverage', 'src/graphql/generated']),
   {
@@ -89,29 +112,23 @@ export default defineConfig(
     // reads window.status, a string, not the task's status. Write `window.x`
     // when the browser global is really meant.
     files: ['src/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-globals': ['error', ...windowGlobals] },
+  },
+  {
+    // Every API call goes through graphqlClient, which only talks to the
+    // same-origin proxy and whose errors the query retry policy and the
+    // load/save alerts understand. A stray fetch would bypass all of that.
+    // Tests may stub or call fetch. Repeats windowGlobals, because this block
+    // replaces the rule's options for the files it matches.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
     rules: {
       'no-restricted-globals': [
         'error',
-        ...[
-          'blur',
-          'close',
-          'closed',
-          'event',
-          'focus',
-          'length',
-          'name',
-          'open',
-          'opener',
-          'origin',
-          'parent',
-          'print',
-          'self',
-          'status',
-          'stop',
-          'top',
-        ].map((name) => ({
+        ...windowGlobals,
+        ...['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'].map((name) => ({
           name,
-          message: `Bare \`${name}\` is a window property; declare the variable, or write window.${name}.`,
+          message: 'Talk to the API through graphqlClient (@/lib/graphql-client).',
         })),
       ],
     },

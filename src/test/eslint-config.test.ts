@@ -79,6 +79,23 @@ describe('eslint.config.js', { timeout: 60_000 }, () => {
       expect(await rulesHit(code, 'src/lib/date.ts')).toContain('no-restricted-globals')
     })
 
+    it('sends network calls through graphqlClient, not fetch', async () => {
+      const code = "export const load = () => fetch('/graphql')\n"
+      expect(await rulesHit(code, 'src/lib/date.ts')).toContain('no-restricted-globals')
+    })
+
+    it('still flags bare window globals where fetch is banned too', async () => {
+      // The fetch block replaces the window-globals block's options, so it has
+      // to repeat them; this would pass silently if it dropped them.
+      const code = 'export const current = name\n'
+      expect(await rulesHit(code, 'src/lib/date.ts')).toContain('no-restricted-globals')
+    })
+
+    it('lets tests stub and call fetch', async () => {
+      const code = "export const load = () => fetch('/graphql')\n"
+      expect(await rulesHit(code, 'src/lib/date.test.ts')).not.toContain('no-restricted-globals')
+    })
+
     it('rejects a default export', async () => {
       const code = 'export default 1\n'
       expect(await rulesHit(code, 'src/lib/date.ts')).toContain('no-restricted-exports')
