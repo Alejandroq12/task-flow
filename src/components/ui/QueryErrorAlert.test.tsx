@@ -32,6 +32,20 @@ describe('QueryErrorAlert', () => {
     expect(onRetry).not.toHaveBeenCalled()
   })
 
+  it('offers the retry again once the attempt settles', async () => {
+    const user = userEvent.setup()
+    const onRetry = vi.fn()
+    const { rerender } = render(
+      <QueryErrorAlert message="Loading failed." onRetry={onRetry} retrying />,
+    )
+    rerender(<QueryErrorAlert message="Still failing." onRetry={onRetry} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Still failing.')
+    const button = screen.getByRole('button', { name: 'Try again' })
+    expect(button).toHaveAttribute('aria-disabled', 'false')
+    await user.click(button)
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps focus on the button when a retry starts', async () => {
     const user = userEvent.setup()
     const { rerender } = render(<QueryErrorAlert message="Loading failed." onRetry={vi.fn()} />)
