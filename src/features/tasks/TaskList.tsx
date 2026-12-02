@@ -45,8 +45,8 @@ const HEADERS = [
 
 const titleCase = (label: string) => label.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
 
-function TaskRow({ task, index }: { task: ApiTask; index: number }) {
-  const due = dueInfo(task.dueDate)
+function TaskRow({ task, index, now }: { task: ApiTask; index: number; now: Date }) {
+  const due = dueInfo(task.dueDate, now)
   const [firstTag, ...otherTags] = task.tags
   const otherTagLabels = otherTags.map((tag) => TAG_META[tag].label).join(', ')
   return (
@@ -109,7 +109,7 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
   )
 }
 
-function TaskGroup({ column }: { column: BoardColumn }) {
+function TaskGroup({ column, now }: { column: BoardColumn; now: Date }) {
   const [expanded, setExpanded] = useState(true)
   return (
     <div role="rowgroup" aria-label={column.title} className="flex flex-col">
@@ -141,7 +141,9 @@ function TaskGroup({ column }: { column: BoardColumn }) {
         </div>
       </div>
       {expanded &&
-        column.tasks.map((task, index) => <TaskRow key={task.id} task={task} index={index} />)}
+        column.tasks.map((task, index) => (
+          <TaskRow key={task.id} task={task} index={index} now={now} />
+        ))}
       {expanded && column.tasks.length === 0 && (
         <div role="row" className="flex">
           <div
@@ -158,6 +160,8 @@ function TaskGroup({ column }: { column: BoardColumn }) {
 }
 
 export function TaskList({ columns }: { columns: BoardColumn[] }) {
+  // One reference time per render keeps every row's "today" consistent.
+  const now = new Date()
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <div role="table" aria-label="Tasks" className="flex min-w-239 flex-col gap-4">
@@ -176,7 +180,7 @@ export function TaskList({ columns }: { columns: BoardColumn[] }) {
             </div>
           ))}
         </div>
-        {columns.map((column) => <TaskGroup key={column.status} column={column} />)}
+        {columns.map((column) => <TaskGroup key={column.status} column={column} now={now} />)}
       </div>
     </div>
   )
