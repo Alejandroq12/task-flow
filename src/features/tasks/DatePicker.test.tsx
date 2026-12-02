@@ -156,10 +156,25 @@ describe('DatePicker bounds', () => {
 
   it('stops paging at months with no selectable day', () => {
     render(<DatePicker value="" min="2026-08-06" max="2026-09-01" onSelect={vi.fn()} />)
-    expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Previous year' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Next month' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Next year' })).toBeDisabled()
+    const nav = (name: string) => screen.getByRole('button', { name })
+    expect(nav('Previous month')).toHaveAttribute('aria-disabled', 'true')
+    expect(nav('Previous year')).toHaveAttribute('aria-disabled', 'true')
+    expect(nav('Next month')).toHaveAttribute('aria-disabled', 'false')
+    expect(nav('Next year')).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('keeps focus on a paging button once it reaches the last allowed month', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="" min="2026-08-06" max="2026-09-01" onSelect={vi.fn()} />)
+    const next = screen.getByRole('button', { name: 'Next month' })
+
+    await user.click(next)
+    expect(screen.getByText('Sep 2026')).toBeInTheDocument()
+    expect(next).toHaveAttribute('aria-disabled', 'true')
+    expect(next).toHaveFocus()
+
+    await user.click(next)
+    expect(screen.getByText('Sep 2026')).toBeInTheDocument()
   })
 
   it('keeps keyboard focus inside the bounds', async () => {
@@ -223,7 +238,10 @@ describe('DatePickerDialog', () => {
     const onConfirm = vi.fn()
     render(<DatePickerDialog value="" min="2026-09-15" onCancel={vi.fn()} onConfirm={onConfirm} />)
     expect(screen.getByRole('grid', { name: 'September 2026' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Previous month' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
 
     await user.click(screen.getByRole('button', { name: 'OK' }))
     expect(onConfirm).toHaveBeenCalledWith('2026-09-15')

@@ -33,7 +33,7 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 /**
  * The month on show, starting on `value`, or on the selectable day nearest to
  * today when there is none. `canMoveView` says whether paging by `deltaMonths`
- * reaches a month with any selectable day.
+ * reaches a month with any selectable day; `moveView` ignores pages that don't.
  */
 function useMonthView(value: string, range: DayRange) {
   const today = new Date()
@@ -46,13 +46,13 @@ function useMonthView(value: string, range: DayRange) {
     setViewMonth(date.getMonth())
   }
 
-  const moveView = (deltaMonths: number) => {
-    showMonthOf(new Date(viewYear, viewMonth + deltaMonths, 1))
-  }
-
   const canMoveView = (deltaMonths: number) => {
     const target = new Date(viewYear, viewMonth + deltaMonths, 1)
     return monthOverlapsRange(target.getFullYear(), target.getMonth(), range)
+  }
+
+  const moveView = (deltaMonths: number) => {
+    if (canMoveView(deltaMonths)) showMonthOf(new Date(viewYear, viewMonth + deltaMonths, 1))
   }
 
   return { today, initial, viewYear, viewMonth, moveView, canMoveView, showMonthOf }
@@ -188,11 +188,13 @@ function NavButton({
     <button
       type="button"
       aria-label={label}
-      disabled={!canNav(delta)}
+      // aria-disabled rather than disabled keeps focus on the button when it
+      // reaches the last allowed month; onNav ignores the press.
+      aria-disabled={!canNav(delta)}
       onClick={() => {
         onNav(delta)
       }}
-      className="flex size-6 items-center justify-center text-neutral-1 disabled:opacity-40"
+      className="flex size-6 items-center justify-center text-neutral-1 aria-disabled:opacity-40"
     >
       <Icon className="size-4" />
     </button>
@@ -438,11 +440,11 @@ export function DatePickerDialog({ value, onCancel, onConfirm, min, max }: DateP
           <button
             type="button"
             aria-label="Previous month"
-            disabled={!canMoveView(-1)}
+            aria-disabled={!canMoveView(-1)}
             onClick={() => {
               moveView(-1)
             }}
-            className="flex size-10 items-center justify-center text-neutral-1 disabled:opacity-40"
+            className="flex size-10 items-center justify-center text-neutral-1 aria-disabled:opacity-40"
           >
             <ChevronThinRightIcon className="size-6 rotate-180" />
           </button>
@@ -456,11 +458,11 @@ export function DatePickerDialog({ value, onCancel, onConfirm, min, max }: DateP
           <button
             type="button"
             aria-label="Next month"
-            disabled={!canMoveView(1)}
+            aria-disabled={!canMoveView(1)}
             onClick={() => {
               moveView(1)
             }}
-            className="flex size-10 items-center justify-center text-neutral-1 disabled:opacity-40"
+            className="flex size-10 items-center justify-center text-neutral-1 aria-disabled:opacity-40"
           >
             <ChevronThinRightIcon className="size-6" />
           </button>
