@@ -286,7 +286,18 @@ export function FilterBar() {
             <p className="px-4 py-2 text-body-m text-neutral-2">Loading users…</p>
           )}
           {users.isError && (
-            <p className="px-4 py-2 text-body-m text-primary-4">Could not load users.</p>
+            <div className="flex items-center justify-between gap-2 px-4 py-2">
+              <p className="text-body-m text-primary-4">Could not load users.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  void users.refetch()
+                }}
+                className="rounded text-body-m font-semibold text-neutral-1 underline"
+              >
+                Retry
+              </button>
+            </div>
           )}
           {(users.data?.users ?? []).map((user) => (
             <button
