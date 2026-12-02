@@ -86,6 +86,7 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
   // Below lg the field is collapsed behind a toggle; start expanded when a
   // search is already active so the filter applied to the board stays visible.
   const [mobileSearchOpen, setMobileSearchOpen] = useState(urlQuery !== '')
+  const [searchFocused, setSearchFocused] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const searchToggleRef = useRef<HTMLButtonElement>(null)
 
@@ -115,6 +116,12 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
   // debounced write is still pending so it cannot land on the page just opened.
   if (pathname !== synced.pathname || urlQuery !== synced.urlQuery) {
     if (pathname !== synced.pathname || urlQuery !== query.trim()) setQuery(urlQuery)
+    // Likewise a new page with no search starts with the mobile field
+    // collapsed, rather than an empty field left open by the last page. Not
+    // while it has focus, though (Back pressed from it), or focus would drop.
+    if (pathname !== synced.pathname && urlQuery === '' && !searchFocused) {
+      setMobileSearchOpen(false)
+    }
     setSynced({ pathname, urlQuery })
   }
 
@@ -184,6 +191,12 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
+          }}
+          onFocus={() => {
+            setSearchFocused(true)
+          }}
+          onBlur={() => {
+            setSearchFocused(false)
           }}
           onKeyDown={(event) => {
             // From lg up the field is always shown and the toggle is hidden, so

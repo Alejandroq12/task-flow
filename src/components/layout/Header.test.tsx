@@ -188,6 +188,34 @@ describe('Header search', () => {
     expect(urlSearch()).toBe('?q=slack')
   })
 
+  it('collapses the mobile field on a page change that leaves no search', async () => {
+    const router = renderHeader('/?q=slack')
+    expect(screen.getByRole('button', { name: 'Close search' })).toBeInTheDocument()
+
+    await act(async () => {
+      await router.navigate('/other')
+    })
+    const toggle = screen.getByRole('button', { name: 'Open search' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(searchField()).toHaveClass('hidden')
+  })
+
+  it('keeps the mobile field open across a page change while it has focus', async () => {
+    const user = userEvent.setup()
+    const router = renderHeader()
+    await user.click(screen.getByRole('button', { name: 'Open search' }))
+    expect(searchField()).toHaveFocus()
+
+    await act(async () => {
+      await router.navigate('/other')
+    })
+    expect(screen.getByRole('button', { name: 'Close search' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(searchField()).toHaveFocus()
+  })
+
   it('flags an active filter on the collapsed toggle', async () => {
     const user = userEvent.setup()
     renderHeader('/?q=slack')
