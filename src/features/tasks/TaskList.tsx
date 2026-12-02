@@ -89,7 +89,10 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
         </span>
       </div>
       <div role="cell" className={`${cellBase} ${dueWidth} pr-4 pl-2`}>
-        <span className={`text-body-m ${toneText[due.tone]}`}>{titleCase(due.label)}</span>
+        <span className={`text-body-m ${toneText[due.tone]}`}>
+          {titleCase(due.label)}
+          {due.overdue && <span className="sr-only"> (overdue)</span>}
+        </span>
       </div>
       <div role="cell" className={`${cellBase} ${actionsWidth} justify-center`}>
         <TaskActions task={task} />
