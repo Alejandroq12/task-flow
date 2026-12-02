@@ -1,10 +1,14 @@
+import { useState, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { NotificationsProvider } from '@/components/ui/notifications'
 import { TaskList } from '@/features/tasks/TaskList'
 import { groupTasksByStatus } from '@/features/tasks/task-display'
 import { requestScrollToTask } from '@/features/tasks/scroll-request'
 import { makeFixtureTasks } from '@/test/fixtures'
+import { createTestQueryClient } from '@/test/query'
 import type { ApiTask } from '@/features/tasks/types'
 
 vi.mock('@/lib/graphql-client', () => ({
@@ -275,5 +279,35 @@ describe('TaskList across midnight', () => {
       vi.advanceTimersByTime(61_000)
     })
     expect(cellsOf('Slack').due).toHaveTextContent('Yesterday (overdue)')
+  })
+})
+
+describe('TaskList dialogs', () => {
+  // What the real delete dialog needs; it sends nothing unless confirmed.
+  function Providers({ children }: { children: ReactNode }) {
+    const [queryClient] = useState(createTestQueryClient)
+    return (
+      <QueryClientProvider client={queryClient}>
+        <NotificationsProvider>{children}</NotificationsProvider>
+      </QueryClientProvider>
+    )
+  }
+
+  it('keeps a dialog open when its row leaves and then focuses the next row', async () => {
+    const user = userEvent.setup()
+    const tasks = makeFixtureTasks()
+    const { rerender } = render(<TaskList columns={groupTasksByStatus(tasks)} />, {
+      wrapper: Providers,
+    })
+    await user.click(screen.getByRole('button', { name: 'Task options for Slack' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }))
+
+    // Someone else deleted the task meanwhile; a refetch drops its row.
+    rerender(<TaskList columns={groupTasksByStatus(tasks.filter((t) => t.id !== 'task-1'))} />)
+    expect(screen.queryByRole('rowheader', { name: 'Slack' })).not.toBeInTheDocument()
+    expect(screen.getByRole('alertdialog', { name: 'Delete task' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Go back' }))
+    expect(screen.getByRole('button', { name: 'Task options for Twitter' })).toHaveFocus()
   })
 })
