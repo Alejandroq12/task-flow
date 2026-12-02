@@ -27,6 +27,8 @@ export default tseslint.config(
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
       // `smart` still allows the `x == null` idiom for null-or-undefined checks.
       eqeqeq: ['error', 'smart'],
+      // Deliberate error reporting stays; stray debug logging does not ship.
+      'no-console': ['error', { allow: ['error', 'warn'] }],
     },
   },
   {
