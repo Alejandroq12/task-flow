@@ -1,4 +1,7 @@
-import { useId, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+
+/** Keys typed within this many milliseconds of each other build one search. */
+const TYPEAHEAD_TIMEOUT_MS = 500
 
 /** Index of the option to focus for a navigation key, or null for other keys. */
 function nextIndex(key: string, current: number, count: number): number | null {
@@ -16,46 +19,37 @@ function nextIndex(key: string, current: number, count: number): number | null {
   }
 }
 
+/** The typed character, lower-cased, when the key can take part in type-ahead. */
+function typeaheadChar(event: KeyboardEvent): string | null {
+  if (event.ctrlKey || event.metaKey || event.altKey) return null
+  return /^[\p{L}\p{N}]$/u.test(event.key) ? event.key.toLocaleLowerCase() : null
+}
+
 /**
- * Type-ahead: index of the next option after `current` whose text starts with
- * the typed character, wrapping around, or null when the key is not a letter
- * or digit or nothing matches.
+ * Index of the option whose text starts with `query`, searching from the
+ * current option and wrapping around, or null when nothing matches. A growing
+ * word may still match the current option; a single letter, or one letter
+ * repeated, moves on to the next option starting with it.
  */
-function matchIndex(event: KeyboardEvent, options: HTMLElement[], current: number): number | null {
-  if (event.ctrlKey || event.metaKey || event.altKey || !/^[\p{L}\p{N}]$/u.test(event.key)) {
-    return null
-  }
-  const char = event.key.toLocaleLowerCase()
-  for (let step = 1; step <= options.length; step++) {
-    const index = (current + step) % options.length
+function matchIndex(query: string, options: HTMLElement[], current: number): number | null {
+  const chars = [...query]
+  const repeated = chars.every((char) => char === chars[0])
+  const prefix = repeated ? (chars[0] ?? '') : query
+  const start = current < 0 ? 0 : current + (repeated ? 1 : 0)
+  for (let step = 0; step < options.length; step++) {
+    const index = (start + step) % options.length
     const text = options[index]?.textContent ?? ''
-    if (text.trim().toLocaleLowerCase().startsWith(char)) return index
+    if (text.trim().toLocaleLowerCase().startsWith(prefix)) return index
   }
   return null
 }
 
 /**
- * Lets arrow, Home and End keys move focus between the panel's options, and a
- * typed letter jump to the next option starting with it.
- */
-function navigateOptions(event: KeyboardEvent<HTMLDivElement>) {
-  const options = [
-    ...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
-  ]
-  if (options.length === 0) return
-  const current = options.findIndex((option) => option === document.activeElement)
-  const target =
-    nextIndex(event.key, current, options.length) ?? matchIndex(event, options, current)
-  if (target === null) return
-  event.preventDefault()
-  options[target]?.focus()
-}
-
-/**
  * Dropdown panel of option buttons, titled and labelled by `title`.
  * It is absolutely positioned below its trigger, so render it inside a
- * `relative` wrapper. Arrow, Home and End keys move focus between options;
- * opening, closing and Escape handling stay with the caller.
+ * `relative` wrapper. Arrow, Home and End keys move focus between options and
+ * typing the start of an option's text jumps to it; opening, closing and
+ * Escape handling stay with the caller.
  */
 export function MenuPanel({
   title,
@@ -67,6 +61,29 @@ export function MenuPanel({
   children: ReactNode
 }) {
   const titleId = useId()
+  const typed = useRef({ query: '', at: Number.NEGATIVE_INFINITY })
+
+  const navigateOptions = (event: KeyboardEvent<HTMLDivElement>) => {
+    const options = [
+      ...event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
+    ]
+    if (options.length === 0) return
+    const current = options.findIndex((option) => option === document.activeElement)
+    let target = nextIndex(event.key, current, options.length)
+    const char = target === null ? typeaheadChar(event) : null
+    if (char !== null) {
+      const now = performance.now()
+      const query =
+        now - typed.current.at < TYPEAHEAD_TIMEOUT_MS ? typed.current.query + char : char
+      // A word that stops matching starts over from the letter just typed.
+      const fromWord = matchIndex(query, options, current)
+      target = fromWord ?? matchIndex(char, options, current)
+      typed.current = { query: fromWord === null ? char : query, at: now }
+    }
+    if (target === null) return
+    event.preventDefault()
+    options[target]?.focus()
+  }
 
   return (
     <div

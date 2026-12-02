@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
@@ -68,5 +68,63 @@ describe('MenuPanel', () => {
 
     await user.keyboard('{Home}')
     expect(screen.getByRole('button', { name: 'One' })).toHaveFocus()
+  })
+
+  describe('type-ahead', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    function renderPeople() {
+      render(
+        <MenuPanel title="Assign To..." className="">
+          <button type="button">Sam Lee</button>
+          <button type="button">Sara Kim</button>
+          <button type="button">Ned</button>
+          <button type="button">Nora</button>
+        </MenuPanel>,
+      )
+    }
+
+    it('matches every letter typed in quick succession', async () => {
+      const user = userEvent.setup()
+      renderPeople()
+      screen.getByRole('button', { name: 'Ned' }).focus()
+
+      await user.keyboard('s')
+      expect(screen.getByRole('button', { name: 'Sam Lee' })).toHaveFocus()
+
+      // "sa" still matches the focused option, so focus stays put.
+      await user.keyboard('a')
+      expect(screen.getByRole('button', { name: 'Sam Lee' })).toHaveFocus()
+
+      await user.keyboard('r')
+      expect(screen.getByRole('button', { name: 'Sara Kim' })).toHaveFocus()
+    })
+
+    it('starts a new search after a pause', async () => {
+      vi.useFakeTimers({ toFake: ['performance'] })
+      const user = userEvent.setup()
+      renderPeople()
+      screen.getByRole('button', { name: 'Sam Lee' }).focus()
+
+      await user.keyboard('n')
+      expect(screen.getByRole('button', { name: 'Ned' })).toHaveFocus()
+
+      vi.advanceTimersByTime(600)
+      // Alone, "o" matches nothing, so focus does not move to "Nora".
+      await user.keyboard('o')
+      expect(screen.getByRole('button', { name: 'Ned' })).toHaveFocus()
+    })
+
+    it('ignores letters typed with a modifier key', async () => {
+      const user = userEvent.setup()
+      renderPeople()
+      screen.getByRole('button', { name: 'Sam Lee' }).focus()
+
+      await user.keyboard('{Control>}n{/Control}')
+
+      expect(screen.getByRole('button', { name: 'Sam Lee' })).toHaveFocus()
+    })
   })
 })
