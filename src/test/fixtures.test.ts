@@ -1,0 +1,89 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { graphqlClient } from '@/lib/graphql-client'
+import { ProfileDocument } from '@/lib/profile'
+import { TasksDocument, UsersDocument } from '@/features/tasks/queries'
+import {
+  makeFixtureProfile,
+  makeFixtureTasks,
+  makeFixtureUsers,
+  mockApiResponses,
+  requestVariables,
+  tasksRequestMock,
+} from '@/test/fixtures'
+
+vi.mock('@/lib/graphql-client', () => ({
+  graphqlClient: { request: vi.fn() },
+}))
+
+beforeEach(() => {
+  tasksRequestMock().mockReset()
+})
+
+describe('makeFixtureTasks', () => {
+  it('returns a fresh copy on every call', () => {
+    const [first] = makeFixtureTasks()
+    if (first) first.name = 'Changed'
+    expect(makeFixtureTasks().map((task) => task.name)).toEqual([
+      'Slack',
+      'Twitter',
+      'Samsung',
+      'Tesla',
+    ])
+  })
+
+  it('dates tasks relative to today', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-08-06T12:00:00Z'))
+    try {
+      const dueDates = makeFixtureTasks().map((task) => task.dueDate.slice(0, 10))
+      expect(dueDates).toEqual(['2026-08-06', '2026-08-05', '2026-08-11', '2026-08-09'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('mockApiResponses', () => {
+  it('answers each query with its fixture in the positional call form', async () => {
+    mockApiResponses()
+    await expect(graphqlClient.request(ProfileDocument)).resolves.toEqual({
+      profile: makeFixtureProfile(),
+    })
+    await expect(graphqlClient.request(UsersDocument)).resolves.toEqual({
+      users: makeFixtureUsers(),
+    })
+  })
+
+  it('answers each query with its fixture in the object call form', async () => {
+    const tasks = makeFixtureTasks()
+    mockApiResponses({ tasks })
+    await expect(graphqlClient.request({ document: ProfileDocument })).resolves.toEqual({
+      profile: makeFixtureProfile(),
+    })
+    await expect(
+      graphqlClient.request({ document: TasksDocument, variables: { input: {} } }),
+    ).resolves.toEqual({ tasks })
+  })
+
+  it('serves the data a test passes instead of the defaults', async () => {
+    const tasks = makeFixtureTasks().slice(0, 1)
+    mockApiResponses({ tasks, users: [] })
+    await expect(graphqlClient.request(TasksDocument, { input: {} })).resolves.toEqual({ tasks })
+    await expect(graphqlClient.request(UsersDocument)).resolves.toEqual({ users: [] })
+  })
+})
+
+describe('requestVariables', () => {
+  it('lists the variables sent with one document, oldest first, in either call form', async () => {
+    mockApiResponses()
+    await graphqlClient.request({ document: TasksDocument, variables: { input: {} } })
+    await graphqlClient.request(UsersDocument)
+    await graphqlClient.request(TasksDocument, { input: { status: 'TODO' } })
+
+    expect(requestVariables(TasksDocument)).toEqual([{ input: {} }, { input: { status: 'TODO' } }])
+  })
+
+  it('is empty when the document was never requested', () => {
+    expect(requestVariables(TasksDocument)).toEqual([])
+  })
+})
