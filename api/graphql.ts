@@ -1,3 +1,5 @@
+import { graphqlError } from './_lib/graphql-error.js'
+
 // Upper bound for a single upstream round trip. Vercel would otherwise keep
 // the function alive (and billed) until its own hard limit, and the client
 // would see an opaque platform error instead of a GraphQL one.
@@ -7,25 +9,15 @@ export async function POST(request: Request): Promise<Response> {
   const apiUrl = process.env.API_URL
   const apiToken = process.env.API_TOKEN
   if (apiUrl === undefined || apiToken === undefined) {
-    return Response.json(
-      {
-        errors: [
-          { message: 'Missing API_URL / API_TOKEN — set them in the Vercel project environment.' },
-        ],
-      },
-      { status: 500 },
+    return graphqlError(
+      'Missing API_URL / API_TOKEN — set them in the Vercel project environment.',
+      500,
     )
   }
   if (new URL(apiUrl).protocol !== 'https:') {
-    return Response.json(
-      {
-        errors: [
-          {
-            message: 'API_URL must use https — the Bearer token must never travel over plaintext.',
-          },
-        ],
-      },
-      { status: 500 },
+    return graphqlError(
+      'API_URL must use https — the Bearer token must never travel over plaintext.',
+      500,
     )
   }
   const body = await request.text()
@@ -47,17 +39,11 @@ export async function POST(request: Request): Promise<Response> {
     // Network, DNS, TLS, or timeout failure: there is no upstream response to
     // relay, so answer in GraphQL shape for the client to surface the message.
     const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
-    return Response.json(
-      {
-        errors: [
-          {
-            message: timedOut
-              ? 'The task API did not respond in time. Please try again.'
-              : 'Could not reach the task API. Please try again.',
-          },
-        ],
-      },
-      { status: 502 },
+    return graphqlError(
+      timedOut
+        ? 'The task API did not respond in time. Please try again.'
+        : 'Could not reach the task API. Please try again.',
+      502,
     )
   }
 }
