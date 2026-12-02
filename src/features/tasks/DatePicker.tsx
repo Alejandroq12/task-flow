@@ -120,7 +120,7 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
       </div>
       <div className="h-px w-full bg-neutral-2" />
       <div className="flex w-full flex-col px-3 py-2">
-        <div className="flex w-full">
+        <div aria-hidden="true" className="flex w-full">
           {WEEKDAYS.map((weekday) => (
             <div key={weekday} className="flex flex-1 justify-center px-1.5 py-0.75">
               <span className="w-6 text-center text-picker text-neutral-1">{weekday}</span>
@@ -239,7 +239,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
             <ChevronThinRightIcon className="size-6" />
           </button>
         </div>
-        <div className="flex w-full">
+        <div aria-hidden="true" className="flex w-full">
           {DIALOG_WEEKDAYS.map((letter, index) => (
             <span
               key={`${letter}-${String(index)}`}
