@@ -335,7 +335,9 @@ export function TaskForm({
                 Unassigned
               </button>
               {users.isPending && (
-                <p className="px-4 py-2 text-body-m text-neutral-2">Loading users…</p>
+                <p role="status" className="px-4 py-2 text-body-m text-neutral-2">
+                  Loading users…
+                </p>
               )}
               {users.isError && (
                 <div className="flex items-center justify-between gap-2 px-4 py-2 text-body-m">
