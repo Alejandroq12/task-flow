@@ -1,0 +1,97 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Layout } from '@/components/layout/Layout'
+import { NotificationsProvider } from '@/components/ui/notifications'
+import { makeFixtureProfile, tasksRequestMock } from '@/test/fixtures'
+
+vi.mock('@/lib/graphql-client', () => ({
+  graphqlClient: { request: vi.fn() },
+}))
+
+beforeEach(() => {
+  tasksRequestMock().mockReset()
+  tasksRequestMock().mockResolvedValue({ profile: makeFixtureProfile() })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+function renderLayout() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const router = createMemoryRouter(
+    [{ path: '/', element: <Layout />, children: [{ index: true, element: <h1>Page</h1> }] }],
+    { initialEntries: ['/'] },
+  )
+  render(
+    <QueryClientProvider client={queryClient}>
+      <NotificationsProvider>
+        <RouterProvider router={router} />
+      </NotificationsProvider>
+    </QueryClientProvider>,
+  )
+}
+
+/** Minimal MediaQueryList stub whose `change` listeners the test can fire. */
+function stubDesktopMediaQuery() {
+  const listeners = new Set<(event: MediaQueryListEvent) => void>()
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({
+      matches: false,
+      addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
+        listeners.add(listener)
+      },
+      removeEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
+        listeners.delete(listener)
+      },
+    })),
+  )
+  return {
+    enterDesktop: () => {
+      for (const listener of listeners) listener({ matches: true } as MediaQueryListEvent)
+    },
+  }
+}
+
+const trigger = () => screen.getByRole('button', { name: /open navigation/i, hidden: true })
+
+describe('Layout', () => {
+  it('makes the page behind the open drawer inert', async () => {
+    const user = userEvent.setup()
+    renderLayout()
+    const main = screen.getByRole('main')
+    const column = main.parentElement
+    expect(column).not.toHaveAttribute('inert')
+
+    await user.click(trigger())
+    expect(column).toHaveAttribute('inert')
+
+    await user.keyboard('{Escape}')
+    expect(column).not.toHaveAttribute('inert')
+  })
+
+  it('moves focus to <main> from the skip link without touching the URL hash', async () => {
+    const user = userEvent.setup()
+    renderLayout()
+    await user.click(screen.getByRole('link', { name: /skip to main content/i }))
+    expect(screen.getByRole('main')).toHaveFocus()
+    expect(window.location.hash).toBe('')
+  })
+
+  it('closes the drawer when the viewport grows to the desktop breakpoint', async () => {
+    const user = userEvent.setup()
+    const media = stubDesktopMediaQuery()
+    renderLayout()
+    await user.click(trigger())
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true')
+
+    act(() => {
+      media.enterDesktop()
+    })
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false')
+  })
+})
