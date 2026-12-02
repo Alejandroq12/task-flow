@@ -14,6 +14,8 @@ const SHORTCUTS: { keys: readonly string[]; description: string }[] = [
     description: `Go to ${page}`,
   })),
   { keys: ['?'], description: 'Show keyboard shortcuts' },
+  // Handled by the Toaster; listed here so it is discoverable at all.
+  { keys: ['F8'], description: 'Focus the newest toast' },
   { keys: ['Esc'], description: 'Close a dialog, menu or panel' },
 ]
 

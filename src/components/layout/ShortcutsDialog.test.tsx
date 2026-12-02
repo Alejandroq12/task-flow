@@ -26,6 +26,7 @@ describe('ShortcutsDialog', () => {
       'G then M',
       'G then S',
       '?',
+      'F8',
       'Esc',
     ])
     expect(definitions.map((definition) => definition.textContent)).toEqual([
@@ -35,6 +36,7 @@ describe('ShortcutsDialog', () => {
       'Go to My Task',
       'Go to Settings',
       'Show keyboard shortcuts',
+      'Focus the newest toast',
       'Close a dialog, menu or panel',
     ])
   })
