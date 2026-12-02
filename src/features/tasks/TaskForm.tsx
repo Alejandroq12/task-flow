@@ -144,9 +144,10 @@ export function TaskForm({
     setOpenMenu((current) => (current === menu ? null : menu))
   }
 
+  // Rebuild from ALL_TAGS so chips keep the menu's order, not the click order.
   const toggleTag = (tag: TaskTag) => {
     setTags((current) =>
-      current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag],
+      ALL_TAGS.filter((item) => (item === tag ? !current.includes(item) : current.includes(item))),
     )
   }
 
