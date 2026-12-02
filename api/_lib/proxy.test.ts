@@ -290,6 +290,13 @@ describe('proxyGraphqlRequest', () => {
     expect(await errorMessage(response)).toMatch(/could not reach/i)
   })
 
+  it('reports how long it waited in Server-Timing when the upstream fails', async () => {
+    fetchMock.mockRejectedValue(new DOMException('timed out', 'TimeoutError'))
+    const response = await proxyGraphqlRequest(appRequest(), config)
+    expect(response.status).toBe(502)
+    expect(response.headers.get('server-timing')).toMatch(/^upstream;dur=\d+$/)
+  })
+
   it('refuses to follow upstream redirects', async () => {
     await proxyGraphqlRequest(appRequest(), config)
     expect(fetchMock.mock.lastCall?.[1]?.redirect).toBe('error')

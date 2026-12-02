@@ -99,6 +99,15 @@ function reject(
 }
 
 /**
+ * Shown in the browser's network panel next to the request's total time, so
+ * a slow call can be told apart: the API or the way there. Sent on failures
+ * too, where it shows how long the proxy waited before giving up.
+ */
+function upstreamTiming(startedAt: number): Record<string, string> {
+  return { 'server-timing': `upstream;dur=${String(Date.now() - startedAt)}` }
+}
+
+/**
  * Sends an already validated request to the real API and turns whatever comes
  * back (or fails to) into a response the client can parse.
  */
@@ -159,6 +168,7 @@ async function forwardToUpstream(
       return graphqlError(
         `The task API returned an unexpected response (HTTP ${String(status)}).`,
         502,
+        upstreamTiming(startedAt),
       )
     }
     // Relayed as-is, but a rejected token, a throttled one or a failing API
@@ -183,7 +193,11 @@ async function forwardToUpstream(
         status,
         durationMs: Date.now() - startedAt,
       })
-      return graphqlError('The task API returned a response too large to relay.', 502)
+      return graphqlError(
+        'The task API returned a response too large to relay.',
+        502,
+        upstreamTiming(startedAt),
+      )
     }
     // When the API says how long to back off, keep that for the client.
     const retryAfter = upstream.headers.get('retry-after')
@@ -191,9 +205,7 @@ async function forwardToUpstream(
       status,
       headers: {
         'content-type': 'application/json',
-        // Shown in the browser's network panel next to the request's total
-        // time, so a slow call can be told apart: the API or the way there.
-        'server-timing': `upstream;dur=${String(Date.now() - startedAt)}`,
+        ...upstreamTiming(startedAt),
         // Task data is per-account and changes constantly: never let a CDN or
         // the browser cache serve a stale or someone else's response.
         'cache-control': 'no-store',
@@ -223,6 +235,7 @@ async function forwardToUpstream(
         ? 'The task API did not respond in time. Please try again.'
         : 'Could not reach the task API. Please try again.',
       502,
+      upstreamTiming(startedAt),
     )
   }
 }
