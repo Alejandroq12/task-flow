@@ -108,6 +108,29 @@ describe('PopoverField', () => {
     )
   })
 
+  it('opens an option panel with the arrow keys', async () => {
+    const user = userEvent.setup()
+    render(<Field />)
+    const trigger = screen.getByRole('button', { name: 'Estimate: 2 Points' })
+    trigger.focus()
+
+    await user.keyboard('{ArrowDown}')
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Pick' })).toBeInTheDocument()
+  })
+
+  it('leaves the arrow keys alone on a dialog trigger', async () => {
+    const user = userEvent.setup()
+    render(<Field haspopup="dialog" />)
+    const trigger = screen.getByRole('button', { name: 'Estimate: 2 Points' })
+    trigger.focus()
+
+    await user.keyboard('{ArrowDown}')
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('closes when focus moves to a control outside the field', async () => {
     const user = userEvent.setup()
     render(<Field />)

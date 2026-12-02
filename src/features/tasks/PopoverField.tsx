@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, type FocusEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  type FocusEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 
 /**
  * Initial focus candidates in priority order: the current choice, then today
@@ -112,6 +119,16 @@ export function PopoverField({
     if (isOpen && next !== null && !event.currentTarget.contains(next)) onFocusLeave?.()
   }
 
+  // Like a menu button, Down or Up arrow opens an option panel, which then
+  // focuses its current choice. Dialog popovers keep the arrows for themselves.
+  const openWithArrow = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (isOpen || haspopup !== undefined) return
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    event.preventDefault()
+    onToggle()
+  }
+
   return (
     <div className={`relative ${className}`} onBlur={handleBlur}>
       <button
@@ -124,6 +141,7 @@ export function PopoverField({
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}
         onClick={onToggle}
+        onKeyDown={openWithArrow}
         className={triggerClassName}
       >
         {trigger}
