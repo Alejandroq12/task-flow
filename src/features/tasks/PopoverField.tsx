@@ -1,16 +1,26 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 
-/** Options flagged as the current choice, preferred as the initial focus target. */
-const SELECTED_OPTION = '[aria-pressed="true"], [aria-current="true"], [aria-current="date"]'
+/**
+ * Initial focus candidates in priority order: the current choice, then today
+ * in a calendar, then the first enabled button.
+ */
+const INITIAL_FOCUS = [
+  '[aria-pressed="true"], [aria-current="true"]',
+  '[aria-current="date"]',
+  'button:not(:disabled)',
+]
 
 const isVisible = (element: HTMLElement) => element.getClientRects().length > 0
 
-/** Focuses the selected option in the popover, falling back to its first button. */
+/** Focuses the best visible candidate in the popover. */
 function focusInitialOption(panel: HTMLElement) {
-  const visible = (selector: string) =>
-    [...panel.querySelectorAll<HTMLElement>(selector)].find(isVisible)
-  const target = visible(SELECTED_OPTION) ?? visible('button:not(:disabled)')
-  target?.focus()
+  for (const selector of INITIAL_FOCUS) {
+    const target = [...panel.querySelectorAll<HTMLElement>(selector)].find(isVisible)
+    if (target !== undefined) {
+      target.focus()
+      return
+    }
+  }
 }
 
 interface PopoverFieldProps {
