@@ -123,7 +123,7 @@ I'd also add optimistic updates: today every mutation invalidates and refetches,
 - **Total count of tasks by column:** board column headers and list group headers both carry live counts.
 - **Layout toggle (columns ↔ list):** the desktop icon switcher and the mobile Dashboard/Task tabs drive one shared selection that survives navigation and resizes.
 - **Due-date colors:** green on time, amber under two days, red overdue. One rule (`dueInfo` in `task-display.ts`) drives the card date chips, the list view's row indicators, and the list date text. The mockup shows only the red/neutral chip states; the requirement asks for three colors, and requirements outrank mockups.
-- **Add-task animation:** after a create, the board refetches, scrolls the new card into view, and the card fade-rises in. React reconciles by task id, so only the genuinely new card mounts and animates; the rest of the board stays put. Under reduced-motion preferences, the scroll is instant and the entrance animation is disabled.
+- **Add-task animation:** every board card plays a short fade-rise (`animate-card-in`) when it first mounts. That happens on the initial load, when switching back to the board layout, when a filter change brings a card into the results, and when an edit moves a card to another column (it remounts under the new column). After a create, the board refetches and React reconciles the cards by task id, so the cards already on screen stay mounted and only the new one animates. The list layout has no entrance animation. Under reduced-motion preferences, a global CSS rule cuts every animation and transition to near-zero, so the cards simply appear.
 
 ## Additional Notes
 
