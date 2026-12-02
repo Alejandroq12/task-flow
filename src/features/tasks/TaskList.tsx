@@ -135,6 +135,17 @@ function TaskGroup({ column }: { column: BoardColumn }) {
       </div>
       {expanded &&
         column.tasks.map((task, index) => <TaskRow key={task.id} task={task} index={index} />)}
+      {expanded && column.tasks.length === 0 && (
+        <div role="row" className="flex">
+          <div
+            role="cell"
+            aria-colspan={HEADERS.length}
+            className={`${cellBase} flex-1 px-9 text-body-m text-neutral-2`}
+          >
+            No tasks
+          </div>
+        </div>
+      )}
     </div>
   )
 }
