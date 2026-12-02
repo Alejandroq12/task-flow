@@ -242,6 +242,25 @@ describe('useDialogFocus Tab cycle', () => {
     expect(screen.getByRole('radio', { name: 'Small' })).toHaveFocus()
   })
 
+  it('moves on from any radio of a group with nothing checked', async () => {
+    const user = userEvent.setup()
+    render(
+      <TrapDialog>
+        <button type="button">first</button>
+        <fieldset>
+          <legend>Size</legend>
+          <input type="radio" name="size" aria-label="Small" />
+          <input type="radio" name="size" aria-label="Large" />
+        </fieldset>
+        <button type="button">last</button>
+      </TrapDialog>,
+    )
+    // Where Shift+Tab into the group lands: its last radio, not its stop.
+    screen.getByRole('radio', { name: 'Large' }).focus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'last' })).toHaveFocus()
+  })
+
   it('keeps Tab inside when no control can take focus', () => {
     render(
       <TrapDialog>

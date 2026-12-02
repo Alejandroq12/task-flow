@@ -31,6 +31,17 @@ function tabbables(container: HTMLElement): HTMLElement[] {
 }
 
 /**
+ * The Tab stop `el` stands for in `stops`: itself, or for a radio of a named
+ * group, the group's stop. Shift+Tab into a group with nothing checked lands on
+ * its last radio, which is not the stop but still belongs to it.
+ */
+function stopOf(el: HTMLElement, stops: HTMLElement[]): HTMLElement | undefined {
+  if (stops.includes(el)) return el
+  if (!isRadio(el) || el.name === '') return undefined
+  return stops.find((stop) => isRadio(stop) && stop.name === el.name && stop.form === el.form)
+}
+
+/**
  * Containers of the mounted dialogs, oldest first. Only the newest one keeps
  * focus, so two dialogs open at once never pull focus back and forth.
  */
@@ -137,16 +148,17 @@ export function useDialogFocus(onEscape: () => void) {
       return
     }
     const active = document.activeElement
-    if (!(active instanceof HTMLElement) || !focusables.includes(active)) {
+    const current = active instanceof HTMLElement ? stopOf(active, focusables) : undefined
+    if (current === undefined) {
       // Focus is inside the dialog but on a node outside the Tab cycle (e.g. a
       // tabindex="-1" element focused from script): re-enter the cycle at its edge
       // instead of letting the browser move focus out of the dialog.
       event.preventDefault()
       ;(event.shiftKey ? last : first).focus()
-    } else if (event.shiftKey && active === first) {
+    } else if (event.shiftKey && current === first) {
       event.preventDefault()
       last.focus()
-    } else if (!event.shiftKey && active === last) {
+    } else if (!event.shiftKey && current === last) {
       event.preventDefault()
       first.focus()
     }
