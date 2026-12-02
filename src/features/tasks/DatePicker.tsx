@@ -121,13 +121,14 @@ export function DatePicker({ value, onSelect, min, max }: DatePickerProps) {
     range,
   )
   const todayIso = toIsoDay(today)
-  const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid(
+  const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid({
     viewYear,
     viewMonth,
     showMonthOf,
-    [value, todayIso],
+    selected: value,
+    today: todayIso,
     range,
-  )
+  })
 
   const monthLabel = formatMonthYear(localDay(viewYear, viewMonth, 1), 'short')
   const weeks = calendarWeeks(viewYear, viewMonth, 6)
@@ -292,13 +293,14 @@ export function DatePickerDialog({ value, onCancel, onConfirm, min, max }: DateP
   )
   const [pending, setPending] = useState(toIsoDay(initial))
   const todayIso = toIsoDay(today)
-  const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid(
+  const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid({
     viewYear,
     viewMonth,
     showMonthOf,
-    [pending, todayIso],
+    selected: pending,
+    today: todayIso,
     range,
-  )
+  })
 
   const pendingDate = parseIsoDay(pending) ?? initial
   const monthLabel = formatMonthYear(localDay(viewYear, viewMonth, 1), 'long')

@@ -80,6 +80,19 @@ export function dateForKey(
   }
 }
 
+interface DayGridOptions {
+  /** The month on show, as kept by `useMonthView`. */
+  viewYear: number
+  viewMonth: number
+  /** Pages the view to the month of a day the keyboard moved to. */
+  showMonthOf: (date: Date) => void
+  /** The chosen (or staged) YYYY-MM-DD day, or '' for none. */
+  selected: string
+  /** Today's YYYY-MM-DD day. */
+  today: string
+  range: DayRange
+}
+
 /**
  * Keyboard support for a grid of day buttons tagged with `data-iso`: arrows move
  * by day/week, Home/End to the week's edges, PageUp/PageDown by month (with
@@ -87,26 +100,26 @@ export function dateForKey(
  * pages the view, then focuses the target day once it has rendered.
  *
  * Spread `gridRef`, `onKeyDown` and `onFocus` on the element wrapping the days
- * and give each day `tabIndex={tabIndexFor(iso)}`. `preferredStops` lists the
- * days (e.g. selected, today) to use as the tab stop when not yet focused.
+ * and give each day `tabIndex={tabIndexFor(iso)}`.
  */
-export function useDayGrid(
-  viewYear: number,
-  viewMonth: number,
-  showMonthOf: (date: Date) => void,
-  preferredStops: string[],
-  range: DayRange,
-) {
+export function useDayGrid({
+  viewYear,
+  viewMonth,
+  showMonthOf,
+  selected,
+  today,
+  range,
+}: DayGridOptions) {
   const gridRef = useRef<HTMLDivElement>(null)
   const pendingFocus = useRef<string | null>(null)
   const [focusedIso, setFocusedIso] = useState<string | null>(null)
 
   // Roving tab stop: only one selectable day of the visible month is in the
-  // Tab order, preferring the last focused day, then the caller's picks, then
-  // the first selectable day.
+  // Tab order, preferring the last focused day, then the selected day, then
+  // today, then the first selectable day.
   const monthPrefix = toIsoDay(localDay(viewYear, viewMonth, 1)).slice(0, 8)
   const tabStop =
-    [focusedIso, ...preferredStops].find(
+    [focusedIso, selected, today].find(
       (iso) => iso?.startsWith(monthPrefix) === true && isDayInRange(iso, range),
     ) ?? clampDay(`${monthPrefix}01`, range)
 
