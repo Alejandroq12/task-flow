@@ -14,15 +14,23 @@ export function useDialogFocus(onEscape: () => void) {
     }
   }, [])
 
+  // Callers pass inline callbacks; reading the latest one through a ref keeps a
+  // single keydown listener for the dialog's lifetime instead of re-binding it
+  // on every render.
+  const onEscapeRef = useRef(onEscape)
+  useEffect(() => {
+    onEscapeRef.current = onEscape
+  })
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onEscape()
+      if (event.key === 'Escape') onEscapeRef.current()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [onEscape])
+  }, [])
 
   const trapFocus = (event: ReactKeyboardEvent) => {
     if (event.key !== 'Tab' || containerRef.current === null) return
