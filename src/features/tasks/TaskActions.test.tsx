@@ -154,6 +154,24 @@ describe('TaskActions menu keyboard', () => {
     expect(trigger).toHaveFocus()
   })
 
+  it('marks the Escape that closes it as handled', async () => {
+    const { user, trigger } = renderActions()
+    await user.click(trigger)
+    const handled: boolean[] = []
+    const onKeyDown = (event: KeyboardEvent) => {
+      handled.push(event.defaultPrevented)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    try {
+      await user.keyboard('{Escape}')
+      // With the menu closed, Escape on the trigger is left to the page.
+      await user.keyboard('{Escape}')
+    } finally {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+    expect(handled).toEqual([true, false])
+  })
+
   it('closes when focus tabs away', async () => {
     const { user, trigger } = renderActions()
     await user.click(trigger)

@@ -190,6 +190,9 @@ export function TaskActions({ task }: { task: ApiTask }) {
       className="relative shrink-0"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !menuOpen) return
+        // Handled here: window-level Escape handlers that skip handled keys
+        // must not also close something behind the menu.
+        event.preventDefault()
         // The focused menu item unmounts with the menu; send focus back to the
         // trigger so keyboard users are not dropped at the top of the page.
         setMenuOpen(false)
