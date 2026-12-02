@@ -5,8 +5,10 @@ import { parseGraphqlRequestBody } from './request-body.js'
 
 // Upper bound for a single upstream round trip. Vercel would otherwise keep
 // the function alive (and billed) until its own hard limit, and the client
-// would see an opaque platform error instead of a GraphQL one.
-const UPSTREAM_TIMEOUT_MS = 10_000
+// would see an opaque platform error instead of a GraphQL one. Kept below the
+// 10 s duration limit of Hobby functions without fluid compute, so our timeout
+// always fires first and the client still gets a GraphQL-shaped 502.
+const UPSTREAM_TIMEOUT_MS = 8_000
 
 // The app's largest request (createTask/updateTask with a long name) is well
 // under 2 KiB; anything far beyond that is not coming from the app.
