@@ -88,6 +88,30 @@ describe('Toaster keyboard', () => {
     expect(closeButtons()[0]).toHaveFocus()
   })
 
+  it('jumps to the newest toast with F8 and comes back once all are closed', async () => {
+    const user = userEvent.setup()
+    render(<Harness initial={[toast(1, 'First.'), toast(2, 'Second.')]} />)
+    const outside = screen.getByRole('button', { name: 'outside' })
+    outside.focus()
+    await user.keyboard('{F8}')
+    expect(closeButtons()[1]).toHaveAccessibleDescription('Second.')
+    expect(closeButtons()[1]).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(onlyCloseButton()).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(closeButtons()).toHaveLength(0)
+    expect(outside).toHaveFocus()
+  })
+
+  it('ignores F8 while no toast is showing', async () => {
+    const user = userEvent.setup()
+    render(<Harness initial={[]} />)
+    const outside = screen.getByRole('button', { name: 'outside' })
+    outside.focus()
+    await user.keyboard('{F8}')
+    expect(outside).toHaveFocus()
+  })
+
   it('keeps Escape from reaching listeners further up', async () => {
     const user = userEvent.setup()
     const onWindowKeyDown = vi.fn()

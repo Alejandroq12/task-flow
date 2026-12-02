@@ -42,6 +42,24 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
     setFocused(false)
   }
 
+  // Toasts sit at the end of the page, a long way off by Tab. F8 (the key
+  // other toolkits use for this) jumps to the newest one; closing the last
+  // toast then hands focus back to where the user was.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'F8' || event.defaultPrevented) return
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      const newest = [...(stackRef.current?.querySelectorAll('button') ?? [])].at(-1)
+      if (newest === undefined) return
+      event.preventDefault()
+      newest.focus()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+
   // Removing a toast removes its focused button, which would drop focus to
   // <body> and leave the stack paused. Focus moves to the neighbouring toast,
   // or back to where it was before the stack.
