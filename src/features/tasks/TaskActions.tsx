@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DotsIcon, EditIcon, TrashIcon } from '@/features/tasks/icons'
 import { EditTaskModal } from '@/features/tasks/EditTaskModal'
 import { DeleteTaskDialog } from '@/features/tasks/DeleteTaskDialog'
@@ -8,6 +8,12 @@ export function TaskActions({ task }: { task: ApiTask }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  // WAI-ARIA menu button pattern: opening the menu moves focus to its first item.
+  useEffect(() => {
+    if (menuOpen) menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+  }, [menuOpen])
 
   const openDialog = (which: 'edit' | 'delete') => {
     setMenuOpen(false)
@@ -55,6 +61,7 @@ export function TaskActions({ task }: { task: ApiTask }) {
             className="fixed inset-0 z-10 cursor-default"
           />
           <div
+            ref={menuRef}
             role="menu"
             className="absolute top-full right-0 z-20 mt-1 flex w-max flex-col rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large"
           >
