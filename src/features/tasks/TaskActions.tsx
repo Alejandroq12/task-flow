@@ -35,6 +35,21 @@ const MENU_ITEMS: MenuItem[] = [
  */
 let focusHandoff: string | null = null
 
+/**
+ * Top and bottom edges of the area an open menu can be seen in: the nearest
+ * ancestor that clips its overflow (a board column, the list), within the
+ * viewport.
+ */
+function visibleBounds(element: HTMLElement): { top: number; bottom: number } {
+  for (let node = element.parentElement; node !== null; node = node.parentElement) {
+    if (/auto|scroll|hidden|clip/.test(getComputedStyle(node).overflowY)) {
+      const rect = node.getBoundingClientRect()
+      return { top: Math.max(rect.top, 0), bottom: Math.min(rect.bottom, window.innerHeight) }
+    }
+  }
+  return { top: 0, bottom: window.innerHeight }
+}
+
 /** A single visible character typed without Ctrl, Meta or Alt (Space excluded). */
 const isPrintableKey = (event: KeyboardEvent) =>
   !event.ctrlKey && !event.metaKey && !event.altKey && /^\S$/u.test(event.key)
@@ -105,6 +120,22 @@ export function TaskActions({ task }: { task: ApiTask }) {
       })
     }
   }, [task.id])
+
+  // Open upwards when the menu would be cut off below (the last card of a
+  // column, the last rows of the list) and there is room above. Runs before
+  // paint and before focus moves in, which would scroll a clipped item into view.
+  useLayoutEffect(() => {
+    const menu = menuRef.current
+    const wrapper = wrapperRef.current
+    if (!menuOpen || menu === null || wrapper === null) return
+    const { top, bottom } = visibleBounds(wrapper)
+    const trigger = wrapper.getBoundingClientRect()
+    // Plus the 4px gap (mt-1 / mb-1) between the trigger and the menu.
+    const height = menu.getBoundingClientRect().height + 4
+    if (trigger.bottom + height > bottom && trigger.top - height >= top) {
+      menu.dataset.side = 'top'
+    }
+  }, [menuOpen])
 
   // WAI-ARIA menu button pattern: opening the menu moves focus into it.
   useEffect(() => {
@@ -207,7 +238,7 @@ export function TaskActions({ task }: { task: ApiTask }) {
             role="menu"
             aria-labelledby={triggerId}
             onKeyDown={moveFocus}
-            className="absolute top-full right-0 z-20 mt-1 flex w-max flex-col rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large"
+            className="absolute top-full right-0 z-20 mt-1 flex w-max flex-col rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large data-[side=top]:top-auto data-[side=top]:bottom-full data-[side=top]:mt-0 data-[side=top]:mb-1"
           >
             {MENU_ITEMS.map(({ dialog: which, label, Icon }) => (
               <button

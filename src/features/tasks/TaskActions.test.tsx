@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TaskActions } from '@/features/tasks/TaskActions'
@@ -259,5 +259,39 @@ describe('TaskActions when its task moves', () => {
 
     rerender(<Columns column="second" />)
     expect(optionsIn('Second')).not.toHaveFocus()
+  })
+})
+
+/** A layout box at `top` with `height`, as getBoundingClientRect reports it. */
+const box = (top: number, height: number) =>
+  ({ top, bottom: top + height, height, left: 0, right: 0, width: 0, x: 0, y: top }) as DOMRect
+
+describe('TaskActions menu placement', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** Lays the trigger out at `triggerTop` in the 768px jsdom viewport, with an 80px menu. */
+  function layOut(triggerTop: number) {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      return this.getAttribute('role') === 'menu' ? box(0, 80) : box(triggerTop, 32)
+    })
+  }
+
+  it('opens below the trigger when there is room', async () => {
+    layOut(100)
+    const { user, trigger } = renderActions()
+    await user.click(trigger)
+    expect(screen.getByRole('menu')).not.toHaveAttribute('data-side')
+  })
+
+  it('opens above the trigger when it would be cut off below', async () => {
+    layOut(700)
+    const { user, trigger } = renderActions()
+    await user.click(trigger)
+    expect(screen.getByRole('menu')).toHaveAttribute('data-side', 'top')
+    expect(menuItem('Edit')).toHaveFocus()
   })
 })
