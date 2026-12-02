@@ -26,12 +26,14 @@ describe('apiUrlProblem', () => {
     expect(apiUrlProblem('https://api.example/graphql', strict)).toBeNull()
   })
 
-  it.each(['', 'not a url', '/graphql', 'api.example/graphql'])(
-    'calls %j invalid',
-    (apiUrl) => {
-      expect(apiUrlProblem(apiUrl, local)).toBe('invalid')
-    },
-  )
+  it.each(['', 'not a url', '/graphql', 'api.example/graphql'])('calls %j invalid', (apiUrl) => {
+    expect(apiUrlProblem(apiUrl, local)).toBe('invalid')
+  })
+
+  it('ignores the letter case of the scheme and host', () => {
+    expect(apiUrlProblem('HTTPS://API.example/graphql', strict)).toBeNull()
+    expect(apiUrlProblem('HTTP://LocalHost:4000/graphql', local)).toBeNull()
+  })
 
   it('calls plaintext http insecure, even on localhost, unless allowed', () => {
     expect(apiUrlProblem('http://api.example/graphql', strict)).toBe('insecure')
