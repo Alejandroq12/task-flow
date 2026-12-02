@@ -72,6 +72,33 @@ describe('createFixedWindowLimiter', () => {
     limiter.consume('c')
     expect(limiter.consume('b').allowed).toBe(false)
   })
+
+  it('clears every expired window before dropping a live one', () => {
+    const { limiter, advance } = limiterAt(0, { limit: 1, maxKeys: 3 })
+    limiter.consume('a')
+    advance(10_000)
+    limiter.consume('b')
+    advance(60_000)
+    limiter.consume('c')
+    // The table is full, but "a" and "b" have both expired: "c" keeps its count.
+    limiter.consume('d')
+    expect(limiter.consume('c').allowed).toBe(false)
+    expect(limiter.consume('d').allowed).toBe(false)
+  })
+
+  it('treats a key whose window was renewed as the newest', () => {
+    const { limiter, advance } = limiterAt(0, { limit: 1, maxKeys: 2 })
+    limiter.consume('a')
+    advance(30_000)
+    limiter.consume('b')
+    advance(30_000)
+    // "a" starts a new window and moves behind "b" in the eviction order.
+    limiter.consume('a')
+    advance(30_000)
+    // "b" has expired by now and goes first; the renewed "a" is kept.
+    limiter.consume('c')
+    expect(limiter.consume('a').allowed).toBe(false)
+  })
 })
 
 describe('clientIp', () => {
