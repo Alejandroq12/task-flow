@@ -565,6 +565,30 @@ describe('DatePickerDialog navigation', () => {
     expect(screen.getByText('Tue, Aug 10')).toBeInTheDocument()
   })
 
+  it('pages to the neighbouring month with Home and End, which it does not show', async () => {
+    const user = userEvent.setup()
+    render(<DatePickerDialog value="2026-08-01" onCancel={vi.fn()} onConfirm={vi.fn()} />)
+    day('Saturday, August 1, 2026').focus()
+
+    await user.keyboard('{Home}')
+    expect(screen.getByRole('grid', { name: 'July 2026' })).toBeInTheDocument()
+    expect(day('Sunday, July 26, 2026')).toHaveFocus()
+
+    await user.keyboard('{End}')
+    expect(screen.getByRole('grid', { name: 'August 2026' })).toBeInTheDocument()
+    expect(day('Saturday, August 1, 2026')).toHaveFocus()
+  })
+
+  it('clamps PageUp to the end of a shorter month', async () => {
+    const user = userEvent.setup()
+    render(<DatePickerDialog value="2026-03-31" onCancel={vi.fn()} onConfirm={vi.fn()} />)
+    day('Tuesday, March 31, 2026').focus()
+
+    await user.keyboard('{PageUp}')
+    expect(screen.getByRole('grid', { name: 'February 2026' })).toBeInTheDocument()
+    expect(day('Saturday, February 28, 2026')).toHaveFocus()
+  })
+
   it('focuses a fresh day button when paging lands on the same cell', async () => {
     const user = userEvent.setup()
     render(<DatePickerDialog value="2026-02-01" onCancel={vi.fn()} onConfirm={vi.fn()} />)
