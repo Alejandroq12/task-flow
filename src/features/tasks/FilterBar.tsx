@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { usersQueryOptions } from '@/features/tasks/queries'
@@ -71,6 +71,21 @@ export function FilterBar() {
     rootRef.current?.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus()
     setOpenMenu(null)
   }
+
+  // The due-date chip opens a dialog, and a dialog takes focus when it opens:
+  // start on the calendar's tab stop (the chosen day, else today). Only one of
+  // the two calendars is displayed at a time, and focusing the hidden one does
+  // nothing, so try each until one takes focus.
+  useEffect(() => {
+    if (openMenu !== 'due') return
+    const days = rootRef.current?.querySelectorAll<HTMLElement>(
+      '[role="grid"] [data-iso][tabindex="0"]',
+    )
+    for (const day of days ?? []) {
+      day.focus()
+      if (document.activeElement === day) return
+    }
+  }, [openMenu])
 
   const setParam = (key: MenuName, value: string | null) => {
     updateParams((params) => {

@@ -220,6 +220,25 @@ describe('FilterBar due date', () => {
     expect(chip('Due date: Aug. 10 2026')).toHaveFocus()
   })
 
+  it('moves focus into the calendar on today when nothing is picked', async () => {
+    const user = renderBar()
+    await user.click(chip('Due date'))
+    const [calendar] = screen.getAllByRole('dialog', { name: 'Choose due date' })
+    if (calendar === undefined) throw new Error('desktop calendar not rendered')
+    expect(within(calendar).getByRole('button', { name: /August 6, 2026/ })).toHaveFocus()
+  })
+
+  it('moves focus into the calendar on the picked day', async () => {
+    const user = renderBar('/?due=2026-08-20')
+    await user.click(chip('Due date: Aug. 20 2026'))
+    const [calendar] = screen.getAllByRole('dialog', { name: 'Choose due date' })
+    if (calendar === undefined) throw new Error('desktop calendar not rendered')
+    expect(within(calendar).getByRole('button', { name: /August 20, 2026/ })).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+    expect(chip('Due date: Aug. 20 2026')).toHaveFocus()
+  })
+
   it('announces the chip as opening a dialog', () => {
     renderBar()
     expect(chip('Due date')).toHaveAttribute('aria-haspopup', 'dialog')
