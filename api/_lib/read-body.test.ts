@@ -49,6 +49,11 @@ describe('readBodyWithLimit', () => {
     expect(await readBodyWithLimit(request, 16)).toBe('é')
   })
 
+  it('rejects bytes that are not valid UTF-8', async () => {
+    const request = streamedRequest(['{"query":"', new Uint8Array([0xff, 0xfe]), '"}'])
+    await expect(readBodyWithLimit(request, 64)).rejects.toThrow(TypeError)
+  })
+
   it('treats a request without a body as empty', async () => {
     const request = new Request('https://taskflow.example/graphql', { method: 'POST' })
     expect(await readBodyWithLimit(request, 16)).toBe('')

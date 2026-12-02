@@ -180,6 +180,24 @@ describe('proxyGraphqlRequest', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('answers 400 for a body that is not valid UTF-8', async () => {
+    // 0xc3 0x28 is a truncated two-byte sequence, then `"}`.
+    const prefix = new TextEncoder().encode('{"query":"')
+    const bytes = new Uint8Array([...prefix, 0xc3, 0x28, 0x22, 0x7d])
+    const request = new Request('https://taskflow.example/graphql', {
+      method: 'POST',
+      headers: {
+        origin: 'https://taskflow.example',
+        host: 'taskflow.example',
+        'content-type': 'application/json',
+      },
+      body: bytes,
+    })
+    const response = await proxyGraphqlRequest(request, config)
+    expect(response.status).toBe(400)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('rejects malformed bodies', async () => {
     expect((await proxyGraphqlRequest(appRequest('{'), config)).status).toBe(400)
   })

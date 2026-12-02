@@ -1,6 +1,7 @@
 /**
  * Reads a request body as UTF-8 text, giving up as soon as it grows past
- * `maxBytes`. Returns `null` when the body is too large.
+ * `maxBytes`. Returns `null` when the body is too large, and throws when the
+ * stream fails or the bytes are not valid UTF-8.
  *
  * `Request#text()` buffers the whole body before its size can be checked, so
  * a chunked upload without a Content-Length would be held in memory in full;
@@ -31,5 +32,7 @@ export async function readBodyWithLimit(
     bytes.set(chunk, offset)
     offset += chunk.byteLength
   }
-  return new TextDecoder().decode(bytes)
+  // Fatal, so a body that is not valid UTF-8 is refused instead of having
+  // U+FFFD silently written into task names on the way upstream.
+  return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
 }
