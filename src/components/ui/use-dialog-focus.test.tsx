@@ -261,6 +261,22 @@ describe('useDialogFocus Tab cycle', () => {
     expect(screen.getByRole('button', { name: 'last' })).toHaveFocus()
   })
 
+  it('counts a disclosure summary as a stop', async () => {
+    const user = userEvent.setup()
+    render(
+      <TrapDialog>
+        <details>
+          <summary>More options</summary>
+          <p>Hidden detail</p>
+        </details>
+        <button type="button">last</button>
+      </TrapDialog>,
+    )
+    screen.getByRole('button', { name: 'last' }).focus()
+    await user.tab()
+    expect(screen.getByText('More options')).toHaveFocus()
+  })
+
   it('keeps Tab inside when no control can take focus', () => {
     render(
       <TrapDialog>
