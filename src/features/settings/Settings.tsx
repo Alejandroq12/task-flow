@@ -4,6 +4,7 @@ import { avatarSrc } from '@/lib/avatar'
 import { useProfile } from '@/lib/profile'
 import { useDocumentTitle } from '@/app/use-document-title'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
+import { ThemeSettings } from '@/features/settings/ThemeSettings'
 import type { ProfileQuery, UserType } from '@/graphql/generated/graphql'
 
 const DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
@@ -136,6 +137,7 @@ export function Settings() {
         />
       )}
       {profile.data !== undefined && <ProfileCard user={profile.data.profile} />}
+      <ThemeSettings />
     </div>
   )
 }
