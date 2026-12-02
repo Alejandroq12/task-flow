@@ -22,8 +22,8 @@ export default defineConfig(
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parserOptions: {
-        // Derives type information from the tsconfig closest to each file
-        // no manual project list to keep in sync when tsconfigs change.
+        // Derives type information from the tsconfig closest to each file, so
+        // there is no project list to keep in sync when tsconfigs change.
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
