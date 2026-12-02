@@ -48,6 +48,24 @@ const dayLabelFormat = new Intl.DateTimeFormat('en-US', {
 /** Spoken name for a day, e.g. "Tuesday, December 1, 2026". */
 export const formatDayLabel = (date: Date) => dayLabelFormat.format(date)
 
+const monthYearFormats = {
+  short: new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' }),
+  long: new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }),
+}
+
+/** Calendar heading for the month of `date`, e.g. "Dec 2026" or, long, "December 2026". */
+export const formatMonthYear = (date: Date, month: keyof typeof monthYearFormats) =>
+  monthYearFormats[month].format(date)
+
+const shortDayFormat = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+})
+
+/** Abbreviated day without its year, e.g. "Tue, Dec 1". */
+export const formatShortDay = (date: Date) => shortDayFormat.format(date)
+
 /**
  * The weeks (Sunday first) that show `month` of `year` (0-based) in a calendar,
  * each a run of seven days that may spill into the neighbouring months. Pass

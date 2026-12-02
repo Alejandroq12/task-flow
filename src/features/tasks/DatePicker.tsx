@@ -11,6 +11,8 @@ import {
   addDays,
   calendarWeeks,
   formatDayLabel,
+  formatMonthYear,
+  formatShortDay,
   isDayInRange,
   parseIsoDay,
   toIsoDay,
@@ -122,10 +124,7 @@ export function DatePicker({ value, onSelect, min, max }: DatePickerProps) {
     range,
   )
 
-  const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', {
-    month: 'short',
-    year: 'numeric',
-  })
+  const monthLabel = formatMonthYear(new Date(viewYear, viewMonth, 1), 'short')
   const weeks = calendarWeeks(viewYear, viewMonth, 6)
   const monthLabelId = useId()
 
@@ -285,15 +284,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm, min, max }: DateP
   )
 
   const pendingDate = parseIsoDay(pending) ?? initial
-  const headline = pendingDate.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  })
-  const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  })
+  const monthLabel = formatMonthYear(new Date(viewYear, viewMonth, 1), 'long')
   const weeks = calendarWeeks(viewYear, viewMonth)
   const monthLabelId = useId()
 
@@ -303,7 +294,9 @@ export function DatePickerDialog({ value, onCancel, onConfirm, min, max }: DateP
         <span className="text-body-s leading-6 font-bold text-primary-1">
           {pendingDate.getFullYear()}
         </span>
-        <span className="text-date-display font-bold text-neutral-1">{headline}</span>
+        <span className="text-date-display font-bold text-neutral-1">
+          {formatShortDay(pendingDate)}
+        </span>
       </div>
       <div className="flex w-full flex-col items-center border-x border-b border-neutral-2 px-5 py-6">
         <div className="flex w-full items-center">

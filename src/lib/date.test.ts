@@ -5,6 +5,8 @@ import {
   calendarWeeks,
   clampDay,
   formatDayLabel,
+  formatMonthYear,
+  formatShortDay,
   isDayInRange,
   monthOverlapsRange,
   parseIsoDay,
@@ -92,6 +94,19 @@ describe('addMonths', () => {
 describe('formatDayLabel', () => {
   it('spells out the weekday, month, day and year', () => {
     expect(formatDayLabel(new Date(2026, 11, 1))).toBe('Tuesday, December 1, 2026')
+  })
+})
+
+describe('formatMonthYear', () => {
+  it('names the month in short or long form with its year', () => {
+    expect(formatMonthYear(new Date(2026, 11, 1), 'short')).toBe('Dec 2026')
+    expect(formatMonthYear(new Date(2026, 11, 1), 'long')).toBe('December 2026')
+  })
+})
+
+describe('formatShortDay', () => {
+  it('abbreviates the weekday and month and leaves out the year', () => {
+    expect(formatShortDay(new Date(2026, 11, 1))).toBe('Tue, Dec 1')
   })
 })
 
