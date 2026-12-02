@@ -46,27 +46,41 @@ describe('QueryErrorAlert', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
-  it('says so when a retry fails, even if the message has not changed', () => {
+  it('says so when a retry fails, even if the message has not changed', async () => {
+    const user = userEvent.setup()
     const onRetry = vi.fn()
     const { rerender } = render(<QueryErrorAlert message="Loading failed." onRetry={onRetry} />)
     expect(screen.getByRole('alert')).not.toHaveTextContent('The retry did not work.')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
     rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} retrying />)
     expect(screen.getByRole('alert')).not.toHaveTextContent('The retry did not work.')
     rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} />)
     expect(screen.getByRole('alert')).toHaveTextContent('The retry did not work.')
   })
 
-  it('reports each failed retry as a new message', () => {
+  it('reports each failed retry as a new message', async () => {
+    const user = userEvent.setup()
     const onRetry = vi.fn()
     const { rerender } = render(<QueryErrorAlert message="Loading failed." onRetry={onRetry} />)
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
     rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} retrying />)
     rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} />)
     const first = screen.getByText('The retry did not work.')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
     rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} retrying />)
     rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} />)
     // A fresh node, so the alert reads it out again.
     expect(first).not.toBeInTheDocument()
     expect(screen.getByText('The retry did not work.')).toBeInTheDocument()
+  })
+
+  it('stays quiet when a refetch nobody asked for here fails', () => {
+    const onRetry = vi.fn()
+    const { rerender } = render(<QueryErrorAlert message="Loading failed." onRetry={onRetry} />)
+    // A background refetch, e.g. on window focus.
+    rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} retrying />)
+    rerender(<QueryErrorAlert message="Loading failed." onRetry={onRetry} />)
+    expect(screen.getByRole('alert')).not.toHaveTextContent('The retry did not work.')
   })
 
   it('hands focus to the surrounding region once a retry succeeds', async () => {
