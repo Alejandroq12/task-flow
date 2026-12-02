@@ -6,6 +6,12 @@ import {
 } from '@/features/tasks/task-display'
 import type { FilterTaskInput, PointEstimate, Status, TaskTag } from '@/graphql/generated/graphql'
 
+/**
+ * URL search params that encode the task filters. They are the single source
+ * of truth for filtering, so filtered views can be bookmarked and shared.
+ * Every parser below is lenient: an unknown or malformed value is ignored
+ * rather than sent to the API.
+ */
 export const FILTER_PARAM_KEYS = ['q', 'status', 'estimate', 'tags', 'due', 'owner'] as const
 
 export type FilterParamKey = (typeof FILTER_PARAM_KEYS)[number]
@@ -19,6 +25,10 @@ const isStatus = (value: string): value is Status => STATUSES.has(value)
 const isPointEstimate = (value: string): value is PointEstimate => ESTIMATES.has(value)
 const isTaskTag = (value: string): value is TaskTag => TAGS.has(value)
 
+/**
+ * Reads the `due` param as a YYYY-MM-DD calendar day, or null when it is
+ * missing, badly formatted or not a real date (e.g. 2026-02-30).
+ */
 export function parseDueParam(params: URLSearchParams): string | null {
   const due = params.get('due')
   if (due === null || !DAY_PATTERN.test(due)) return null
