@@ -156,6 +156,9 @@ export async function proxyGraphqlRequest(
         contentType: upstreamType,
         durationMs: Date.now() - startedAt,
       })
+      // The page is discarded; cancel it so undici can free the connection
+      // instead of buffering a body nobody will read.
+      await upstream.body?.cancel()
       return graphqlError(
         `The task API returned an unexpected response (HTTP ${String(upstream.status)}).`,
         502,
