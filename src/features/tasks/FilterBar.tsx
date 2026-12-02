@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import avatarUrl from '@/assets/avatar.png'
@@ -52,18 +52,21 @@ interface FilterChipProps {
 }
 
 function FilterChip({ label, active, popup, expanded, onToggle, children }: FilterChipProps) {
+  const panelId = useId()
   return (
     <div className="relative">
       <button
         type="button"
         aria-haspopup={popup}
         aria-expanded={expanded}
+        aria-controls={expanded ? panelId : undefined}
         onClick={onToggle}
         className={chipClasses(active)}
       >
         {label}
       </button>
-      {expanded && children}
+      {/* A static wrapper: absolutely positioned panels still anchor to the chip. */}
+      {expanded && <div id={panelId}>{children}</div>}
     </div>
   )
 }
