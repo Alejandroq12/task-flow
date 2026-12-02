@@ -66,7 +66,7 @@ export function isDialogOpen(): boolean {
  *   it is a held key repeating, during IME composition, already handled (`preventDefault`) by a control
  *   inside, or while a dialog opened later is still mounted.
  * - `trapFocus` (attach as the container's `onKeyDown`) cycles Tab within
- *   `containerRef`.
+ *   `containerRef`, unless a control inside already handled the key.
  * - Focus that lands outside the container any other way (a click on the page
  *   behind, a script) is sent back to where it last was inside.
  * - Returns focus to the element that was focused before the dialog opened
@@ -152,7 +152,9 @@ export function useDialogFocus(onEscape: () => void) {
   }, [])
 
   const trapFocus = (event: ReactKeyboardEvent) => {
-    if (event.key !== 'Tab' || containerRef.current === null) return
+    // A control inside that handled Tab itself (accepting a suggestion, its
+    // own nested cycle) has already decided where focus goes.
+    if (event.key !== 'Tab' || event.defaultPrevented || containerRef.current === null) return
     const focusables = tabbables(containerRef.current)
     const first = focusables.at(0)
     const last = focusables.at(-1)

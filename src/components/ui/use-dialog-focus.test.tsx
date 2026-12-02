@@ -245,6 +245,26 @@ describe('useDialogFocus Tab cycle', () => {
     expect(screen.getByRole('button', { name: 'last' })).toHaveFocus()
   })
 
+  it('leaves Tab to a control inside that already handled it', async () => {
+    const user = userEvent.setup()
+    render(
+      <TrapDialog>
+        <button type="button">first</button>
+        <input
+          aria-label="tag"
+          onKeyDown={(event) => {
+            // Tab accepts the suggestion and stays put, as a combobox may.
+            if (event.key === 'Tab') event.preventDefault()
+          }}
+        />
+      </TrapDialog>,
+    )
+    const input = screen.getByRole('textbox', { name: 'tag' })
+    input.focus()
+    await user.tab()
+    expect(input).toHaveFocus()
+  })
+
   it('treats controls in a disabled fieldset as outside the cycle', async () => {
     const user = userEvent.setup()
     render(
