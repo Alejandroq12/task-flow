@@ -69,8 +69,8 @@ function Toast({ toast, paused, onDismiss }: ToastProps) {
   }, [toast.id, paused, onDismiss])
 
   return (
-    <div className="pointer-events-auto flex items-center gap-4 rounded-lg border-l-4 border-secondary-4 bg-neutral-3 py-2 pr-2 pl-4 text-body-m text-neutral-1 shadow-drop-large">
-      <p>{toast.message}</p>
+    <div className="pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-4 rounded-lg border-l-4 border-secondary-4 bg-neutral-3 py-2 pr-2 pl-4 text-body-m text-neutral-1 shadow-drop-large">
+      <p className="min-w-0 break-words">{toast.message}</p>
       <button
         type="button"
         aria-label="Dismiss notification"
