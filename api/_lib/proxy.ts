@@ -265,9 +265,11 @@ export async function proxyGraphqlRequest(
   try {
     body = await readBodyWithLimit(request, MAX_BODY_BYTES)
   } catch {
-    // The upload broke off midway (client aborted, connection reset) or is
-    // not UTF-8 text; answer in GraphQL shape rather than letting the
-    // platform turn it into a 500.
+    // A browser that went away mid-upload is no more worth a warning here
+    // than during the upstream call; nobody will read the answer either way.
+    if (request.signal.aborted) return graphqlError('The request was cancelled.', 499)
+    // The upload broke off midway (connection reset) or is not UTF-8 text;
+    // answer in GraphQL shape rather than letting the platform turn it into a 500.
     return reject(request, 400, 'body_unreadable', 'Could not read the request body.')
   }
   if (body === null) {

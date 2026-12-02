@@ -206,6 +206,32 @@ describe('proxyGraphqlRequest', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('does not log an upload the browser itself abandoned', async () => {
+    const controller = new AbortController()
+    const body = new ReadableStream<Uint8Array>({
+      start(stream) {
+        stream.enqueue(new TextEncoder().encode('{"query":'))
+        controller.abort()
+        stream.error(new Error('aborted'))
+      },
+    })
+    const request = new Request('https://taskflow.example/graphql', {
+      method: 'POST',
+      headers: {
+        origin: 'https://taskflow.example',
+        host: 'taskflow.example',
+        'content-type': 'application/json',
+      },
+      body,
+      duplex: 'half',
+      signal: controller.signal,
+    })
+    const response = await proxyGraphqlRequest(request, config)
+    expect(response.status).toBe(499)
+    expect(loggedEvents()).toEqual([])
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('answers 400 for a body that is not valid UTF-8', async () => {
     // 0xc3 0x28 is a truncated two-byte sequence, then `"}`.
     const prefix = new TextEncoder().encode('{"query":"')
