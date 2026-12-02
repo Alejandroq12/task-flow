@@ -15,17 +15,19 @@ import type { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-
  */
 type Documents = {
     "\n  query Tasks($input: FilterTaskInput!) {\n    tasks(input: $input) {\n      id\n      name\n      dueDate\n      pointEstimate\n      position\n      createdAt\n      status\n      tags\n      creator {\n        id\n      }\n      assignee {\n        id\n        fullName\n        avatar\n      }\n    }\n  }\n": typeof types.TasksDocument,
-    "\n  mutation CreateTask($input: CreateTaskInput!) {\n    createTask(input: $input) {\n      id\n      name\n      dueDate\n      pointEstimate\n      position\n      status\n      tags\n      assignee {\n        id\n        fullName\n        avatar\n      }\n    }\n  }\n": typeof types.CreateTaskDocument,
+    "\n  fragment TaskFields on Task {\n    id\n    name\n    dueDate\n    pointEstimate\n    position\n    status\n    tags\n    assignee {\n      id\n      fullName\n      avatar\n    }\n  }\n": typeof types.TaskFieldsFragmentDoc,
+    "\n  mutation CreateTask($input: CreateTaskInput!) {\n    createTask(input: $input) {\n      id\n      ...TaskFields\n    }\n  }\n": typeof types.CreateTaskDocument,
     "\n  query Users {\n    users {\n      id\n      fullName\n      avatar\n    }\n  }\n": typeof types.UsersDocument,
-    "\n  mutation UpdateTask($input: UpdateTaskInput!) {\n    updateTask(input: $input) {\n      id\n      name\n      dueDate\n      pointEstimate\n      position\n      status\n      tags\n      assignee {\n        id\n        fullName\n        avatar\n      }\n    }\n  }\n": typeof types.UpdateTaskDocument,
+    "\n  mutation UpdateTask($input: UpdateTaskInput!) {\n    updateTask(input: $input) {\n      id\n      ...TaskFields\n    }\n  }\n": typeof types.UpdateTaskDocument,
     "\n  mutation DeleteTask($input: DeleteTaskInput!) {\n    deleteTask(input: $input) {\n      id\n    }\n  }\n": typeof types.DeleteTaskDocument,
     "\n  query Profile {\n    profile {\n      id\n      fullName\n      email\n      type\n      avatar\n      createdAt\n      updatedAt\n    }\n  }\n": typeof types.ProfileDocument,
 };
 const documents: Documents = {
     "\n  query Tasks($input: FilterTaskInput!) {\n    tasks(input: $input) {\n      id\n      name\n      dueDate\n      pointEstimate\n      position\n      createdAt\n      status\n      tags\n      creator {\n        id\n      }\n      assignee {\n        id\n        fullName\n        avatar\n      }\n    }\n  }\n": types.TasksDocument,
-    "\n  mutation CreateTask($input: CreateTaskInput!) {\n    createTask(input: $input) {\n      id\n      name\n      dueDate\n      pointEstimate\n      position\n      status\n      tags\n      assignee {\n        id\n        fullName\n        avatar\n      }\n    }\n  }\n": types.CreateTaskDocument,
+    "\n  fragment TaskFields on Task {\n    id\n    name\n    dueDate\n    pointEstimate\n    position\n    status\n    tags\n    assignee {\n      id\n      fullName\n      avatar\n    }\n  }\n": types.TaskFieldsFragmentDoc,
+    "\n  mutation CreateTask($input: CreateTaskInput!) {\n    createTask(input: $input) {\n      id\n      ...TaskFields\n    }\n  }\n": types.CreateTaskDocument,
     "\n  query Users {\n    users {\n      id\n      fullName\n      avatar\n    }\n  }\n": types.UsersDocument,
-    "\n  mutation UpdateTask($input: UpdateTaskInput!) {\n    updateTask(input: $input) {\n      id\n      name\n      dueDate\n      pointEstimate\n      position\n      status\n      tags\n      assignee {\n        id\n        fullName\n        avatar\n      }\n    }\n  }\n": types.UpdateTaskDocument,
+    "\n  mutation UpdateTask($input: UpdateTaskInput!) {\n    updateTask(input: $input) {\n      id\n      ...TaskFields\n    }\n  }\n": types.UpdateTaskDocument,
     "\n  mutation DeleteTask($input: DeleteTaskInput!) {\n    deleteTask(input: $input) {\n      id\n    }\n  }\n": types.DeleteTaskDocument,
     "\n  query Profile {\n    profile {\n      id\n      fullName\n      email\n      type\n      avatar\n      createdAt\n      updatedAt\n    }\n  }\n": types.ProfileDocument,
 };
@@ -51,7 +53,11 @@ export function graphql(source: "\n  query Tasks($input: FilterTaskInput!) {\n  
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation CreateTask($input: CreateTaskInput!) {\n    createTask(input: $input) {\n      id\n      name\n      dueDate\n      pointEstimate\n      position\n      status\n      tags\n      assignee {\n        id\n        fullName\n        avatar\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateTask($input: CreateTaskInput!) {\n    createTask(input: $input) {\n      id\n      name\n      dueDate\n      pointEstimate\n      position\n      status\n      tags\n      assignee {\n        id\n        fullName\n        avatar\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  fragment TaskFields on Task {\n    id\n    name\n    dueDate\n    pointEstimate\n    position\n    status\n    tags\n    assignee {\n      id\n      fullName\n      avatar\n    }\n  }\n"): (typeof documents)["\n  fragment TaskFields on Task {\n    id\n    name\n    dueDate\n    pointEstimate\n    position\n    status\n    tags\n    assignee {\n      id\n      fullName\n      avatar\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreateTask($input: CreateTaskInput!) {\n    createTask(input: $input) {\n      id\n      ...TaskFields\n    }\n  }\n"): (typeof documents)["\n  mutation CreateTask($input: CreateTaskInput!) {\n    createTask(input: $input) {\n      id\n      ...TaskFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -59,7 +65,7 @@ export function graphql(source: "\n  query Users {\n    users {\n      id\n     
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation UpdateTask($input: UpdateTaskInput!) {\n    updateTask(input: $input) {\n      id\n      name\n      dueDate\n      pointEstimate\n      position\n      status\n      tags\n      assignee {\n        id\n        fullName\n        avatar\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateTask($input: UpdateTaskInput!) {\n    updateTask(input: $input) {\n      id\n      name\n      dueDate\n      pointEstimate\n      position\n      status\n      tags\n      assignee {\n        id\n        fullName\n        avatar\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  mutation UpdateTask($input: UpdateTaskInput!) {\n    updateTask(input: $input) {\n      id\n      ...TaskFields\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateTask($input: UpdateTaskInput!) {\n    updateTask(input: $input) {\n      id\n      ...TaskFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

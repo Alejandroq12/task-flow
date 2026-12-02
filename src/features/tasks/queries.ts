@@ -33,21 +33,32 @@ export const TasksDocument = graphql(`
   }
 `)
 
+/**
+ * Task fields returned by the create and update mutations. Selected through a
+ * fragment so both mutations stay in sync when a field is added.
+ */
+export const TaskFieldsFragment = graphql(`
+  fragment TaskFields on Task {
+    id
+    name
+    dueDate
+    pointEstimate
+    position
+    status
+    tags
+    assignee {
+      id
+      fullName
+      avatar
+    }
+  }
+`)
+
 export const CreateTaskDocument = graphql(`
   mutation CreateTask($input: CreateTaskInput!) {
     createTask(input: $input) {
       id
-      name
-      dueDate
-      pointEstimate
-      position
-      status
-      tags
-      assignee {
-        id
-        fullName
-        avatar
-      }
+      ...TaskFields
     }
   }
 `)
@@ -66,17 +77,7 @@ export const UpdateTaskDocument = graphql(`
   mutation UpdateTask($input: UpdateTaskInput!) {
     updateTask(input: $input) {
       id
-      name
-      dueDate
-      pointEstimate
-      position
-      status
-      tags
-      assignee {
-        id
-        fullName
-        avatar
-      }
+      ...TaskFields
     }
   }
 `)
