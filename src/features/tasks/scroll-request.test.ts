@@ -4,6 +4,7 @@ import {
   consumeScrollRequest,
   pendingScrollTarget,
   requestScrollToTask,
+  REVEAL_HIGHLIGHT_MS,
   useScrollToRequestedTask,
 } from '@/features/tasks/scroll-request'
 
@@ -90,6 +91,30 @@ describe('useScrollToRequestedTask', () => {
     })
     expect(scrollIntoView).not.toHaveBeenCalled()
     expect(pendingScrollTarget()).toBe('task-1')
+  })
+
+  it('marks the revealed element for a moment', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    const { ref } = trackedElement()
+    requestScrollToTask('task-1')
+    renderHook(() => {
+      useScrollToRequestedTask('task-1', ref)
+    })
+    expect(ref.current).toHaveAttribute('data-revealed')
+
+    vi.advanceTimersByTime(REVEAL_HIGHLIGHT_MS - 1)
+    expect(ref.current).toHaveAttribute('data-revealed')
+    vi.advanceTimersByTime(1)
+    expect(ref.current).not.toHaveAttribute('data-revealed')
+  })
+
+  it('does not mark elements of other tasks', () => {
+    const { ref } = trackedElement()
+    requestScrollToTask('task-1')
+    renderHook(() => {
+      useScrollToRequestedTask('task-2', ref)
+    })
+    expect(ref.current).not.toHaveAttribute('data-revealed')
   })
 
   it('scrolls only once across re-renders', () => {

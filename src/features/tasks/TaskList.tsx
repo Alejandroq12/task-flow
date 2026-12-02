@@ -1,7 +1,7 @@
 import { memo, useRef } from 'react'
 import { SectionToggle } from '@/features/tasks/SectionToggle'
 import { TaskActions } from '@/features/tasks/TaskActions'
-import { useScrollToRequestedTask } from '@/features/tasks/scroll-request'
+import { revealedOutline, useScrollToRequestedTask } from '@/features/tasks/scroll-request'
 import { useSectionExpanded } from '@/features/tasks/section-collapse'
 import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
 import { useToday } from '@/features/tasks/use-today'
@@ -76,7 +76,7 @@ const TaskRow = memo(function TaskRow({ task, index, today }: TaskRowProps) {
   useScrollToRequestedTask(task.id, rowRef)
 
   return (
-    <div ref={rowRef} role="row" className="flex">
+    <div ref={rowRef} role="row" className={`flex ${revealedOutline}`}>
       <div
         role="rowheader"
         className={`${cellBase} ${nameWidth} gap-2 border-l-4 pr-4 pl-9 ${toneBorder[due.tone]}`}

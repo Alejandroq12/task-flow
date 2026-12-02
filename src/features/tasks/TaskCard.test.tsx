@@ -114,6 +114,14 @@ describe('TaskCard', () => {
     render(<TaskCard task={assignedTask} />)
     expect(scrollIntoView).toHaveBeenCalledOnce()
   })
+
+  it('marks itself as revealed only when it is the task just created', () => {
+    requestScrollToTask(assignedTask.id)
+    render(<TaskCard task={unassignedTask} />)
+    expect(screen.getByRole('article', { name: 'Twitter' })).not.toHaveAttribute('data-revealed')
+    render(<TaskCard task={assignedTask} />)
+    expect(screen.getByRole('article', { name: 'Slack' })).toHaveAttribute('data-revealed')
+  })
 })
 
 describe('TaskCard across midnight', () => {

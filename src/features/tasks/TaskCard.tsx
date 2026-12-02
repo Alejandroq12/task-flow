@@ -10,7 +10,7 @@ import {
 } from '@/features/tasks/task-display'
 import { TaskActions } from '@/features/tasks/TaskActions'
 import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
-import { useScrollToRequestedTask } from '@/features/tasks/scroll-request'
+import { revealedOutline, useScrollToRequestedTask } from '@/features/tasks/scroll-request'
 import { useToday } from '@/features/tasks/use-today'
 import type { ApiTask } from '@/features/tasks/types'
 
@@ -38,7 +38,7 @@ export const TaskCard = memo(function TaskCard({ task }: { task: ApiTask }) {
     <article
       ref={cardRef}
       aria-labelledby={headingId}
-      className="flex animate-card-in flex-col gap-4 rounded-lg bg-neutral-4 p-4"
+      className={`flex animate-card-in flex-col gap-4 rounded-lg bg-neutral-4 p-4 ${revealedOutline}`}
     >
       <div className="flex h-8 items-center gap-2">
         <h3

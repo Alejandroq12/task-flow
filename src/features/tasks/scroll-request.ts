@@ -34,14 +34,33 @@ export function consumeScrollRequest(id: string): boolean {
   return fresh
 }
 
+/** How long a revealed card or row stays marked with `data-revealed`. */
+export const REVEAL_HIGHLIGHT_MS = 2_000
+
+/**
+ * Classes outlining a card or row while it is marked as revealed. Drawn inside
+ * its edges, where the scroll container cannot clip it and the next row cannot
+ * paint over it.
+ */
+export const revealedOutline =
+  'data-revealed:outline-2 data-revealed:-outline-offset-2 data-revealed:outline-primary-4'
+
 /**
  * Scrolls the card or row in `ref` to the middle of its scroll container when
- * it renders the task the create flow asked to reveal; does nothing otherwise.
+ * it renders the task the create flow asked to reveal, and marks it with
+ * `data-revealed` for a moment so the eye can find it; does nothing otherwise.
  */
-export function useScrollToRequestedTask(id: string, ref: RefObject<Element | null>): void {
+export function useScrollToRequestedTask(id: string, ref: RefObject<HTMLElement | null>): void {
   useEffect(() => {
-    if (consumeScrollRequest(id)) {
-      ref.current?.scrollIntoView({ block: 'center', inline: 'nearest' })
-    }
+    if (!consumeScrollRequest(id)) return
+    const element = ref.current
+    if (element === null) return
+    element.scrollIntoView({ block: 'center', inline: 'nearest' })
+    element.dataset.revealed = ''
+    // Deliberately not cleared by a cleanup: the request is consumed once, so
+    // an effect re-run (StrictMode) could not put the highlight back.
+    setTimeout(() => {
+      delete element.dataset.revealed
+    }, REVEAL_HIGHLIGHT_MS)
   }, [id, ref])
 }
