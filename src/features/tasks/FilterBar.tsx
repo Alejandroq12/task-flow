@@ -1,10 +1,11 @@
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
 import { usersQueryOptions } from '@/features/tasks/queries'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
+import { FilterChip, FilterOption } from '@/features/tasks/filter-chip'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
 import {
   POINT_ESTIMATES,
@@ -29,17 +30,6 @@ import type { TaskTag } from '@/graphql/generated/graphql'
 /** Every filter except the header's free-text search has a chip with a panel. */
 type MenuName = Exclude<FilterParamKey, 'q'>
 
-const chipClasses = (active: boolean) =>
-  `flex items-center gap-2 rounded px-4 py-1 text-body-m whitespace-nowrap ${
-    active ? 'bg-neutral-2/10 font-semibold text-neutral-1' : 'text-neutral-2'
-  }`
-
-/** Panel option; the selected one is bold so the current filter is visible at a glance. */
-const optionClasses = (selected: boolean) =>
-  `flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${
-    selected ? 'font-semibold' : ''
-  }`
-
 /** Chip label for a YYYY-MM-DD day, e.g. "Aug. 6 2026" (no stray dot after "May"). */
 const formatDay = (day: string) => {
   const date = new Date(`${day}T12:00:00`)
@@ -47,41 +37,6 @@ const formatDay = (day: string) => {
   const long = date.toLocaleDateString('en-US', { month: 'long' })
   const month = short === long ? short : `${short}.`
   return `${month} ${String(date.getDate())} ${String(date.getFullYear())}`
-}
-
-interface FilterChipProps {
-  /** Filter name, announced before the selected value so it keeps its context. */
-  name: string
-  /** Visible chip text: the selected value, or the filter name when unset. */
-  label: string
-  active: boolean
-  /** Only the due-date picker is a real popup; the option lists are disclosures. */
-  popup?: 'dialog'
-  expanded: boolean
-  onToggle: () => void
-  /** Popup content, rendered only while the chip is expanded. */
-  children: ReactNode
-}
-
-function FilterChip({ name, label, active, popup, expanded, onToggle, children }: FilterChipProps) {
-  const panelId = useId()
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        aria-haspopup={popup}
-        aria-expanded={expanded}
-        aria-controls={expanded ? panelId : undefined}
-        onClick={onToggle}
-        className={chipClasses(active)}
-      >
-        {active && <span className="sr-only">{name}: </span>}
-        {label}
-      </button>
-      {/* A static wrapper: absolutely positioned panels still anchor to the chip. */}
-      {expanded && <div id={panelId}>{children}</div>}
-    </div>
-  )
 }
 
 /** Sets a filter param, removing it entirely when the value is empty. */
@@ -203,17 +158,15 @@ export function FilterBar() {
       >
         <MenuPanel title="Status" className="w-max min-w-40">
           {STATUS_COLUMNS.map((column) => (
-            <button
+            <FilterOption
               key={column.status}
-              type="button"
-              aria-pressed={column.status === status}
-              onClick={() => {
+              selected={column.status === status}
+              onSelect={() => {
                 setParam('status', column.status === status ? null : column.status)
               }}
-              className={optionClasses(column.status === status)}
             >
               {column.title}
-            </button>
+            </FilterOption>
           ))}
         </MenuPanel>
       </FilterChip>
@@ -228,17 +181,15 @@ export function FilterBar() {
       >
         <MenuPanel title="Estimate" className="w-max min-w-31">
           {POINT_ESTIMATES.map((option) => (
-            <button
+            <FilterOption
               key={option}
-              type="button"
-              aria-pressed={option === estimate}
-              onClick={() => {
+              selected={option === estimate}
+              onSelect={() => {
                 setParam('estimate', option === estimate ? null : option)
               }}
-              className={optionClasses(option === estimate)}
             >
               {pointsLabel(option)}
-            </button>
+            </FilterOption>
           ))}
         </MenuPanel>
       </FilterChip>
@@ -257,17 +208,15 @@ export function FilterBar() {
       >
         <MenuPanel title="Tags" className="w-max min-w-40">
           {TASK_TAGS.map((tag) => (
-            <button
+            <FilterOption
               key={tag}
-              type="button"
-              aria-pressed={selectedTags.includes(tag)}
-              onClick={() => {
+              selected={selectedTags.includes(tag)}
+              onSelect={() => {
                 toggleTag(tag)
               }}
-              className={optionClasses(selectedTags.includes(tag))}
             >
               {TAG_META[tag].label}
-            </button>
+            </FilterOption>
           ))}
         </MenuPanel>
       </FilterChip>
@@ -330,14 +279,13 @@ export function FilterBar() {
             <p className="px-4 py-2 text-body-m text-neutral-2">No users found.</p>
           )}
           {(users.data?.users ?? []).map((user) => (
-            <button
+            <FilterOption
               key={user.id}
-              type="button"
-              aria-pressed={user.id === owner}
-              onClick={() => {
+              selected={user.id === owner}
+              onSelect={() => {
                 setParam('owner', user.id === owner ? null : user.id)
               }}
-              className={`h-14 ${optionClasses(user.id === owner)}`}
+              className="h-14"
             >
               <img
                 className="size-8 rounded-full"
@@ -345,7 +293,7 @@ export function FilterBar() {
                 alt=""
               />
               {user.fullName}
-            </button>
+            </FilterOption>
           ))}
         </MenuPanel>
       </FilterChip>
