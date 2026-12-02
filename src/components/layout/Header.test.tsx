@@ -7,6 +7,7 @@ import avatarUrl from '@/assets/avatar.png'
 import { Header } from '@/components/layout/Header'
 import { NotificationsProvider } from '@/components/ui/notifications'
 import { makeFixtureProfile, tasksRequestMock } from '@/test/fixtures'
+import { stubMatchMedia } from '@/test/match-media'
 
 vi.mock('@/lib/graphql-client', () => ({
   graphqlClient: { request: vi.fn() },
@@ -20,11 +21,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
 })
-
-/** Makes every media query match, as on a desktop-width viewport. */
-function stubDesktopViewport() {
-  vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })))
-}
 
 function LocationProbe() {
   return <output data-testid="search">{useLocation().search}</output>
@@ -90,7 +86,8 @@ describe('Header search', () => {
 
   it('leaves focus in the always-visible field on Escape at desktop width', async () => {
     const user = userEvent.setup()
-    stubDesktopViewport()
+    // Every media query matches, as on a desktop-width viewport.
+    stubMatchMedia(true)
     renderHeader('/?q=slack')
     searchField().focus()
     await user.keyboard('{Escape}')
