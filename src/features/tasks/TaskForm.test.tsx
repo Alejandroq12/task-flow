@@ -191,6 +191,39 @@ describe('TaskForm', () => {
     expect(screen.queryByText('A task title is required.')).not.toBeInTheDocument()
   })
 
+  it('updates the list as fields are fixed after a blocked submit', async () => {
+    const { user } = renderForm()
+    const submit = submitButton()
+    if (submit === undefined) throw new Error('submit button missing')
+    const name = screen.getByRole('textbox', { name: 'Task name' })
+
+    await user.click(submit)
+    await user.type(name, 'Slack')
+
+    const alert = screen.getByRole('alert')
+    expect(within(alert).queryByText('A task title is required.')).not.toBeInTheDocument()
+    expect(within(alert).getByText('An estimate is required.')).toBeInTheDocument()
+    expect(name).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('shows the save error for a valid form', () => {
+    renderForm({
+      isError: true,
+      initialValues: { ...emptyValues, name: 'Slack', estimate: 'TWO', dueDate: '2026-08-10' },
+    })
+
+    expect(screen.getByRole('alert')).toHaveTextContent('The task could not be created.')
+  })
+
+  it('shows no alert before the first submit', async () => {
+    const { user } = renderForm()
+
+    await user.type(screen.getByRole('textbox', { name: 'Task name' }), 'Slack')
+    await user.clear(screen.getByRole('textbox', { name: 'Task name' }))
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   describe('focuses the first field to fix on submit', () => {
     it('starts with the title', async () => {
       const { user } = renderForm()
