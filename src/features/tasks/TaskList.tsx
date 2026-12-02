@@ -39,7 +39,7 @@ const HEADERS = [
   { label: 'Estimate', className: `${estimateWidth} px-4` },
   { label: 'Task Assign Name', className: `${assigneeWidth} px-4` },
   { label: 'Due Date', className: `${dueWidth} px-4` },
-  { label: '', className: `${actionsWidth} rounded-r` },
+  { label: 'Actions', className: `${actionsWidth} rounded-r`, hidden: true },
 ]
 
 const titleCase = (label: string) => label.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
@@ -97,12 +97,16 @@ export function TaskList({ columns }: { columns: BoardColumn[] }) {
     <div className="min-h-0 flex-1 overflow-auto">
       <div className="flex min-w-239 flex-col gap-4">
         <div className="flex">
-          {HEADERS.map((header, index) => (
+          {HEADERS.map((header) => (
             <div
-              key={index}
+              key={header.label}
               className={`${cellBase} ${header.className} text-body-m text-neutral-1`}
             >
-              {header.label}
+              {header.hidden === true ? (
+                <span className="sr-only">{header.label}</span>
+              ) : (
+                header.label
+              )}
             </div>
           ))}
         </div>
