@@ -171,4 +171,39 @@ describe('TaskForm', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('The task could not be created.')
     expect(screen.queryByText('A task title is required.')).not.toBeInTheDocument()
   })
+
+  describe('focuses the first field to fix on submit', () => {
+    it('starts with the title', async () => {
+      const { user } = renderForm()
+      const name = screen.getByRole('textbox', { name: 'Task name' })
+      const submit = submitButton()
+      if (submit === undefined) throw new Error('submit button missing')
+
+      await user.click(submit)
+
+      expect(name).toHaveFocus()
+    })
+
+    it('moves on to the estimate once the title is filled', async () => {
+      const { user } = renderForm({ initialValues: { ...emptyValues, name: 'Slack' } })
+      const submit = submitButton()
+      if (submit === undefined) throw new Error('submit button missing')
+
+      await user.click(submit)
+
+      expect(screen.getByRole('button', { name: 'Estimate' })).toHaveFocus()
+    })
+
+    it('moves on to the due date once the estimate is chosen', async () => {
+      const { user } = renderForm({
+        initialValues: { ...emptyValues, name: 'Slack', estimate: 'TWO' },
+      })
+      const submit = submitButton()
+      if (submit === undefined) throw new Error('submit button missing')
+
+      await user.click(submit)
+
+      expect(screen.getByRole('button', { name: 'Due Date' })).toHaveFocus()
+    })
+  })
 })

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
@@ -87,7 +87,8 @@ export function TaskForm({
   const [openMenu, setOpenMenu] = useState<MenuName>(null)
   const [showValidation, setShowValidation] = useState(false)
   const errorId = useId()
-  const nameRef = useRef<HTMLInputElement>(null)
+  const fieldIdPrefix = useId()
+  const fieldId = (field: TaskFormField) => `${fieldIdPrefix}-${field}`
 
   const users = useQuery(usersQueryOptions)
 
@@ -117,8 +118,7 @@ export function TaskForm({
         : 'Unknown assignee'
   const values = { name, estimate, assigneeId, tags, dueDate, status, position }
   const issues = validateTaskForm(values, { checkPosition: showPosition })
-  const isInvalid = (field: TaskFormField) =>
-    issues.some((issue) => issue.field === field)
+  const isInvalid = (field: TaskFormField) => issues.some((issue) => issue.field === field)
   const canSubmit = issues.length === 0
   // Problems are listed only once a submit has asked for them, so a title
   // cleared after a failed save keeps showing the save error, not the checklist.
@@ -134,7 +134,9 @@ export function TaskForm({
     if (isPending) return
     if (!canSubmit || estimate === null) {
       setShowValidation(true)
-      if (isInvalid('name')) nameRef.current?.focus()
+      // Take the user straight to the first field to fix, in form order.
+      const [firstIssue] = issues
+      if (firstIssue !== undefined) document.getElementById(fieldId(firstIssue.field))?.focus()
       return
     }
     onSubmit({ ...values, name: name.trim(), estimate })
@@ -204,7 +206,7 @@ export function TaskForm({
           </button>
         </div>
         <input
-          ref={nameRef}
+          id={fieldId('name')}
           autoFocus
           aria-label="Task name"
           aria-required="true"
@@ -223,6 +225,7 @@ export function TaskForm({
         <div className="flex flex-col items-stretch gap-4 lg:flex-row lg:flex-wrap lg:items-center">
           <PopoverField
             className="order-1"
+            triggerId={fieldId('estimate')}
             triggerLabel={estimate === null ? undefined : `Estimate: ${pointsLabel(estimate)}`}
             isOpen={openMenu === 'estimate'}
             onFocusLeave={closeMenu}
@@ -410,6 +413,7 @@ export function TaskForm({
           <PopoverField
             className="order-4"
             haspopup="dialog"
+            triggerId={fieldId('dueDate')}
             triggerLabel={dueDate === '' ? undefined : `Due date: ${formatDue(dueDate)}`}
             isOpen={openMenu === 'date'}
             onFocusLeave={closeMenu}
@@ -480,6 +484,7 @@ export function TaskForm({
             <label className="order-6 flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto">
               Position
               <input
+                id={fieldId('position')}
                 type="number"
                 min="0"
                 max={MAX_POSITION}

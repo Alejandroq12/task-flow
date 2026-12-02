@@ -28,6 +28,8 @@ interface PopoverFieldProps {
   className: string
   /** Classes for the trigger button; they change with the field's empty/filled state. */
   triggerClassName: string
+  /** Id for the trigger button, so the form can move focus to it. */
+  triggerId?: string
   /**
    * Set to 'dialog' when the popover is a dialog. Option panels are plain groups
    * of buttons (a disclosure), so they must not claim to be listboxes.
@@ -55,6 +57,7 @@ interface PopoverFieldProps {
 export function PopoverField({
   className,
   triggerClassName,
+  triggerId,
   haspopup,
   isOpen,
   onToggle,
@@ -88,6 +91,7 @@ export function PopoverField({
     <div className={`relative ${className}`} onBlur={handleBlur}>
       <button
         ref={triggerRef}
+        id={triggerId}
         type="button"
         aria-label={triggerLabel}
         aria-haspopup={haspopup}
