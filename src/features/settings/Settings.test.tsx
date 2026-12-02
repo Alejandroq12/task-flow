@@ -59,6 +59,14 @@ describe('Settings', () => {
     expect(card.getByText('March 20, 2026')).toHaveAttribute('datetime', UPDATED_AT)
   })
 
+  it('names the card after the email when the full name is blank', async () => {
+    mockProfile({ fullName: '   ' })
+    renderSettings()
+    const card = within(await screen.findByRole('region', { name: 'Profile' }))
+    expect(card.getByRole('heading', { level: 2, name: 'julio@example.com' })).toBeInTheDocument()
+    expect(card.getByText('Not set')).toBeInTheDocument()
+  })
+
   it('labels an admin account', async () => {
     mockProfile({ type: 'ADMIN' })
     renderSettings()

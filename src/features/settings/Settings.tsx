@@ -92,6 +92,7 @@ function ProfileAvatar({ src }: { src: string }) {
 }
 
 function ProfileCard({ user }: { user: ProfileQuery['profile'] }) {
+  const fullName = user.fullName.trim()
   return (
     <section
       aria-label="Profile"
@@ -100,12 +101,17 @@ function ProfileCard({ user }: { user: ProfileQuery['profile'] }) {
       <div className="flex items-center gap-4">
         <ProfileAvatar src={avatarSrc(user.avatar) ?? avatarUrl} />
         <div className="min-w-0">
-          <h2 className="truncate text-body-xl font-semibold text-neutral-1">{user.fullName}</h2>
+          {/* A blank name would leave an empty heading; the email still identifies the account. */}
+          <h2 className="truncate text-body-xl font-semibold text-neutral-1">
+            {fullName || user.email}
+          </h2>
           <p className="truncate text-body-m text-neutral-2">{user.email}</p>
         </div>
       </div>
       <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-        <ProfileField label="Full name">{user.fullName}</ProfileField>
+        <ProfileField label="Full name" muted={!fullName}>
+          {fullName || 'Not set'}
+        </ProfileField>
         <ProfileField label="Email">{user.email}</ProfileField>
         <ProfileField label="Type">
           <span className="rounded bg-neutral-2/10 px-4 py-1 font-semibold">
