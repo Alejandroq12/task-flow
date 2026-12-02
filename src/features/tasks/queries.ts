@@ -35,13 +35,19 @@ export const TasksDocument = graphql(`
   }
 `)
 
-/** Query options for one filtered task list. */
+/** Query options for one filtered task list, resolving to the matching tasks. */
 export function tasksQueryOptions(input: FilterTaskInput) {
+  const { ownerId } = input
   return queryOptions({
     queryKey: taskKeys.list(input),
     // Pass the signal so a request superseded by a newer search is aborted.
     queryFn: ({ signal }) =>
       graphqlClient.request({ document: TasksDocument, variables: { input }, signal }),
+    // The API accepts ownerId but ignores it, so the owner filter is applied here.
+    select: ({ tasks }) =>
+      ownerId === undefined || ownerId === null
+        ? tasks
+        : tasks.filter((task) => task.creator.id === ownerId),
   })
 }
 

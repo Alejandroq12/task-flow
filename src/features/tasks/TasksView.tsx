@@ -45,7 +45,13 @@ interface TasksViewProps {
 }
 
 export function TasksView({ input = {}, layout = 'grid', filtered = false }: TasksViewProps) {
-  const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
+  const {
+    data: tasks,
+    isPending,
+    isError,
+    isPlaceholderData,
+    refetch,
+  } = useQuery({
     ...tasksQueryOptions(input),
     // Keep showing the current board while a new search/filter loads instead
     // of flashing the skeleton on every change.
@@ -64,11 +70,6 @@ export function TasksView({ input = {}, layout = 'grid', filtered = false }: Tas
       />
     )
   }
-
-  const tasks =
-    input.ownerId !== undefined && input.ownerId !== null
-      ? data.tasks.filter((task) => task.creator.id === input.ownerId)
-      : data.tasks
 
   const columns = groupTasksByStatus(tasks)
 
