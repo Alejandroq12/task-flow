@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
 import { useProfile } from '@/lib/profile'
@@ -30,6 +31,22 @@ function ProfileSkeleton() {
   )
 }
 
+interface ProfileFieldProps {
+  label: string
+  children: ReactNode
+  /** Dims the value, for placeholders such as an unset field. */
+  muted?: boolean
+}
+
+function ProfileField({ label, children, muted = false }: ProfileFieldProps) {
+  return (
+    <div className="flex flex-col gap-1">
+      <dt className="text-body-s text-neutral-2">{label}</dt>
+      <dd className={`text-body-m ${muted ? 'text-neutral-2' : 'text-neutral-1'}`}>{children}</dd>
+    </div>
+  )
+}
+
 function ProfileCard({ user }: { user: ProfileQuery['profile'] }) {
   return (
     <section
@@ -44,34 +61,18 @@ function ProfileCard({ user }: { user: ProfileQuery['profile'] }) {
         </div>
       </div>
       <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <dt className="text-body-s text-neutral-2">Full name</dt>
-          <dd className="text-body-m text-neutral-1">{user.fullName}</dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="text-body-s text-neutral-2">Email</dt>
-          <dd className="text-body-m text-neutral-1">{user.email}</dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="text-body-s text-neutral-2">Type</dt>
-          <dd>
-            <span className="rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1">
-              {titleCase(user.type)}
-            </span>
-          </dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="text-body-s text-neutral-2">Position</dt>
-          <dd className="text-body-m text-neutral-2">Not provided by the API</dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="text-body-s text-neutral-2">Created at</dt>
-          <dd className="text-body-m text-neutral-1">{formatDate(user.createdAt)}</dd>
-        </div>
-        <div className="flex flex-col gap-1">
-          <dt className="text-body-s text-neutral-2">Updated at</dt>
-          <dd className="text-body-m text-neutral-1">{formatDate(user.updatedAt)}</dd>
-        </div>
+        <ProfileField label="Full name">{user.fullName}</ProfileField>
+        <ProfileField label="Email">{user.email}</ProfileField>
+        <ProfileField label="Type">
+          <span className="rounded bg-neutral-2/10 px-4 py-1 font-semibold">
+            {titleCase(user.type)}
+          </span>
+        </ProfileField>
+        <ProfileField label="Position" muted>
+          Not provided by the API
+        </ProfileField>
+        <ProfileField label="Created at">{formatDate(user.createdAt)}</ProfileField>
+        <ProfileField label="Updated at">{formatDate(user.updatedAt)}</ProfileField>
       </dl>
     </section>
   )
