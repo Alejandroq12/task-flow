@@ -3,6 +3,18 @@ import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'rea
 const FOCUSABLE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]'
 
 /**
+ * Controls Tab can reach inside `container`, in DOM order. `:disabled` also
+ * covers controls inside a disabled `<fieldset>`; any negative tabindex takes
+ * an element out of the sequence; elements without boxes (hidden, display:
+ * none) are skipped.
+ */
+function tabbables(container: HTMLElement): HTMLElement[] {
+  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
+    (el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0,
+  )
+}
+
+/**
  * Modal keyboard behaviour for a dialog rendered while mounted.
  *
  * - Calls `onEscape` when Escape is pressed anywhere in the window.
@@ -54,9 +66,7 @@ export function useDialogFocus(onEscape: () => void) {
 
   const trapFocus = (event: ReactKeyboardEvent) => {
     if (event.key !== 'Tab' || containerRef.current === null) return
-    const focusables = [...containerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)]
-      .filter((el) => el.tabIndex !== -1 && !el.hasAttribute('disabled'))
-      .filter((el) => el.getClientRects().length > 0)
+    const focusables = tabbables(containerRef.current)
     const first = focusables.at(0)
     const last = focusables.at(-1)
     if (first === undefined || last === undefined) return

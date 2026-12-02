@@ -1,6 +1,8 @@
 import { StrictMode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 
 function Dialog({ onEscape }: { onEscape: () => void }) {
@@ -93,5 +95,84 @@ describe('useDialogFocus', () => {
     unmount()
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(onEscape).not.toHaveBeenCalled()
+  })
+})
+
+function TrapDialog({ children }: { children: ReactNode }) {
+  const { containerRef, trapFocus } = useDialogFocus(vi.fn())
+  return (
+    <div ref={containerRef} onKeyDown={trapFocus}>
+      {children}
+    </div>
+  )
+}
+
+describe('useDialogFocus Tab cycle', () => {
+  beforeEach(() => {
+    // jsdom does no layout, so every element reports no boxes; give them one
+    // so the trap treats them as visible.
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([
+      new DOMRect(0, 0, 10, 10),
+    ] as unknown as DOMRectList)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('wraps Tab from the last control to the first', async () => {
+    const user = userEvent.setup()
+    render(
+      <TrapDialog>
+        <button type="button">first</button>
+        <button type="button">last</button>
+      </TrapDialog>,
+    )
+    screen.getByRole('button', { name: 'last' }).focus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
+  })
+
+  it('wraps Shift+Tab from the first control to the last', async () => {
+    const user = userEvent.setup()
+    render(
+      <TrapDialog>
+        <button type="button">first</button>
+        <button type="button">last</button>
+      </TrapDialog>,
+    )
+    screen.getByRole('button', { name: 'first' }).focus()
+    await user.tab({ shift: true })
+    expect(screen.getByRole('button', { name: 'last' })).toHaveFocus()
+  })
+
+  it('treats controls in a disabled fieldset as outside the cycle', async () => {
+    const user = userEvent.setup()
+    render(
+      <TrapDialog>
+        <button type="button">first</button>
+        <button type="button">middle</button>
+        <fieldset disabled>
+          <button type="button">locked</button>
+        </fieldset>
+      </TrapDialog>,
+    )
+    screen.getByRole('button', { name: 'middle' }).focus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
+  })
+
+  it('re-enters the cycle from an element focused outside it', async () => {
+    const user = userEvent.setup()
+    render(
+      <TrapDialog>
+        <h2 tabIndex={-1}>heading</h2>
+        <button type="button">first</button>
+        <button type="button">last</button>
+      </TrapDialog>,
+    )
+    screen.getByRole('heading', { name: 'heading' }).focus()
+    await user.tab({ shift: true })
+    expect(screen.getByRole('button', { name: 'last' })).toHaveFocus()
   })
 })
