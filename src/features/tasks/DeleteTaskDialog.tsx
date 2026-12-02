@@ -24,8 +24,9 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
   })
 
   const isPending = deleteTask.isPending
-  // A delete waiting for the connection lives only in this tab; reloading or
-  // closing it would silently drop the delete the user asked for.
+  // Leaving while the dialog waits would cut the delete short or, offline,
+  // drop it unsent. Once the dialog is closed TasksPage keeps guarding a
+  // queued delete; this also covers a request still in flight online.
   useUnloadGuard(isPending)
 
   // A delete waiting for the connection is queued, not in flight: it is sent
