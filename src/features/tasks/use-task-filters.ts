@@ -25,7 +25,7 @@ export function useTaskFilters(): TaskFilters {
   const parsed = filterInputFromParams(searchParams)
   const inputKey = JSON.stringify(parsed)
   const input = useMemo(() => JSON.parse(inputKey) as FilterTaskInput, [inputKey])
-  // Same rule as hasActiveFilters, read off the input already parsed above.
+  // Same rule as countActiveFilters, read off the input already parsed above.
   const filtered = Object.keys(parsed).length > 0
   const sort = parseSortParam(searchParams)
   return useMemo(() => ({ input, filtered, sort }), [input, filtered, sort])

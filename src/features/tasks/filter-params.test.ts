@@ -3,7 +3,6 @@ import {
   countActiveFilters,
   FILTER_PARAM_KEYS,
   filterInputFromParams,
-  hasActiveFilters,
   parseDueParam,
   parseEstimateParam,
   parseOwnerParam,
@@ -113,7 +112,7 @@ describe('parseSortParam', () => {
   })
 
   it('is not a filter: it neither narrows the query nor gets cleared with filters', () => {
-    expect(hasActiveFilters(params('sort=name'))).toBe(false)
+    expect(countActiveFilters(params('sort=name'))).toBe(0)
     expect(filterInputFromParams(params('sort=name'))).toEqual({})
     expect(FILTER_PARAM_KEYS).not.toContain('sort')
   })
@@ -160,6 +159,10 @@ describe('countActiveFilters', () => {
     expect(countActiveFilters(params(''))).toBe(0)
   })
 
+  it('is zero when no param narrows the query', () => {
+    expect(countActiveFilters(params('q=%20%20&status=NOPE&layout=grid'))).toBe(0)
+  })
+
   it('counts each filter that narrows the query once', () => {
     expect(
       countActiveFilters(
@@ -170,20 +173,6 @@ describe('countActiveFilters', () => {
 
   it('skips ignored values, the sort order and unrelated params', () => {
     expect(countActiveFilters(params('q=%20&status=NOPE&tags=IOS&sort=name&layout=grid'))).toBe(1)
-  })
-})
-
-describe('hasActiveFilters', () => {
-  it('is false without params', () => {
-    expect(hasActiveFilters(params(''))).toBe(false)
-  })
-
-  it('ignores params that do not narrow the query', () => {
-    expect(hasActiveFilters(params('q=%20%20&status=NOPE&layout=grid'))).toBe(false)
-  })
-
-  it('is true when any valid filter is set', () => {
-    expect(hasActiveFilters(params('estimate=ONE'))).toBe(true)
   })
 })
 
@@ -198,13 +187,13 @@ describe('FILTER_PARAM_KEYS', () => {
   ]
 
   it.each(singleFilters)('%s narrows the query on its own', (query) => {
-    expect(hasActiveFilters(params(query))).toBe(true)
+    expect(countActiveFilters(params(query))).toBe(1)
   })
 
   it('lists every param the parser reads, so clearing them removes all filters', () => {
     const all = params(singleFilters.join('&'))
     for (const key of FILTER_PARAM_KEYS) all.delete(key)
-    expect(hasActiveFilters(all)).toBe(false)
+    expect(countActiveFilters(all)).toBe(0)
     expect(all.toString()).toBe('')
   })
 })
