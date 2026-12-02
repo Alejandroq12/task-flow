@@ -97,6 +97,17 @@ describe('hasUnsavedChanges', () => {
     expect(hasUnsavedChanges(validValues, { ...validValues, ...change })).toBe(true)
   })
 
+  it('ignores how the same position is written', () => {
+    expect(hasUnsavedChanges(validValues, { ...validValues, position: '03' })).toBe(false)
+    expect(hasUnsavedChanges(validValues, { ...validValues, position: ' 3 ' })).toBe(false)
+  })
+
+  it('notices a cleared position', () => {
+    expect(
+      hasUnsavedChanges({ ...validValues, position: '0' }, { ...validValues, position: '' }),
+    ).toBe(true)
+  })
+
   it('notices a swapped tag even when the count is unchanged', () => {
     expect(
       hasUnsavedChanges({ ...validValues, tags: ['IOS'] }, { ...validValues, tags: ['REACT'] }),

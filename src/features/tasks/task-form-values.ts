@@ -73,9 +73,17 @@ export function formatDue(iso: string): string {
   return date === null ? iso : formatDueDay(date)
 }
 
+/** Whether two position inputs hold the same number, e.g. "7" and "07". */
+function samePosition(a: string, b: string): boolean {
+  if (a.trim() === b.trim()) return true
+  // Number('') is 0, so a blank input never equals a real position.
+  return a.trim() !== '' && b.trim() !== '' && Number(a) === Number(b)
+}
+
 /**
- * Whether closing the form would throw away edits. Whitespace around the title
- * and the order of tags do not count as changes.
+ * Whether closing the form would throw away edits. Whitespace around the title,
+ * the order of tags and how a position is written ("07" for 7) do not count as
+ * changes, matching what a save would send.
  */
 export function hasUnsavedChanges(initial: TaskFormValues, current: TaskFormValues): boolean {
   return (
@@ -84,7 +92,7 @@ export function hasUnsavedChanges(initial: TaskFormValues, current: TaskFormValu
     current.assigneeId !== initial.assigneeId ||
     current.dueDate !== initial.dueDate ||
     current.status !== initial.status ||
-    current.position !== initial.position ||
+    !samePosition(current.position, initial.position) ||
     current.tags.length !== initial.tags.length ||
     current.tags.some((tag) => !initial.tags.includes(tag))
   )
