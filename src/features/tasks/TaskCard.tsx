@@ -1,6 +1,4 @@
 import { memo, useEffect, useRef } from 'react'
-import avatarUrl from '@/assets/avatar.png'
-import { avatarSrc } from '@/lib/avatar'
 import { AlarmIcon } from '@/features/tasks/icons'
 import {
   dueInfo,
@@ -10,6 +8,7 @@ import {
   type DueTone,
 } from '@/features/tasks/task-display'
 import { TaskActions } from '@/features/tasks/TaskActions'
+import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
 import { consumeScrollRequest } from '@/features/tasks/scroll-request'
 import type { ApiTask } from '@/features/tasks/types'
 
@@ -72,9 +71,8 @@ export const TaskCard = memo(function TaskCard({ task }: { task: ApiTask }) {
         </ul>
       )}
       <div className="flex items-center">
-        <img
-          className="size-8 rounded-full"
-          src={avatarSrc(task.assignee?.avatar) ?? avatarUrl}
+        <AssigneeAvatar
+          avatar={task.assignee?.avatar}
           alt={task.assignee ? `Assigned to ${task.assignee.fullName}` : 'Unassigned'}
         />
       </div>

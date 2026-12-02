@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import avatarUrl from '@/assets/avatar.png'
-import { avatarSrc } from '@/lib/avatar'
 import { CaretDownIcon } from '@/features/tasks/icons'
 import { TaskActions } from '@/features/tasks/TaskActions'
+import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
 import {
   dueInfo,
   pointsLabel,
@@ -84,11 +83,7 @@ function TaskRow({ task, index, now }: { task: ApiTask; index: number; now: Date
         <span className="text-body-m text-neutral-1">{pointsLabel(task.pointEstimate)}</span>
       </div>
       <div role="cell" className={`${cellBase} ${assigneeWidth} gap-2 pr-4 pl-2`}>
-        <img
-          className="size-8 rounded-full"
-          src={avatarSrc(task.assignee?.avatar) ?? avatarUrl}
-          alt=""
-        />
+        <AssigneeAvatar avatar={task.assignee?.avatar} alt="" />
         <span
           title={task.assignee?.fullName}
           className={`truncate text-body-m ${task.assignee === null ? 'text-neutral-2' : 'text-neutral-1'}`}
