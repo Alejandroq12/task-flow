@@ -58,4 +58,31 @@ describe('RouteError', () => {
       await screen.findByRole('heading', { level: 1, name: '404 Not Found' }),
     ).toBeInTheDocument()
   })
+
+  it('names only the status code when the response has no status text', async () => {
+    const router = createMemoryRouter([
+      {
+        path: '/',
+        loader: () => {
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router expects thrown Responses
+          throw new Response(null, { status: 503 })
+        },
+        element: <p>unreachable</p>,
+        errorElement: <RouteError />,
+      },
+    ])
+    render(<RouterProvider router={router} />)
+    expect(await screen.findByRole('heading', { level: 1, name: '503' })).toBeInTheDocument()
+    expect(document.title).toMatch(/^503 · /)
+  })
+
+  it('flags the error in the tab title', () => {
+    renderRouteThatThrows(<Boom />)
+    expect(document.title).toMatch(/^Error · /)
+  })
+
+  it('includes the stack behind a disclosure in development', () => {
+    renderRouteThatThrows(<Boom />)
+    expect(screen.getByText(/error details/i).closest('details')).toHaveTextContent('Error: boom')
+  })
 })
