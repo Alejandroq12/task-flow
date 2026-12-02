@@ -226,6 +226,58 @@ describe('proxyGraphqlRequest', () => {
     expect(output).not.toContain('secret-token')
   })
 
+  it('forwards the variables of an allowed mutation unchanged', async () => {
+    const variables = { input: { id: 'task-1' } }
+    await proxyGraphqlRequest(appRequest({ query: print(DeleteTaskDocument), variables }), config)
+    const forwarded = fetchMock.mock.lastCall?.[1]?.body
+    expect(typeof forwarded).toBe('string')
+    expect(JSON.parse(forwarded as string) as unknown).toEqual({
+      query: print(DeleteTaskDocument),
+      variables,
+    })
+  })
+
+  it('relays a graphql-response+json upstream reply as JSON', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ data: { users: [] } }), {
+        headers: { 'content-type': 'application/graphql-response+json; charset=utf-8' },
+      }),
+    )
+    const response = await proxyGraphqlRequest(appRequest(), config)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toBe('application/json')
+    expect(await response.json()).toEqual({ data: { users: [] } })
+  })
+
+  it('does not pass upstream headers such as cookies on to the browser', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ data: { users: [] } }, { headers: { 'set-cookie': 'session=upstream' } }),
+    )
+    const response = await proxyGraphqlRequest(appRequest(), config)
+    expect(response.headers.get('set-cookie')).toBeNull()
+  })
+
+  it('rejects requests without an Origin header', async () => {
+    const request = new Request('https://taskflow.example/graphql', {
+      method: 'POST',
+      headers: { host: 'taskflow.example', 'content-type': 'application/json' },
+      body: JSON.stringify({ query: usersQuery }),
+    })
+    expect((await proxyGraphqlRequest(request, config)).status).toBe(403)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['an empty body', ''],
+    ['a body that is not an object', '[]'],
+    ['a query that is not a string', JSON.stringify({ query: 1 })],
+  ])('answers 400 without calling upstream for %s', async (_label, body) => {
+    const response = await proxyGraphqlRequest(appRequest(body), config)
+    expect(response.status).toBe(400)
+    expect(await errorMessage(response)).toMatch(/expected a json body/i)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   describe('mutation rate limit', () => {
     const deleteTask = {
       query: print(DeleteTaskDocument),
