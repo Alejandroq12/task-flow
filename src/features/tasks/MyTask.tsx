@@ -23,6 +23,7 @@ export function MyTask() {
           onRetry={() => {
             void profile.refetch()
           }}
+          retrying={profile.isFetching}
         />
       )}
       {profile.data !== undefined && (
