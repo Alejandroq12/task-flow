@@ -154,6 +154,21 @@ describe('DatePickerDialog', () => {
     expect(onConfirm).toHaveBeenCalledWith('2026-08-12')
   })
 
+  it('stages a quick pick and shows its month until OK confirms it', async () => {
+    vi.setSystemTime(new Date('2026-08-28T12:00:00'))
+    const user = userEvent.setup()
+    const onConfirm = vi.fn()
+    render(<DatePickerDialog value="" onCancel={vi.fn()} onConfirm={onConfirm} />)
+
+    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    expect(onConfirm).not.toHaveBeenCalled()
+    expect(screen.getByRole('grid', { name: 'September 2026' })).toBeInTheDocument()
+    expect(day('Friday, September 4, 2026')).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(screen.getByRole('button', { name: 'OK' }))
+    expect(onConfirm).toHaveBeenCalledWith('2026-09-04')
+  })
+
   it('leaves the value alone on Cancel', async () => {
     const user = userEvent.setup()
     const onCancel = vi.fn()

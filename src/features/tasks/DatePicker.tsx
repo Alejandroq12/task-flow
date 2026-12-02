@@ -172,6 +172,34 @@ function NavButton({
   )
 }
 
+/** Quick-pick buttons, each described by the full day it chooses. */
+function QuickPicks({
+  today,
+  buttonClassName,
+  onPick,
+}: {
+  today: Date
+  buttonClassName: string
+  onPick: (date: Date) => void
+}) {
+  return QUICK_PICKS.map(({ label, days }) => {
+    const date = addDays(today, days)
+    return (
+      <button
+        key={label}
+        type="button"
+        title={formatDayLabel(date)}
+        onClick={() => {
+          onPick(date)
+        }}
+        className={buttonClassName}
+      >
+        {label}
+      </button>
+    )
+  })
+}
+
 /**
  * Compact desktop calendar. Clicking a day (or a quick pick such as Today)
  * reports it right away through `onSelect`; `value` is a YYYY-MM-DD string or
@@ -276,24 +304,15 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
       </div>
       <div className="h-px w-full bg-neutral-2" />
       <div className="flex w-full justify-center gap-4 py-2.25">
-        {QUICK_PICKS.map(({ label, days }) => {
-          const date = addDays(today, days)
-          return (
-            <button
-              key={label}
-              type="button"
-              title={formatDayLabel(date)}
-              onClick={() => {
-                // Bring the day into view for callers that keep the picker open.
-                showMonthOf(date)
-                onSelect(toIsoDay(date))
-              }}
-              className="text-picker text-primary-3"
-            >
-              {label}
-            </button>
-          )
-        })}
+        <QuickPicks
+          today={today}
+          buttonClassName="text-picker text-primary-3"
+          onPick={(date) => {
+            // Bring the day into view for callers that keep the picker open.
+            showMonthOf(date)
+            onSelect(toIsoDay(date))
+          }}
+        />
       </div>
     </div>
   )
@@ -312,8 +331,9 @@ interface DatePickerDialogProps {
 }
 
 /**
- * Full-width mobile calendar. Days only stage a choice; OK reports it through
- * `onConfirm` and Cancel discards it. Starts on `value`, or today when empty.
+ * Full-width mobile calendar. Days and quick picks only stage a choice; OK
+ * reports it through `onConfirm` and Cancel discards it. Starts on `value`, or
+ * today when empty.
  */
 export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialogProps) {
   const { today, initial, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
@@ -428,6 +448,16 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
               })}
             </div>
           ))}
+        </div>
+        <div className="flex w-full justify-center gap-4 pt-2">
+          <QuickPicks
+            today={today}
+            buttonClassName="rounded-lg p-2 text-body-s leading-6 font-bold text-primary-3"
+            onPick={(date) => {
+              showMonthOf(date)
+              setPending(toIsoDay(date))
+            }}
+          />
         </div>
         <div className="flex w-full items-center justify-end gap-2.5 px-1 pt-2">
           <button
