@@ -12,7 +12,18 @@ import { toNodeMiddleware } from './api/_lib/node-middleware.ts'
  * operation allowlist and size limits as production.
  */
 function graphqlProxy(config: GraphqlProxyConfig): Plugin {
-  const middleware = toNodeMiddleware((request) => proxyGraphqlRequest(request, config))
+  const proxy = toNodeMiddleware((request) => proxyGraphqlRequest(request, config))
+  // Connect matches `/graphql` as a path prefix and strips it from req.url, so
+  // `/graphql/anything` would reach the proxy too. Vercel only rewrites the
+  // exact path; let anything deeper fall through to Vite like it does there.
+  const middleware: typeof proxy = (req, res, next) => {
+    const rest = (req.url ?? '/').split('?')[0]
+    if (rest !== '/' && rest !== '') {
+      next()
+      return
+    }
+    proxy(req, res, next)
+  }
   return {
     name: 'task-flow:graphql-proxy',
     configureServer(server) {
