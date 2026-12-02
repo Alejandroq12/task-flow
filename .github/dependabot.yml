@@ -11,6 +11,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Mirrors min-release-age=7 in .npmrc: without it Dependabot proposes
+    # releases younger than a week, which npm then refuses to resolve.
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: build
       include: scope
