@@ -49,6 +49,7 @@ export function TasksView({ input = {}, layout = 'grid', filtered = false }: Tas
     data: tasks,
     isPending,
     isError,
+    isFetching,
     isPlaceholderData,
     refetch,
   } = useQuery({
@@ -67,7 +68,13 @@ export function TasksView({ input = {}, layout = 'grid', filtered = false }: Tas
   // Not pending and no data means the first load failed. A failed background
   // refetch keeps its last data, which stays on screen below a smaller alert.
   if (tasks === undefined) {
-    return <QueryErrorAlert message="Something went wrong while loading tasks." onRetry={retry} />
+    return (
+      <QueryErrorAlert
+        message="Something went wrong while loading tasks."
+        onRetry={retry}
+        retrying={isFetching}
+      />
+    )
   }
 
   const columns = groupTasksByStatus(tasks)
@@ -83,6 +90,7 @@ export function TasksView({ input = {}, layout = 'grid', filtered = false }: Tas
         <QueryErrorAlert
           message="The tasks could not be refreshed. Showing the last loaded results."
           onRetry={retry}
+          retrying={isFetching}
         />
       )}
       {tasks.length === 0 ? (
