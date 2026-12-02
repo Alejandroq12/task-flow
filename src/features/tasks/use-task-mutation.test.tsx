@@ -125,7 +125,7 @@ describe('useTaskMutation', () => {
     const { result } = renderHook(
       () =>
         useTaskMutation({
-          mutationFn: (name: string) =>
+          mutationFn: (name: string): Promise<string> =>
             name === 'Broken' ? Promise.reject(new Error('nope')) : Promise.resolve(name),
           successMessage: (name) => `Saved ${name}.`,
           errorMessage: (name) => `Could not save ${name}.`,
