@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Toolbar } from '@/features/tasks/Toolbar'
 import { FilterBar } from '@/features/tasks/FilterBar'
+import { OfflineBanner } from '@/features/tasks/OfflineBanner'
 import { useViewLayout } from '@/components/layout/view-layout'
 
 interface TasksPageProps {
@@ -9,7 +10,7 @@ interface TasksPageProps {
   children: ReactNode
 }
 
-/** Shared frame of the task views: page title, toolbar and filter bar. */
+/** Shared frame of the task views: page title, toolbar, filter bar and offline notice. */
 export function TasksPage({ title, children }: TasksPageProps) {
   const { layout, setLayout } = useViewLayout()
   return (
@@ -19,6 +20,7 @@ export function TasksPage({ title, children }: TasksPageProps) {
       <h1 className="sr-only">{title}</h1>
       <Toolbar layout={layout} onLayoutChange={setLayout} />
       <FilterBar />
+      <OfflineBanner />
       {children}
     </div>
   )
