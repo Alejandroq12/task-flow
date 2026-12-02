@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useQuery } from '@tanstack/react-query'
 import { FilterOwnerOptions } from '@/features/tasks/filter-owner-options'
@@ -105,5 +105,32 @@ describe('FilterOwnerOptions', () => {
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findByRole('button', { name: 'Jane Doe' })).toBeInTheDocument()
     expect(queryFn).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the retry as under way until the users arrive', async () => {
+    let resolve: (data: UsersQuery) => void = () => undefined
+    const queryFn = vi
+      .fn<() => Promise<UsersQuery>>()
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockImplementationOnce(
+        () =>
+          new Promise<UsersQuery>((settle) => {
+            resolve = settle
+          }),
+      )
+    const { user } = renderOptions({ queryFn })
+    await user.click(await screen.findByRole('button', { name: 'Retry' }))
+
+    const retrying = await screen.findByRole('button', { name: 'Retrying…' })
+    expect(retrying).toHaveAttribute('aria-disabled', 'true')
+    expect(retrying).toHaveFocus()
+    await user.click(retrying)
+    expect(queryFn).toHaveBeenCalledTimes(2)
+
+    act(() => {
+      resolve({ users: USERS })
+    })
+    expect(await screen.findByRole('button', { name: 'Jane Doe' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

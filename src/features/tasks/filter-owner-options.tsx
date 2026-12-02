@@ -22,14 +22,18 @@ export function FilterOwnerOptions({ users, selected, onSelect }: FilterOwnerOpt
       {users.isError && (
         <div className="flex items-center justify-between gap-2 px-4 py-2">
           <p role="alert" className="text-body-m text-primary-4">Could not load users.</p>
+          {/* A failed query keeps its error status while it refetches, so say
+              the retry is under way. aria-disabled rather than disabled keeps
+              focus on the button instead of dropping it out of the panel. */}
           <button
             type="button"
+            aria-disabled={users.isFetching}
             onClick={() => {
-              void users.refetch()
+              if (!users.isFetching) void users.refetch()
             }}
-            className="rounded text-body-m font-semibold text-neutral-1 underline"
+            className="rounded text-body-m font-semibold text-neutral-1 underline aria-disabled:cursor-wait aria-disabled:no-underline aria-disabled:opacity-60"
           >
-            Retry
+            {users.isFetching ? 'Retrying…' : 'Retry'}
           </button>
         </div>
       )}
