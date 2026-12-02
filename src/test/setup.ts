@@ -1,4 +1,4 @@
-import { afterEach } from 'vitest'
+import { afterEach, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 
@@ -6,6 +6,10 @@ afterEach(() => {
   // RTL cannot auto-register cleanup without vitest globals — do it explicitly,
   // otherwise rendered DOM leaks between tests.
   cleanup()
+  // A test that fails between vi.useFakeTimers() and its own useRealTimers()
+  // would otherwise hand frozen clocks to every test after it in the file.
+  // Runs after the file's own afterEach hooks, so they still see fake timers.
+  vi.useRealTimers()
   // The theme choice and collapsed sections persist in web storage; empty it
   // so one test's clicks cannot steer the next. The api/ tests run in Node,
   // which has no window and no storage to clear.
