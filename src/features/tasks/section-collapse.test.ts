@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { useSectionExpanded } from '@/features/tasks/section-collapse'
 import { consumeScrollRequest, requestScrollToTask } from '@/features/tasks/scroll-request'
@@ -86,5 +86,36 @@ describe('useSectionExpanded with a just-created task', () => {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(['TODO']))
     requestScrollToTask('task-1')
     expect(section('TODO').result.current[0]).toBe(false)
+  })
+})
+
+describe('useSectionExpanded without writable storage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('keeps collapsed sections in memory instead', async () => {
+    // A fresh copy of the module: the in-memory fallback, once taken, stays.
+    vi.resetModules()
+    const { useSectionExpanded: useFreshSection } = await import(
+      '@/features/tasks/section-collapse'
+    )
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
+    })
+
+    const first = renderHook(() => useFreshSection('DONE', []))
+    act(() => {
+      first.result.current[1]()
+    })
+    expect(first.result.current[0]).toBe(false)
+    first.unmount()
+
+    const again = renderHook(() => useFreshSection('DONE', []))
+    expect(again.result.current[0]).toBe(false)
+    act(() => {
+      again.result.current[1]()
+    })
+    expect(again.result.current[0]).toBe(true)
   })
 })
