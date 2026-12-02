@@ -87,7 +87,9 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
       }}
-      className="pointer-events-none fixed right-4 bottom-4 z-50 flex flex-col items-end gap-2"
+      // Below lg the stack sits above the floating Add task button (bottom-4,
+      // 4rem tall) instead of covering it.
+      className="pointer-events-none fixed right-4 bottom-24 z-50 flex flex-col items-end gap-2 lg:bottom-4"
     >
       {toasts.map((toast) => (
         <Toast
