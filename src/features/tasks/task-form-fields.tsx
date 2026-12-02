@@ -44,8 +44,14 @@ interface ValidatedFieldProps {
   describedBy?: string
 }
 
-/** Background that marks the option matching the field's current value. */
-const selectedTone = (selected: boolean) => (selected ? 'bg-neutral-2/10' : '')
+/**
+ * Classes for a menu option; `selected` shades the one matching the field's
+ * current value and `extra` adds per-picker sizing.
+ */
+const optionClass = (selected = false, extra = '') =>
+  `flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${
+    selected ? 'bg-neutral-2/10' : ''
+  } ${extra}`
 
 const SHADED_TRIGGER =
   'flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto'
@@ -93,9 +99,7 @@ export function EstimateField({
               onChange(option)
               onClose()
             }}
-            className={`flex items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${selectedTone(
-              option === value,
-            )}`}
+            className={optionClass(option === value)}
           >
             <EstimateIcon className="size-6" />
             {pointsLabel(option)}
@@ -163,7 +167,7 @@ export function LabelField({
             onClick={() => {
               toggleTag(tag)
             }}
-            className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10"
+            className={optionClass()}
           >
             {value.includes(tag) ? (
               <CheckboxCheckedIcon className="size-6" />
@@ -244,9 +248,7 @@ export function AssigneeField({
           onClick={() => {
             choose(null)
           }}
-          className={`flex h-14 w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${selectedTone(
-            value === null,
-          )}`}
+          className={optionClass(value === null, 'h-14')}
         >
           <UserIcon className="size-8" />
           Unassigned
@@ -286,9 +288,7 @@ export function AssigneeField({
             onClick={() => {
               choose(user.id)
             }}
-            className={`flex h-14 w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${selectedTone(
-              user.id === value,
-            )}`}
+            className={optionClass(user.id === value, 'h-14')}
           >
             <img className="size-8 rounded-full" src={avatarSrc(user.avatar) ?? avatarUrl} alt="" />
             {user.fullName}
@@ -371,9 +371,7 @@ export function StatusField({
               onChange(column.status)
               onClose()
             }}
-            className={`flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 ${selectedTone(
-              column.status === value,
-            )}`}
+            className={optionClass(column.status === value)}
           >
             {column.title}
           </button>
