@@ -1,5 +1,9 @@
 import type { IconProps } from '@/components/ui/icons'
 
+// Task-feature icons. Every icon is decorative (aria-hidden) and inherits its
+// colour from currentColor, so the surrounding control must supply the
+// accessible name (visible text or aria-label) and the text colour.
+
 export function PlusIcon(props: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
