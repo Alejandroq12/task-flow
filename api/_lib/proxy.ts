@@ -5,6 +5,10 @@ import { graphqlError } from './graphql-error.js'
 // would see an opaque platform error instead of a GraphQL one.
 const UPSTREAM_TIMEOUT_MS = 10_000
 
+// The app's largest request (createTask/updateTask with a long name) is well
+// under 2 KiB; anything far beyond that is not coming from the app.
+const MAX_BODY_BYTES = 16 * 1024
+
 export interface GraphqlProxyConfig {
   /** Absolute URL of the real GraphQL API. */
   apiUrl: string | undefined
@@ -42,7 +46,15 @@ export async function proxyGraphqlRequest(
   if (!contentType.toLowerCase().startsWith('application/json')) {
     return graphqlError('Content-Type must be application/json.', 415)
   }
+  const declaredLength = Number(request.headers.get('content-length') ?? 0)
+  if (declaredLength > MAX_BODY_BYTES) {
+    return graphqlError('Request body is too large.', 413)
+  }
   const body = await request.text()
+  // Content-Length can be absent (chunked encoding) or lie, so check the real size too.
+  if (new TextEncoder().encode(body).byteLength > MAX_BODY_BYTES) {
+    return graphqlError('Request body is too large.', 413)
+  }
   try {
     const upstream = await fetch(apiUrl, {
       method: 'POST',
