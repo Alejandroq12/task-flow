@@ -243,6 +243,13 @@ describe('TaskList scrolling', () => {
     expect(scrollIntoView).toHaveBeenCalledOnce()
     expect(scrollIntoView.mock.contexts[0]).toBe(cellsOf('Samsung').row)
   })
+
+  it('marks only the row of the task just created as revealed', () => {
+    requestScrollToTask('task-3')
+    renderList()
+    expect(cellsOf('Samsung').row).toHaveAttribute('data-revealed')
+    expect(cellsOf('Tesla').row).not.toHaveAttribute('data-revealed')
+  })
 })
 
 describe('TaskList across midnight', () => {
