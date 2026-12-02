@@ -17,7 +17,10 @@ export function TaskActions({ task }: { task: ApiTask }) {
 
   const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
     // Tabbing away must not leave an orphaned menu open behind the focus.
+    // Parking focus on the trigger first lets the browser continue Tab or
+    // Shift+Tab from a node that stays mounted instead of the removed item.
     if (event.key === 'Tab') {
+      triggerRef.current?.focus()
       setMenuOpen(false)
       return
     }
