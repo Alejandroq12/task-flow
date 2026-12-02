@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { print } from 'graphql'
+import { type DocumentNode, print } from 'graphql'
 import { describe, expect, it } from 'vitest'
+import * as generated from '../../src/graphql/generated/graphql.js'
 import {
   DeleteTaskDocument,
   TaskFieldsFragmentDoc,
@@ -9,6 +10,16 @@ import {
 import { findAllowedOperation } from './allowlist.js'
 
 describe('findAllowedOperation', () => {
+  it('allowlists every operation document codegen emits', () => {
+    // A codegen setting that changed the document shape (documentMode:
+    // 'string', say) would silently empty the allowlist and break every call.
+    const documents = Object.entries(generated).filter(([name]) => name.endsWith('Document'))
+    expect(documents.length).toBeGreaterThan(0)
+    for (const [name, document] of documents) {
+      expect(findAllowedOperation(print(document as DocumentNode)), name).not.toBeNull()
+    }
+  })
+
   it('accepts the exact text graphql-request sends for an app operation', () => {
     expect(findAllowedOperation(print(TasksDocument))).not.toBeNull()
   })
