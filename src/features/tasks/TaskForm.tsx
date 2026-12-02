@@ -110,6 +110,14 @@ export function TaskForm({
   })
 
   const selectedAssignee = users.data?.users.find((user) => user.id === assigneeId)
+  // Placeholder for an assignee we cannot show yet, so an assigned task never
+  // looks unassigned while users load or after that request fails.
+  const unresolvedAssignee =
+    assigneeId === null || selectedAssignee !== undefined
+      ? 'Assignee'
+      : users.isPending
+        ? 'Loading assignee…'
+        : 'Unknown assignee'
   const statusTitle = STATUS_COLUMNS.find((column) => column.status === status)?.title ?? status
   const positionNumber = Number(position)
   const positionValid =
@@ -328,7 +336,7 @@ export function TaskForm({
               selectedAssignee === undefined ? (
                 <>
                   <UserIcon className="size-6" />
-                  Assignee
+                  {unresolvedAssignee}
                 </>
               ) : (
                 <>
