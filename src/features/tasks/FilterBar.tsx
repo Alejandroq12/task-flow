@@ -39,10 +39,13 @@ const optionClasses = (selected: boolean) =>
     selected ? 'font-semibold' : ''
   }`
 
+/** Chip label for a YYYY-MM-DD day, e.g. "Aug. 6 2026" (no stray dot after "May"). */
 const formatDay = (day: string) => {
   const date = new Date(`${day}T12:00:00`)
-  const month = date.toLocaleDateString('en-US', { month: 'short' })
-  return `${month}. ${String(date.getDate())} ${String(date.getFullYear())}`
+  const short = date.toLocaleDateString('en-US', { month: 'short' })
+  const long = date.toLocaleDateString('en-US', { month: 'long' })
+  const month = short === long ? short : `${short}.`
+  return `${month} ${String(date.getDate())} ${String(date.getFullYear())}`
 }
 
 interface FilterChipProps {
