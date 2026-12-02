@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
 import { AlarmIcon } from '@/features/tasks/icons'
@@ -19,7 +19,9 @@ const toneChip: Record<DueTone, string> = {
   secondary: 'bg-secondary-4/10 text-secondary-4',
 }
 
-export function TaskCard({ task }: { task: ApiTask }) {
+// Memoized: the task query shares unchanged task objects between refetches,
+// so only cards whose task actually changed re-render.
+export const TaskCard = memo(function TaskCard({ task }: { task: ApiTask }) {
   const due = dueInfo(task.dueDate)
   const cardRef = useRef<HTMLElement>(null)
 
@@ -77,4 +79,4 @@ export function TaskCard({ task }: { task: ApiTask }) {
       </div>
     </article>
   )
-}
+})
