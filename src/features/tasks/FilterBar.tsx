@@ -311,7 +311,7 @@ export function FilterBar() {
         <button
           type="button"
           onClick={clearAll}
-          className="rounded px-4 py-1 text-body-m text-primary-3"
+          className="rounded px-4 py-1 text-body-m text-primary-3 hover:underline"
         >
           {/* The count includes the header search, which has no chip here. */}
           Clear filters ({activeFilters})
