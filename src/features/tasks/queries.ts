@@ -91,7 +91,7 @@ export const UsersDocument = graphql(`
  */
 export const usersQueryOptions = queryOptions({
   queryKey: ['users'],
-  queryFn: ({ signal }) => graphqlClient.request({ document: UsersDocument, signal }),
+  queryFn: () => graphqlClient.request(UsersDocument),
   staleTime: 5 * 60_000,
 })
 
