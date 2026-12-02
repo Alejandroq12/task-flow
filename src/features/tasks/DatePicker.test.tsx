@@ -481,6 +481,20 @@ describe('DatePickerDialog navigation', () => {
     expect(screen.getByRole('button', { name: 'Tomorrow' })).toBeEnabled()
   })
 
+  it('pages by year with Shift+PageDown and shows the staged year', async () => {
+    const user = userEvent.setup()
+    render(<DatePickerDialog value="2026-08-10" onCancel={vi.fn()} onConfirm={vi.fn()} />)
+    day('Monday, August 10, 2026').focus()
+
+    await user.keyboard('{Shift>}{PageDown}{/Shift}')
+    expect(screen.getByRole('grid', { name: 'August 2027' })).toBeInTheDocument()
+    expect(day('Tuesday, August 10, 2027')).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+    expect(screen.getByText('2027')).toBeInTheDocument()
+    expect(screen.getByText('Tue, Aug 10')).toBeInTheDocument()
+  })
+
   it('moves the tab stop to the day picked last', async () => {
     const user = userEvent.setup()
     const { container } = render(
