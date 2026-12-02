@@ -217,6 +217,9 @@ export function AssigneeField({
     <PopoverField
       className={className}
       triggerLabel={selected === undefined ? undefined : `Assignee: ${selected.fullName}`}
+      // Once users arrive, focus the assigned one instead of Unassigned, and
+      // recover focus from a Retry button that unmounts on success.
+      contentKey={users.status}
       isOpen={isOpen}
       onFocusLeave={onClose}
       onToggle={onToggle}

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TaskForm } from '@/features/tasks/TaskForm'
 import { UsersDocument } from '@/features/tasks/queries'
@@ -519,6 +519,46 @@ describe('TaskForm', () => {
 
       expect(screen.getByRole('button', { name: 'Status: Done' })).toBeInTheDocument()
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ status: 'DONE' }))
+    })
+
+    it('focuses the assigned user once the users finish loading', async () => {
+      let answerUsers: (value: unknown) => void = () => undefined
+      tasksRequestMock().mockImplementation((document: unknown) =>
+        document === UsersDocument
+          ? new Promise((resolve) => {
+              answerUsers = resolve
+            })
+          : Promise.reject(new Error('unexpected request')),
+      )
+      const { user } = renderForm({ initialValues: { ...emptyValues, assigneeId: 'user-1' } })
+
+      await user.click(screen.getByRole('button', { name: 'Loading assignee…' }))
+      expect(screen.getByRole('button', { name: 'Unassigned' })).toHaveFocus()
+      answerUsers({ users: makeFixtureUsers() })
+
+      const assigned = await screen.findByRole('button', { name: 'Jane Doe' })
+      await waitFor(() => {
+        expect(assigned).toHaveFocus()
+      })
+    })
+
+    it('keeps focus in the menu after a successful retry', async () => {
+      tasksRequestMock().mockImplementation(() => Promise.reject(new Error('offline')))
+      const { user } = renderForm()
+
+      await user.click(screen.getByRole('button', { name: 'Assignee' }))
+      const retry = await screen.findByRole('button', { name: 'Retry' })
+      tasksRequestMock().mockImplementation((document: unknown) =>
+        document === UsersDocument
+          ? Promise.resolve({ users: makeFixtureUsers() })
+          : Promise.reject(new Error('unexpected request')),
+      )
+      await user.click(retry)
+
+      await screen.findByRole('button', { name: 'Jane Doe' })
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Unassigned' })).toHaveFocus()
+      })
     })
 
     it('hides the status picker for new tasks', () => {
