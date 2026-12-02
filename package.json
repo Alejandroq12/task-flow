@@ -3,9 +3,13 @@
   "private": true,
   "version": "0.0.0",
   "description": "Kanban-style task management app built on a GraphQL API",
+  "homepage": "https://task-flow-iota-lime.vercel.app/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Alejandroq12/task-flow.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Alejandroq12/task-flow/issues"
   },
   "type": "module",
   "engines": {
