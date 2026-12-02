@@ -23,7 +23,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     nextId.current += 1
     const notification: AppNotification = { id, message, tone, read: false, createdAt: Date.now() }
     setNotifications((current) => [notification, ...current].slice(0, MAX_HISTORY))
-    if (tone === 'success') setToasts((current) => [...current, notification].slice(-MAX_TOASTS))
+    // A repeat of a message already on screen (saving twice in a row) replaces
+    // it rather than stacking an identical toast; its timer starts over.
+    if (tone === 'success') {
+      setToasts((current) =>
+        [...current.filter((toast) => toast.message !== message), notification].slice(-MAX_TOASTS),
+      )
+    }
   }, [])
 
   const dismissToast = useCallback((id: number) => {

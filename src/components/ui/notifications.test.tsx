@@ -7,8 +7,18 @@ import { useNotifications, useNotify } from '@/components/ui/notifications-conte
 function Trigger() {
   const notify = useNotify()
   const { notifications } = useNotifications()
+  const sent = useRef(0)
   return (
     <>
+      <button
+        type="button"
+        onClick={() => {
+          sent.current += 1
+          notify(`Saved #${String(sent.current)}.`, 'success')
+        }}
+      >
+        succeed again
+      </button>
       <button
         type="button"
         onClick={() => {
@@ -100,14 +110,14 @@ describe('NotificationsProvider toasts', () => {
 
   it('keeps at most three toasts on screen', () => {
     renderProvider()
-    const succeed = screen.getByRole('button', { name: 'succeed' })
+    const succeed = screen.getByRole('button', { name: 'succeed again' })
     for (let i = 0; i < 5; i += 1) fireEvent.click(succeed)
     expect(liveRegion().querySelectorAll('p')).toHaveLength(3)
   })
 
   it('moves focus on when the cap drops the focused toast, keeping the stack held', () => {
     renderProvider()
-    const succeed = screen.getByRole('button', { name: 'succeed' })
+    const succeed = screen.getByRole('button', { name: 'succeed again' })
     for (let i = 0; i < 3; i += 1) fireEvent.click(succeed)
     const [oldest, next] = screen.getAllByRole('button', { name: /dismiss notification/i })
     act(() => {
@@ -120,6 +130,27 @@ describe('NotificationsProvider toasts', () => {
       vi.advanceTimersByTime(10_000)
     })
     expect(liveRegion().querySelectorAll('p')).toHaveLength(3)
+  })
+
+  it('replaces a toast instead of stacking the same message twice', () => {
+    renderProvider()
+    const succeed = screen.getByRole('button', { name: 'succeed' })
+    fireEvent.click(succeed)
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+    fireEvent.click(succeed)
+    expect(liveRegion().querySelectorAll('p')).toHaveLength(1)
+    expect(screen.getByTestId('history')).toHaveTextContent('Saved.|Saved.')
+    // The repeat gets a full four seconds of its own.
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+    expect(liveRegion()).toHaveTextContent('Saved.')
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(liveRegion()).toBeEmptyDOMElement()
   })
 
   it('does not toast errors', () => {
