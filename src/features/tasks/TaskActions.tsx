@@ -16,6 +16,11 @@ export function TaskActions({ task }: { task: ApiTask }) {
   }, [menuOpen])
 
   const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Tabbing away must not leave an orphaned menu open behind the focus.
+    if (event.key === 'Tab') {
+      setMenuOpen(false)
+      return
+    }
     const items = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')]
     if (items.length === 0) return
     const current = items.findIndex((item) => item === document.activeElement)
