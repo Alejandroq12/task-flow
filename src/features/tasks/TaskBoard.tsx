@@ -1,12 +1,19 @@
 import { useId, useState } from 'react'
 import { CaretDownIcon } from '@/features/tasks/icons'
 import { TaskCard } from '@/features/tasks/TaskCard'
+import { pendingScrollTarget } from '@/features/tasks/scroll-request'
 import { taskCountLabel, twoDigits } from '@/features/tasks/task-display'
 import type { BoardColumn } from '@/features/tasks/types'
 
 function BoardLane({ column: { title, tasks } }: { column: BoardColumn }) {
   const [expanded, setExpanded] = useState(true)
   const contentId = useId()
+  // A task just created into a collapsed column would stay hidden: open the
+  // column so its card can mount and scroll itself into view.
+  const target = pendingScrollTarget()
+  if (!expanded && target !== null && tasks.some((task) => task.id === target)) {
+    setExpanded(true)
+  }
   return (
     <section aria-label={title} className="flex w-85 shrink-0 snap-start flex-col gap-4 lg:w-87">
       <h2 className="text-body-l font-semibold text-neutral-1">
