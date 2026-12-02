@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { EventEmitter } from 'node:events'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Readable } from 'node:stream'
 import { describe, expect, it, vi } from 'vitest'
@@ -14,18 +15,24 @@ function fakeRequest(method: string, body: string[], headers: Record<string, str
 
 function fakeResponse() {
   const headers = new Map<string, string>()
+  const events = new EventEmitter()
   let resolveEnd: (body: string) => void = () => undefined
   const ended = new Promise<string>((resolve) => {
     resolveEnd = resolve
   })
   const res = {
     statusCode: 200,
+    writableEnded: false,
     setHeader: (name: string, value: string) => headers.set(name, value),
+    on: (event: string, listener: () => void) => events.on(event, listener),
     end: (body: string) => {
+      res.writableEnded = true
       resolveEnd(body)
     },
   }
-  return { res: res as unknown as ServerResponse, raw: res, headers, ended }
+  /** Simulates the connection closing, as Node does after or instead of end(). */
+  const close = () => events.emit('close')
+  return { res: res as unknown as ServerResponse, raw: res, headers, ended, close }
 }
 
 describe('toNodeMiddleware', () => {
@@ -67,6 +74,40 @@ describe('toNodeMiddleware', () => {
     const request = handler.mock.calls[0]?.[0]
     expect(request?.headers.get('origin')).toBe('https://localhost:5173')
     expect(request ? new URL(request.url).host : undefined).toBe('localhost:5173')
+  })
+
+  it('aborts the request signal when the client disconnects early', async () => {
+    let seen: Request | undefined
+    const handler = (request: Request) => {
+      seen = request
+      return new Promise<Response>(() => undefined)
+    }
+    const { res, close } = fakeResponse()
+
+    const req = fakeRequest('POST', ['{}'], { host: 'localhost' })
+    toNodeMiddleware(handler)(req, res, () => undefined)
+    await vi.waitFor(() => {
+      expect(seen).toBeDefined()
+    })
+    close()
+
+    expect(seen?.signal.aborted).toBe(true)
+  })
+
+  it('leaves the signal alone when the connection closes after the response', async () => {
+    let seen: Request | undefined
+    const handler = (request: Request) => {
+      seen = request
+      return Promise.resolve(new Response('ok'))
+    }
+    const { res, ended, close } = fakeResponse()
+
+    const req = fakeRequest('POST', ['{}'], { host: 'localhost' })
+    toNodeMiddleware(handler)(req, res, () => undefined)
+    await ended
+    close()
+
+    expect(seen?.signal.aborted).toBe(false)
   })
 
   it('hands handler failures to next()', async () => {

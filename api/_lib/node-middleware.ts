@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 
 type FetchHandler = (request: Request) => Promise<Response>
 
-function toWebRequest(req: IncomingMessage): Request {
+function toWebRequest(req: IncomingMessage, signal: AbortSignal): Request {
   const headers = new Headers()
   for (const [name, value] of Object.entries(req.headers)) {
     // HTTP/2 (Vite's dev server over https) adds pseudo-headers such as
@@ -18,6 +18,7 @@ function toWebRequest(req: IncomingMessage): Request {
   return new Request(new URL(req.url ?? '/', `http://${host}`), {
     method,
     headers,
+    signal,
     // Stream the body instead of buffering it, so the handler's own size cap
     // decides how much of an oversized upload is ever read.
     body: hasBody ? req : undefined,
@@ -32,8 +33,14 @@ function toWebRequest(req: IncomingMessage): Request {
  */
 export function toNodeMiddleware(handler: FetchHandler) {
   return (req: IncomingMessage, res: ServerResponse, next: (error?: unknown) => void): void => {
+    // Mirror Vercel: request.signal aborts when the client goes away before
+    // the response is sent, so the handler can stop its upstream work.
+    const controller = new AbortController()
+    res.on('close', () => {
+      if (!res.writableEnded) controller.abort()
+    })
     Promise.resolve()
-      .then(() => handler(toWebRequest(req)))
+      .then(() => handler(toWebRequest(req, controller.signal)))
       .then(async (response) => {
         res.statusCode = response.status
         response.headers.forEach((value, name) => {
