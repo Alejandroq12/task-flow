@@ -127,6 +127,54 @@ describe('ErrorBoundary', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong.')
   })
 
+  it('says so each time Try again fails', async () => {
+    const user = userEvent.setup()
+    render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
+    )
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Trying again did not work.')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    const first = screen.getByText('Trying again did not work.')
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    // A fresh node, so the alert reads it out again.
+    expect(first).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Trying again did not work.')
+  })
+
+  it('forgets failed retries once the children recover', async () => {
+    const user = userEvent.setup()
+    let broken = true
+    function Flaky() {
+      const [crashed, setCrashed] = useState(false)
+      if (broken || crashed) throw new Error('flaky')
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            setCrashed(true)
+          }}
+        >
+          crash
+        </button>
+      )
+    }
+    render(
+      <ErrorBoundary>
+        <Flaky />
+      </ErrorBoundary>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Trying again did not work.')
+    broken = false
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    // A new crash, not another failed retry.
+    await user.click(screen.getByRole('button', { name: 'crash' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong.')
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Trying again did not work.')
+  })
+
   it('moves focus lost in the crash to Try again', async () => {
     const user = userEvent.setup()
     function CrashOnClick() {

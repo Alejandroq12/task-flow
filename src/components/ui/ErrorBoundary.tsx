@@ -19,17 +19,26 @@ function describeThrown(thrown: unknown): string {
 
 interface DefaultFallbackProps {
   error: unknown
+  /** How many times in a row Try again has failed; 0 before the first. */
+  failedRetries: number
   retryRef: RefObject<HTMLButtonElement | null>
   onRetry: () => void
 }
 
-function DefaultFallback({ error, retryRef, onRetry }: DefaultFallbackProps) {
+function DefaultFallback({ error, failedRetries, retryRef, onRetry }: DefaultFallbackProps) {
   // The page that crashed can no longer name the tab. This also gives the
   // layout's route announcer, which waits for a page title, something to read.
   useDocumentTitle('Something went wrong')
   return (
     <div role="alert" className={ALERT_PANEL_CLASS}>
       <p>Something went wrong.</p>
+      {/* A failed retry puts back the same fallback, which the alert would not
+          read again; keyed by the count so each failure is a new node it reads. */}
+      {failedRetries > 0 && (
+        <p key={failedRetries} className="sr-only">
+          Trying again did not work.
+        </p>
+      )}
       {import.meta.env.DEV && (
         <details className="w-full text-body-s">
           <summary className="cursor-pointer">Error details (development only)</summary>
@@ -60,6 +69,8 @@ interface ErrorBoundaryState {
   hasError: boolean
   /** What was thrown, shown in development builds only. */
   error: unknown
+  /** Try again presses in a row that crashed again, for the fallback to announce. */
+  failedRetries: number
 }
 
 /**
@@ -71,7 +82,7 @@ export class ErrorBoundary extends Component<
   { children: ReactNode; fallback?: ReactNode },
   ErrorBoundaryState
 > {
-  state: ErrorBoundaryState = { hasError: false, error: null }
+  state: ErrorBoundaryState = { hasError: false, error: null, failedRetries: 0 }
   static getDerivedStateFromError(error: unknown) {
     return { hasError: true, error }
   }
@@ -80,6 +91,15 @@ export class ErrorBoundary extends Component<
     this.recoverFocus()
   }
   componentDidUpdate(_prevProps: unknown, prevState: ErrorBoundaryState) {
+    if (this.retryPending) {
+      this.retryPending = false
+      if (this.state.hasError) {
+        this.setState((state) => ({ failedRetries: state.failedRetries + 1 }))
+      } else if (this.state.failedRetries > 0) {
+        // Recovered: a later crash is a new failure, not another failed retry.
+        this.setState({ failedRetries: 0 })
+      }
+    }
     if (!prevState.hasError) this.recoverFocus()
     else if (!this.state.hasError) this.focusAfterReset()
   }
@@ -105,17 +125,25 @@ export class ErrorBoundary extends Component<
     const active = document.activeElement
     if (active === null || active === document.body) target?.focus({ preventScroll: true })
   }
+  /** Set by Try again until the update it starts has committed, either way. */
+  private retryPending = false
   /** Renders the children again, for errors that a second attempt may not hit. */
   private reset = () => {
     const retry = this.retryRef.current
     this.resetFocusTarget = retry === null ? null : focusableAncestor(retry)
+    this.retryPending = true
     this.setState({ hasError: false, error: null })
   }
   render() {
     if (this.state.hasError) {
       return (
         this.props.fallback ?? (
-          <DefaultFallback error={this.state.error} retryRef={this.retryRef} onRetry={this.reset} />
+          <DefaultFallback
+            error={this.state.error}
+            failedRetries={this.state.failedRetries}
+            retryRef={this.retryRef}
+            onRetry={this.reset}
+          />
         )
       )
     }
