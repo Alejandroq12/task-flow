@@ -118,4 +118,25 @@ describe('logEvent', () => {
     logEvent('error', 'upstream_failed', { error: 'socket hang up' })
     expect(lastLine()).toMatchObject({ error: 'socket hang up' })
   })
+
+  it('still logs the event when a field cannot be serialized', () => {
+    const { lastLine } = captureConsole('error')
+    const cyclic: Record<string, unknown> = {}
+    cyclic.self = cyclic
+    expect(() => {
+      logEvent('error', 'upstream_failed', { error: new Error('x', { cause: cyclic }) })
+    }).not.toThrow()
+    expect(lastLine()).toEqual({
+      level: 'error',
+      event: 'upstream_failed',
+      source: 'graphql-proxy',
+      unserializableFields: true,
+    })
+  })
+
+  it('does not throw on a BigInt field', () => {
+    const { lastLine } = captureConsole('warn')
+    logEvent('warn', 'request_rejected', { size: 1n })
+    expect(lastLine()).toMatchObject({ event: 'request_rejected', unserializableFields: true })
+  })
 })

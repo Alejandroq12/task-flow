@@ -48,7 +48,15 @@ export function logEvent(
   const loggable = Object.fromEntries(
     Object.entries(fields).map(([key, value]) => [key, serializeError(value)] as const),
   )
-  const line = JSON.stringify({ level, event, source: 'graphql-proxy', ...loggable })
+  let line: string
+  try {
+    line = JSON.stringify({ level, event, source: 'graphql-proxy', ...loggable })
+  } catch {
+    // A field JSON cannot represent (a BigInt, a cyclic object thrown as an
+    // error's cause) must not make logging a second failure inside the request
+    // being logged: keep the event and say its details were lost.
+    line = JSON.stringify({ level, event, source: 'graphql-proxy', unserializableFields: true })
+  }
   if (level === 'error') console.error(line)
   else console.warn(line)
 }
