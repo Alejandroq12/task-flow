@@ -45,6 +45,17 @@ describe('Sidebar drawer', () => {
     expect(screen.getByRole('link', { name: /dashboard/i })).toHaveFocus()
   })
 
+  it('exposes the open drawer as a modal dialog', () => {
+    const { setOpen } = renderSidebar(false)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    setOpen(true)
+    expect(screen.getByRole('dialog', { name: 'Navigation' })).toHaveAttribute(
+      'aria-modal',
+      'true',
+    )
+  })
+
   it('does not steal focus while closed', () => {
     renderSidebar(false)
     expect(document.body).toHaveFocus()
