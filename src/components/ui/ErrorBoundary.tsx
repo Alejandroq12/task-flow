@@ -1,5 +1,6 @@
 import { Component, createRef, type ReactNode } from 'react'
 import { ALERT_ACTION_CLASS, ALERT_PANEL_CLASS } from '@/components/ui/alert-styles'
+import { focusableAncestor } from '@/components/ui/focus-fallback'
 
 /**
  * Catches render errors below it and shows a fallback instead of a blank
@@ -20,6 +21,7 @@ export class ErrorBoundary extends Component<
   }
   componentDidUpdate(_prevProps: unknown, prevState: { hasError: boolean }) {
     if (!prevState.hasError) this.recoverFocus()
+    else if (!this.state.hasError) this.focusAfterReset()
   }
   /**
    * The crash unmounts whatever had focus inside, leaving keyboard users on
@@ -30,8 +32,23 @@ export class ErrorBoundary extends Component<
     const active = document.activeElement
     if (active === null || active === document.body) this.retryRef.current?.focus()
   }
+  /** Where focus goes once Try again works, noted while the fallback is still up. */
+  private resetFocusTarget: HTMLElement | null = null
+  /**
+   * A retry that works unmounts the fallback with Try again focused, and the
+   * boundary has no element of its own to take focus; the region around it
+   * (#main-content in the layout) does, unless the children already took it.
+   */
+  private focusAfterReset() {
+    const target = this.resetFocusTarget
+    this.resetFocusTarget = null
+    const active = document.activeElement
+    if (active === null || active === document.body) target?.focus({ preventScroll: true })
+  }
   /** Renders the children again, for errors that a second attempt may not hit. */
   private reset = () => {
+    const retry = this.retryRef.current
+    this.resetFocusTarget = retry === null ? null : focusableAncestor(retry)
     this.setState({ hasError: false })
   }
   render() {

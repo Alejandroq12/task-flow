@@ -56,6 +56,28 @@ describe('ErrorBoundary', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('hands focus to the surrounding region once Try again works', async () => {
+    const user = userEvent.setup()
+    let shouldThrow = true
+    function Flaky() {
+      if (shouldThrow) throw new Error('flaky')
+      return <p>recovered</p>
+    }
+    render(
+      <main tabIndex={-1}>
+        <ErrorBoundary>
+          <Flaky />
+        </ErrorBoundary>
+      </main>,
+    )
+    shouldThrow = false
+    // Nothing had focus when the first render failed, so Try again took it.
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByText('recovered')).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveFocus()
+  })
+
   it('shows the fallback again when the retry fails too', async () => {
     const user = userEvent.setup()
     render(
