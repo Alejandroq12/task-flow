@@ -62,6 +62,31 @@ describe('useGoToShortcuts', () => {
     expect(path().textContent).toBe('/my-task')
   })
 
+  it('starts over on a second g, so g g d still goes to Dashboard', async () => {
+    const user = userEvent.setup()
+    renderShell()
+    await user.keyboard('ggd')
+    expect(path().textContent).toBe('/')
+  })
+
+  it('gives a second g a fresh pause before it times out', async () => {
+    vi.useFakeTimers()
+    renderShell()
+    fireEvent.keyDown(window, { key: 'g' })
+    act(() => {
+      vi.advanceTimersByTime(GO_TO_TIMEOUT_MS - 1)
+    })
+    fireEvent.keyDown(window, { key: 'g' })
+    act(() => {
+      vi.advanceTimersByTime(GO_TO_TIMEOUT_MS - 1)
+    })
+    // Past the first g's deadline, still inside the second's. Real timers from
+    // here so the navigation settles as in the tests above.
+    vi.useRealTimers()
+    await userEvent.setup().keyboard('s')
+    expect(path().textContent).toBe('/settings')
+  })
+
   it('is cancelled by a pause after g', async () => {
     vi.useFakeTimers()
     renderShell()
