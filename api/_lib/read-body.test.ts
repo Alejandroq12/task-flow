@@ -54,6 +54,11 @@ describe('readBodyWithLimit', () => {
     await expect(readBodyWithLimit(request, 64)).rejects.toThrow(TypeError)
   })
 
+  it('reads a response body too', async () => {
+    expect(await readBodyWithLimit(new Response('{"data":{}}'), 64)).toBe('{"data":{}}')
+    expect(await readBodyWithLimit(new Response('x'.repeat(65)), 64)).toBeNull()
+  })
+
   it('treats a request without a body as empty', async () => {
     const request = new Request('https://taskflow.example/graphql', { method: 'POST' })
     expect(await readBodyWithLimit(request, 16)).toBe('')

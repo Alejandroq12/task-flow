@@ -299,6 +299,22 @@ describe('proxyGraphqlRequest', () => {
     },
   )
 
+  it('answers 502 instead of relaying an oversized upstream reply', async () => {
+    const huge = JSON.stringify({ data: { users: [] }, pad: 'x'.repeat(4 * 1024 * 1024) })
+    fetchMock.mockResolvedValue(
+      new Response(huge, { headers: { 'content-type': 'application/json' } }),
+    )
+    const response = await proxyGraphqlRequest(appRequest(), config)
+    expect(response.status).toBe(502)
+    expect(await errorMessage(response)).toMatch(/too large/i)
+    expect(loggedEvents()[0]).toMatchObject({
+      level: 'error',
+      event: 'upstream_response_too_large',
+      operation: 'Users',
+      status: 200,
+    })
+  })
+
   it('logs why a request was rejected', async () => {
     const request = appRequest(undefined, { headers: { origin: 'https://evil.example' } })
     await proxyGraphqlRequest(request, config)

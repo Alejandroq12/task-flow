@@ -20,6 +20,11 @@ const UPSTREAM_TIMEOUT_MS = 8_000
 // under 2 KiB; anything far beyond that is not coming from the app.
 const MAX_BODY_BYTES = 16 * 1024
 
+// Vercel refuses function responses over 4.5 MB with its own non-GraphQL
+// error page. Stop below that so the client gets a message it can show; the
+// app's largest reply (every task on the board) is a small fraction of it.
+const MAX_UPSTREAM_BYTES = 4 * 1024 * 1024
+
 // Statuses whose responses cannot carry a body: `new Response(text, { status })`
 // throws for them, so they must never reach the relay step.
 const NULL_BODY_STATUSES = new Set([204, 205, 304])
@@ -140,7 +145,17 @@ async function forwardToUpstream(
         durationMs: Date.now() - startedAt,
       })
     }
-    return new Response(await upstream.text(), {
+    const text = await readBodyWithLimit(upstream, MAX_UPSTREAM_BYTES)
+    if (text === null) {
+      logEvent('error', 'upstream_response_too_large', {
+        ...requestFields(request),
+        operation: operation.name,
+        status: upstream.status,
+        durationMs: Date.now() - startedAt,
+      })
+      return graphqlError('The task API returned a response too large to relay.', 502)
+    }
+    return new Response(text, {
       status: upstream.status,
       // Task data is per-account and changes constantly: never let a CDN or
       // the browser cache serve a stale or someone else's response.

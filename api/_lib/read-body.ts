@@ -1,18 +1,23 @@
+/** A request or response: anything with a fetch-style body stream. */
+interface HasBody {
+  readonly body: ReadableStream<Uint8Array> | null
+}
+
 /**
- * Reads a request body as UTF-8 text, giving up as soon as it grows past
- * `maxBytes`. Returns `null` when the body is too large, and throws when the
- * stream fails or the bytes are not valid UTF-8.
+ * Reads a request or response body as UTF-8 text, giving up as soon as it
+ * grows past `maxBytes`. Returns `null` when the body is too large, and
+ * throws when the stream fails or the bytes are not valid UTF-8.
  *
- * `Request#text()` buffers the whole body before its size can be checked, so
+ * `Body#text()` buffers the whole body before its size can be checked, so
  * a chunked upload without a Content-Length would be held in memory in full;
  * streaming it lets the proxy stop reading at the limit.
  */
 export async function readBodyWithLimit(
-  request: Request,
+  message: HasBody,
   maxBytes: number,
 ): Promise<string | null> {
-  if (request.body === null) return ''
-  const reader = request.body.getReader()
+  if (message.body === null) return ''
+  const reader = message.body.getReader()
   const chunks: Uint8Array[] = []
   let total = 0
   for (;;) {
