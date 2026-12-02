@@ -4,6 +4,7 @@ import { Layout } from '@/components/layout/Layout'
 import { Dashboard } from '@/features/tasks/Dashboard'
 import { MyTask } from '@/features/tasks/MyTask'
 import { NotFound } from '@/app/NotFound'
+import { PageLoadBoundary } from '@/app/PageLoadBoundary'
 import { RouteError } from '@/app/RouteError'
 import { RouteFallback } from '@/app/RouteFallback'
 
@@ -24,9 +25,11 @@ export const routes: RouteObject[] = [
       {
         path: 'settings',
         element: (
-          <Suspense fallback={<RouteFallback />}>
-            <Settings />
-          </Suspense>
+          <PageLoadBoundary>
+            <Suspense fallback={<RouteFallback />}>
+              <Settings />
+            </Suspense>
+          </PageLoadBoundary>
         ),
       },
       { path: '*', element: <NotFound /> },

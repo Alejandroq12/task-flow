@@ -1,18 +1,7 @@
 import { useEffect } from 'react'
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
+import { isChunkLoadError } from '@/app/chunk-load-error'
 import { useDocumentTitle } from '@/app/use-document-title'
-
-/**
- * A lazily loaded page whose code could not be fetched: usually a deploy has
- * replaced the files this tab was built against, or the connection dropped.
- * Covers Chromium, Firefox and Safari's import errors and Vite's CSS preload.
- */
-const CHUNK_LOAD_ERROR =
-  /dynamically imported module|importing a module script failed|unable to preload css/i
-
-function isChunkLoadError(error: unknown): boolean {
-  return error instanceof Error && CHUNK_LOAD_ERROR.test(error.message)
-}
 
 function describeError(error: unknown): { title: string; cause: string } {
   if (isRouteErrorResponse(error)) {
