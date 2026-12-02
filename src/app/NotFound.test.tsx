@@ -30,7 +30,9 @@ describe('NotFound', () => {
   it('links back to the dashboard', async () => {
     const user = userEvent.setup()
     renderAt('/missing')
-    await user.click(screen.getByRole('link', { name: /back to dashboard/i }))
+    const link = screen.getByRole('link', { name: /back to dashboard/i })
+    expect(link).toHaveAttribute('href', '/')
+    await user.click(link)
     expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
   })
 })

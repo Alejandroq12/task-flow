@@ -4,8 +4,10 @@ import { render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { RouteError } from '@/app/RouteError'
 
+const failure = new Error('boom')
+
 function Boom(): never {
-  throw new Error('boom')
+  throw failure
 }
 
 function renderRouteThatThrows(element: ReactNode) {
@@ -34,9 +36,9 @@ describe('RouteError', () => {
     expect(screen.getByRole('link', { name: /back to dashboard/i })).toHaveAttribute('href', '/')
   })
 
-  it('logs the error for debugging', () => {
+  it('logs the original error for debugging', () => {
     renderRouteThatThrows(<Boom />)
-    expect(consoleError).toHaveBeenCalledWith('Route error:', expect.any(Error))
+    expect(consoleError).toHaveBeenCalledWith('Route error:', failure)
   })
 
   it('names the status of a thrown route response', async () => {
