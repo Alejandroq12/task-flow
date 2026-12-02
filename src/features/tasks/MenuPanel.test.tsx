@@ -70,6 +70,33 @@ describe('MenuPanel', () => {
     expect(screen.getByRole('button', { name: 'One' })).toHaveFocus()
   })
 
+  it('enters the options from either end when none is focused yet', async () => {
+    const user = userEvent.setup()
+    renderPanel()
+    const group = screen.getByRole('group', { name: 'Estimate' })
+    group.tabIndex = -1
+    group.focus()
+
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('button', { name: 'One' })).toHaveFocus()
+
+    group.focus()
+    await user.keyboard('{ArrowUp}')
+    expect(screen.getByRole('button', { name: 'Four' })).toHaveFocus()
+  })
+
+  it('leaves other keys to the browser', () => {
+    renderPanel()
+    const one = screen.getByRole('button', { name: 'One' })
+    one.focus()
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    one.dispatchEvent(tab)
+
+    expect(tab.defaultPrevented).toBe(false)
+    expect(one).toHaveFocus()
+  })
+
   describe('type-ahead', () => {
     afterEach(() => {
       vi.useRealTimers()
