@@ -97,6 +97,7 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
           aria-label="Search"
           placeholder="Search"
           enterKeyHint="search"
+          autoComplete="off"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
