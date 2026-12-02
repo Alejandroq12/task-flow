@@ -1,11 +1,15 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 export function NotFound() {
+  const { pathname } = useLocation()
+
   return (
     <div className="flex flex-col items-start gap-4">
       <h1 className="text-body-xl font-semibold text-neutral-1">Page not found</h1>
       <p className="text-body-m text-neutral-2">
-        The page you were looking for doesn’t exist or may have been moved.
+        Nothing lives at{' '}
+        <code className="break-all rounded bg-neutral-4 px-1 text-neutral-1">{pathname}</code>. The
+        page may have been moved, or the address may contain a typo.
       </p>
       <Link
         to="/"
