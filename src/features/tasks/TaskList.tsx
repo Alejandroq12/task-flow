@@ -101,6 +101,32 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
   )
 }
 
+function TaskGroup({ column }: { column: BoardColumn }) {
+  return (
+    <div role="rowgroup" aria-label={column.title} className="flex flex-col">
+      <div role="row" className="flex">
+        <div
+          role="cell"
+          aria-colspan={HEADERS.length}
+          className="flex h-14 flex-1 items-center gap-2 rounded-t border border-neutral-3 bg-neutral-4 px-4 py-1"
+        >
+          <CaretDownIcon className="size-6 text-neutral-2" />
+          <h2 className="text-body-l font-semibold text-neutral-1">
+            {column.title}{' '}
+            <span aria-hidden="true" className="text-neutral-2">
+              ({twoDigits(column.tasks.length)})
+            </span>
+            <span className="sr-only">, {taskCountLabel(column.tasks.length)}</span>
+          </h2>
+        </div>
+      </div>
+      {column.tasks.map((task, index) => (
+        <TaskRow key={task.id} task={task} index={index} />
+      ))}
+    </div>
+  )
+}
+
 export function TaskList({ columns }: { columns: BoardColumn[] }) {
   return (
     <div className="min-h-0 flex-1 overflow-auto">
@@ -120,34 +146,7 @@ export function TaskList({ columns }: { columns: BoardColumn[] }) {
             </div>
           ))}
         </div>
-        {columns.map((column) => (
-          <div
-            key={column.status}
-            role="rowgroup"
-            aria-label={column.title}
-            className="flex flex-col"
-          >
-            <div role="row" className="flex">
-              <div
-                role="cell"
-                aria-colspan={HEADERS.length}
-                className="flex h-14 flex-1 items-center gap-2 rounded-t border border-neutral-3 bg-neutral-4 px-4 py-1"
-              >
-                <CaretDownIcon className="size-6 text-neutral-2" />
-                <h2 className="text-body-l font-semibold text-neutral-1">
-                  {column.title}{' '}
-                  <span aria-hidden="true" className="text-neutral-2">
-                    ({twoDigits(column.tasks.length)})
-                  </span>
-                  <span className="sr-only">, {taskCountLabel(column.tasks.length)}</span>
-                </h2>
-              </div>
-            </div>
-            {column.tasks.map((task, index) => (
-              <TaskRow key={task.id} task={task} index={index} />
-            ))}
-          </div>
-        ))}
+        {columns.map((column) => <TaskGroup key={column.status} column={column} />)}
       </div>
     </div>
   )
