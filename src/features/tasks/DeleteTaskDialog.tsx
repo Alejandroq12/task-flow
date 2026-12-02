@@ -4,6 +4,7 @@ import { graphqlClient } from '@/lib/graphql-client'
 import { DeleteTaskDocument, updateCachedTasks } from '@/features/tasks/queries'
 import { saveErrorHint, useTaskMutation } from '@/features/tasks/use-task-mutation'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
+import { useUnloadGuard } from '@/features/tasks/task-form-unload-guard'
 import type { ApiTask } from '@/features/tasks/types'
 import type { DeleteTaskInput } from '@/graphql/generated/graphql'
 
@@ -22,6 +23,9 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
   })
 
   const isPending = deleteTask.isPending
+  // A delete waiting for the connection lives only in this tab; reloading or
+  // closing it would silently drop the delete the user asked for.
+  useUnloadGuard(isPending)
 
   const dismiss = () => {
     if (!isPending) onClose()
