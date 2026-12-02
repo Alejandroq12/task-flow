@@ -192,8 +192,11 @@ describe('TaskForm', () => {
     expect(name).toHaveAttribute('readonly')
     expect(position).toHaveAttribute('readonly')
 
+    const estimate = screen.getByRole('button', { name: 'Estimate' })
+    expect(estimate).toHaveAttribute('aria-disabled', 'true')
+
     await user.type(name, ' draft')
-    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+    await user.click(estimate)
 
     expect(name).toHaveValue('Slack')
     expect(screen.queryByRole('group', { name: 'Estimate' })).not.toBeInTheDocument()

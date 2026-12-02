@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PopoverField } from '@/features/tasks/PopoverField'
 
-function Field({ haspopup }: { haspopup?: 'dialog' }) {
+function Field({ haspopup, disabled }: { haspopup?: 'dialog'; disabled?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -12,6 +12,7 @@ function Field({ haspopup }: { haspopup?: 'dialog' }) {
         className=""
         triggerClassName=""
         haspopup={haspopup}
+        disabled={disabled}
         isOpen={open}
         onToggle={() => {
           setOpen((current) => !current)
@@ -118,6 +119,28 @@ describe('PopoverField', () => {
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('button', { name: 'Pick' })).toBeInTheDocument()
+  })
+
+  it('stays shut but focusable while disabled', async () => {
+    const user = userEvent.setup()
+    render(<Field disabled />)
+    const trigger = screen.getByRole('button', { name: 'Estimate: 2 Points' })
+    expect(trigger).toHaveAttribute('aria-disabled', 'true')
+    expect(trigger).toBeEnabled()
+
+    await user.click(trigger)
+    await user.keyboard('{ArrowDown}')
+
+    expect(trigger).toHaveFocus()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Pick' })).not.toBeInTheDocument()
+  })
+
+  it('is not marked disabled by default', () => {
+    render(<Field />)
+    expect(screen.getByRole('button', { name: 'Estimate: 2 Points' })).not.toHaveAttribute(
+      'aria-disabled',
+    )
   })
 
   it('leaves the arrow keys alone on a dialog trigger', async () => {

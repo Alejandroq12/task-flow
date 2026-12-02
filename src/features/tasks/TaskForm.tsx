@@ -192,9 +192,11 @@ export function TaskForm({
   const menuProps = (menu: MenuName) => ({
     isOpen: openMenu === menu,
     onToggle: () => {
-      if (!isPending) toggleMenu(menu)
+      toggleMenu(menu)
     },
     onClose: closeMenu,
+    // Picking a value while saving would be lost; see setField.
+    disabled: isPending,
   })
 
   return (

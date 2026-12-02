@@ -47,6 +47,11 @@ interface PopoverFieldProps {
   haspopup?: 'dialog'
   isOpen: boolean
   onToggle: () => void
+  /**
+   * The field cannot be changed right now, e.g. while its form saves. The
+   * trigger stays focusable, so focus is not lost, but no longer opens.
+   */
+  disabled?: boolean
   /** Called while open when focus moves to a control outside the field, e.g. on Tab. */
   onFocusLeave?: () => void
   /** Content rendered inside the trigger button. */
@@ -78,6 +83,7 @@ export function PopoverField({
   haspopup,
   isOpen,
   onToggle,
+  disabled = false,
   onFocusLeave,
   trigger,
   triggerLabel,
@@ -128,7 +134,7 @@ export function PopoverField({
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     event.preventDefault()
     if (!isOpen) {
-      onToggle()
+      if (!disabled) onToggle()
     } else if (panelRef.current !== null) {
       initialFocus.current = focusInitialOption(panelRef.current)
     }
@@ -145,7 +151,12 @@ export function PopoverField({
         aria-haspopup={haspopup}
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}
-        onClick={onToggle}
+        // aria-disabled rather than disabled: a disabled trigger would drop
+        // focus onto <body>, outside the dialog's focus trap.
+        aria-disabled={disabled || undefined}
+        onClick={() => {
+          if (!disabled) onToggle()
+        }}
         onKeyDown={enterWithArrow}
         className={triggerClassName}
       >

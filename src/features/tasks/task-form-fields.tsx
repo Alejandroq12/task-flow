@@ -34,6 +34,8 @@ export interface FieldMenuProps {
   isOpen: boolean
   onToggle: () => void
   onClose: () => void
+  /** The form is saving: the trigger is shown as unavailable and does not open. */
+  disabled?: boolean
 }
 
 /** Ids a validated field needs: its trigger's own, and its error message's. */
@@ -72,6 +74,7 @@ export function EstimateField({
   isOpen,
   onToggle,
   onClose,
+  disabled,
 }: FieldMenuProps &
   ValidatedFieldProps & {
     value: PointEstimate | null
@@ -84,6 +87,7 @@ export function EstimateField({
       triggerDescribedBy={describedBy}
       triggerLabel={value === null ? undefined : `Estimate: ${pointsLabel(value)}`}
       isOpen={isOpen}
+      disabled={disabled}
       onFocusLeave={onClose}
       onToggle={onToggle}
       triggerClassName={`flex w-full items-center gap-2 rounded px-4 py-1 text-body-m text-neutral-1 lg:w-auto ${
@@ -125,6 +129,7 @@ export function LabelField({
   isOpen,
   onToggle,
   onClose,
+  disabled,
 }: FieldMenuProps & { value: TaskTag[]; onChange: (tags: TaskTag[]) => void }) {
   // Rebuild from TASK_TAGS so chips keep the menu's order, not the click order.
   const toggleTag = (tag: TaskTag) => {
@@ -142,6 +147,7 @@ export function LabelField({
           : `Labels: ${value.map((tag) => TAG_META[tag].label).join(', ')}`
       }
       isOpen={isOpen}
+      disabled={disabled}
       onFocusLeave={onClose}
       onToggle={onToggle}
       triggerClassName={
@@ -197,6 +203,7 @@ export function AssigneeField({
   isOpen,
   onToggle,
   onClose,
+  disabled,
 }: FieldMenuProps & { value: string | null; onChange: (assigneeId: string | null) => void }) {
   const users = useQuery(usersQueryOptions)
 
@@ -231,6 +238,7 @@ export function AssigneeField({
       // recover focus from a Retry button that unmounts on success.
       contentKey={users.status}
       isOpen={isOpen}
+      disabled={disabled}
       onFocusLeave={onClose}
       onToggle={onToggle}
       triggerClassName={`flex w-full items-center gap-2 rounded px-4 py-1 text-body-m text-neutral-1 lg:w-auto ${
@@ -320,6 +328,7 @@ export function DueDateField({
   isOpen,
   onToggle,
   onClose,
+  disabled,
 }: FieldMenuProps & ValidatedFieldProps & { value: string; onChange: (iso: string) => void }) {
   const choose = (iso: string) => {
     onChange(iso)
@@ -334,6 +343,7 @@ export function DueDateField({
       triggerDescribedBy={describedBy}
       triggerLabel={value === '' ? undefined : `Due date: ${formatDue(value)}`}
       isOpen={isOpen}
+      disabled={disabled}
       onFocusLeave={onClose}
       onToggle={onToggle}
       triggerClassName={`${SHADED_TRIGGER} ${invalidRing(describedBy)}`}
@@ -361,12 +371,14 @@ export function StatusField({
   isOpen,
   onToggle,
   onClose,
+  disabled,
 }: FieldMenuProps & { value: Status; onChange: (status: Status) => void }) {
   return (
     <PopoverField
       className={className}
       triggerLabel={`Status: ${statusTitle(value)}`}
       isOpen={isOpen}
+      disabled={disabled}
       onFocusLeave={onClose}
       onToggle={onToggle}
       triggerClassName={SHADED_TRIGGER}
