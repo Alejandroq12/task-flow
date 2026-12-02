@@ -89,9 +89,9 @@
   --shadow-depth-3: 0 2px 10px 0 rgb(0 0 0 / 0.1), 0 0 2px 0 rgb(0 0 0 / 0.2);
   --shadow-depth-4: 0 4px 20px 0 rgb(0 0 0 / 0.15), 0 0 3px 0 rgb(0 0 0 / 0.1);
   --shadow-depth-5: 0 8px 40px 0 rgb(0 0 0 / 0.2), 0 0 4px 0 rgb(0 0 0 / 0.1);
-  /* [P] project's own card/modal shadow */
+  /* From the project mockups, not the style guide: card/modal drop shadow. */
   --shadow-drop-large: 0 0 72px 0 rgb(0 0 0 / 0.04);
-  /* [S] "- 1 dp" inner shadow */
+  /* Style guide's "- 1 dp" (sunken) inner shadow. */
   --inset-shadow-depth: inset 0 2px 0 0 rgb(0 0 0 / 0.05);
 
   /* Entrance for a task card when it first mounts (see TaskCard). */
