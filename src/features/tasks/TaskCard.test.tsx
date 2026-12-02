@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import { TaskCard } from '@/features/tasks/TaskCard'
 import { requestScrollToTask } from '@/features/tasks/scroll-request'
 import { makeFixtureTasks } from '@/test/fixtures'
@@ -113,5 +113,27 @@ describe('TaskCard', () => {
     expect(scrollIntoView).not.toHaveBeenCalled()
     render(<TaskCard task={assignedTask} />)
     expect(scrollIntoView).toHaveBeenCalledOnce()
+  })
+})
+
+describe('TaskCard across midnight', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    vi.setSystemTime(new Date(2026, 7, 6, 23, 59, 0))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('relabels its due date when the day changes, without a new task', () => {
+    const dueToday = { ...assignedTask, dueDate: new Date(2026, 7, 6, 12, 0).toISOString() }
+    render(<TaskCard task={dueToday} />)
+    expect(dueChip()).toHaveTextContent('Due TODAY (due soon)')
+
+    act(() => {
+      vi.advanceTimersByTime(61_000)
+    })
+    expect(dueChip()).toHaveTextContent('Due YESTERDAY (overdue)')
   })
 })
