@@ -192,7 +192,7 @@ export function TasksView({
       </p>
       {isError && (
         <QueryErrorAlert
-          message="The tasks could not be refreshed. Showing the last loaded results."
+          message={`The tasks could not be refreshed. Showing the last loaded results. ${loadErrorHint(error)}`}
           onRetry={retry}
           retrying={retrying}
         />

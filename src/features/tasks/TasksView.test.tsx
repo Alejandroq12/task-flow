@@ -60,7 +60,9 @@ describe('TasksView', () => {
     tasksRequestMock().mockRejectedValue(new Error('network down'))
     await act(() => queryClient.refetchQueries())
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be refreshed/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The tasks could not be refreshed. Showing the last loaded results. Check your connection and try again.',
+    )
     expect(screen.getByText('Slack')).toBeInTheDocument()
   })
 
