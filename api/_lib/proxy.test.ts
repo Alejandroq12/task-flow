@@ -130,6 +130,11 @@ describe('proxyGraphqlRequest', () => {
     expect(response.headers.get('allow')).toBe('POST')
   })
 
+  it('logs which method was refused', async () => {
+    await proxyGraphqlRequest(appRequest(undefined, { method: 'GET' }), config)
+    expect(loggedEvents()[0]).toMatchObject({ reason: 'method_not_allowed', method: 'GET' })
+  })
+
   it('rejects cross-origin callers', async () => {
     const request = appRequest(undefined, { headers: { origin: 'https://evil.example' } })
     expect((await proxyGraphqlRequest(request, config)).status).toBe(403)

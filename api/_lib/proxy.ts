@@ -245,6 +245,9 @@ export async function proxyGraphqlRequest(
   if (request.method !== 'POST') {
     return reject(request, 405, 'method_not_allowed', 'Only POST is supported.', {
       headers: { allow: 'POST' },
+      // GET from a link or crawler and OPTIONS from a cross-site preflight
+      // call for different follow-ups.
+      fields: { method: request.method.slice(0, 16) },
     })
   }
   // Empty strings count as missing: Vercel lets you save a variable with no value.
