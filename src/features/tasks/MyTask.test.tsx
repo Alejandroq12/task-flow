@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -81,6 +81,21 @@ describe('MyTask', () => {
     const empty = await screen.findByText('No tasks assigned to you')
     expect(empty.closest('[role="status"]')).toHaveTextContent(/once they are assigned to you/i)
     expect(screen.queryByText(/create a task/i)).not.toBeInTheDocument()
+  })
+
+  it('blames the filters, and offers to clear them, when they match nothing', async () => {
+    mockApiResponses({ tasks: [] })
+    renderAt('/my-task?status=DONE')
+    const empty = await screen.findByText('No tasks match your filters')
+    expect(screen.queryByText('No tasks assigned to you')).not.toBeInTheDocument()
+
+    await userEvent.setup().click(
+      within(empty.closest<HTMLElement>('[role="status"]') ?? document.body).getByRole('button', {
+        name: 'Clear filters',
+      }),
+    )
+    expect(await screen.findByText('No tasks assigned to you')).toBeInTheDocument()
+    expect(taskInputs().at(-1)).toEqual({ assigneeId: 'user-9' })
   })
 
   it('shows the task skeleton and sends no task query until the profile loads', () => {
