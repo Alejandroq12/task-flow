@@ -120,13 +120,18 @@ export function PopoverField({
   }
 
   // Like a menu button, Down or Up arrow opens an option panel, which then
-  // focuses its current choice. Dialog popovers keep the arrows for themselves.
-  const openWithArrow = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (isOpen || haspopup !== undefined) return
+  // focuses its current choice; on an open panel's trigger (reached with
+  // Shift+Tab) they go back into it. Dialog popovers keep the arrows.
+  const enterWithArrow = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (haspopup !== undefined) return
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     event.preventDefault()
-    onToggle()
+    if (!isOpen) {
+      onToggle()
+    } else if (panelRef.current !== null) {
+      initialFocus.current = focusInitialOption(panelRef.current)
+    }
   }
 
   return (
@@ -141,7 +146,7 @@ export function PopoverField({
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}
         onClick={onToggle}
-        onKeyDown={openWithArrow}
+        onKeyDown={enterWithArrow}
         className={triggerClassName}
       >
         {trigger}

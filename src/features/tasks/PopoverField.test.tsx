@@ -234,6 +234,28 @@ describe('PopoverField', () => {
       expect(screen.getByRole('button', { name: 'Visible' })).toHaveFocus()
     })
 
+    it('goes back into an open panel with the arrow keys from its trigger', async () => {
+      const user = userEvent.setup()
+      render(
+        <ContentField>
+          <button type="button">One</button>
+          <button type="button" aria-current="true">
+            Two
+          </button>
+        </ContentField>,
+      )
+      const trigger = screen.getByRole('button', { name: 'Field' })
+
+      await user.click(trigger)
+      await user.tab({ shift: true })
+      await user.tab({ shift: true })
+      expect(trigger).toHaveFocus()
+      await user.keyboard('{ArrowDown}')
+
+      expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByRole('button', { name: 'Two' })).toHaveFocus()
+    })
+
     describe('when the options change while open', () => {
       it('moves on to the current choice once it appears', async () => {
         const user = userEvent.setup()
