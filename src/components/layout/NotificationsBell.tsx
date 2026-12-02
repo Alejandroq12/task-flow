@@ -50,16 +50,18 @@ export function NotificationsBell() {
             {notifications.length === 0 ? (
               <p className="px-4 py-2 text-body-m text-neutral-2">No notifications yet.</p>
             ) : (
-              notifications.map((item) => (
-                <p
-                  key={item.id}
-                  className={`border-l-4 px-4 py-2 text-body-m text-neutral-1 ${
-                    item.tone === 'error' ? 'border-primary-4' : 'border-secondary-4'
-                  }`}
-                >
-                  {item.message}
-                </p>
-              ))
+              <ul>
+                {notifications.map((item) => (
+                  <li
+                    key={item.id}
+                    className={`border-l-4 px-4 py-2 text-body-m text-neutral-1 ${
+                      item.tone === 'error' ? 'border-primary-4' : 'border-secondary-4'
+                    }`}
+                  >
+                    {item.message}
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
         </>
