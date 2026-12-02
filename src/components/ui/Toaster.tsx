@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AppNotification } from '@/components/ui/notifications-context'
 
 /** How long a success toast stays on screen before dismissing itself. */
@@ -33,11 +33,8 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
   // Closing a toast removes its focused button, which would drop focus to
   // <body> and leave the stack paused. A keyboard user moves on to the next
   // toast; otherwise focus goes back to where it was before the stack.
-  const closeFromButton = (id: number, event: MouseEvent<HTMLButtonElement>) => {
-    const button = event.currentTarget
+  const closeFromButton = (id: number, button: HTMLButtonElement, fromKeyboard: boolean) => {
     if (button === document.activeElement) {
-      // detail is 0 for a click synthesised from Enter/Space.
-      const fromKeyboard = event.detail === 0
       const buttons = [...(stackRef.current?.querySelectorAll('button') ?? [])]
       const index = buttons.indexOf(button)
       const neighbour = fromKeyboard ? (buttons[index + 1] ?? buttons[index - 1]) : undefined
@@ -89,8 +86,8 @@ interface ToastProps {
   paused: boolean
   /** Called when the toast times out. */
   onDismiss: (id: number) => void
-  /** Called from the close button. */
-  onClose: (id: number, event: MouseEvent<HTMLButtonElement>) => void
+  /** Called from the close button, or Escape while it has focus. */
+  onClose: (id: number, button: HTMLButtonElement, fromKeyboard: boolean) => void
 }
 
 function Toast({ toast, paused, onDismiss, onClose }: ToastProps) {
@@ -111,7 +108,14 @@ function Toast({ toast, paused, onDismiss, onClose }: ToastProps) {
         type="button"
         aria-label="Dismiss notification"
         onClick={(event) => {
-          onClose(toast.id, event)
+          // detail is 0 for a click synthesised from Enter/Space.
+          onClose(toast.id, event.currentTarget, event.detail === 0)
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return
+          // Escape here means this toast, not a drawer or menu behind it.
+          event.stopPropagation()
+          onClose(toast.id, event.currentTarget, true)
         }}
         className="flex size-6 shrink-0 items-center justify-center rounded text-neutral-2 hover:text-neutral-1"
       >

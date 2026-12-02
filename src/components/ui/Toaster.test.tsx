@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Toaster } from '@/components/ui/Toaster'
@@ -58,5 +58,30 @@ describe('Toaster close button focus', () => {
     await user.click(firstClose)
     expect(closeButtons()).toHaveLength(1)
     expect(outside).toHaveFocus()
+  })
+})
+
+describe('Toaster keyboard', () => {
+  it('closes the focused toast with Escape', async () => {
+    const user = userEvent.setup()
+    render(<Harness initial={[toast(1, 'First.'), toast(2, 'Second.')]} />)
+    await user.tab()
+    await user.tab()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByText('First.')).not.toBeInTheDocument()
+    expect(screen.getByText('Second.')).toBeInTheDocument()
+    expect(closeButtons()[0]).toHaveFocus()
+  })
+
+  it('keeps Escape from reaching listeners further up', async () => {
+    const user = userEvent.setup()
+    const onWindowKeyDown = vi.fn()
+    window.addEventListener('keydown', onWindowKeyDown)
+    render(<Harness initial={[toast(1, 'Only.')]} />)
+    await user.tab()
+    await user.tab()
+    await user.keyboard('{Escape}')
+    window.removeEventListener('keydown', onWindowKeyDown)
+    expect(onWindowKeyDown).not.toHaveBeenCalledWith(expect.objectContaining({ key: 'Escape' }))
   })
 })
