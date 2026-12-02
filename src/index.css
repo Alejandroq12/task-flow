@@ -118,7 +118,29 @@
   }
 
   :root {
+    color-scheme: dark;
     scrollbar-color: var(--color-neutral-3) transparent;
+  }
+
+  /* Light theme (data-theme is set by public/theme-init.js and src/lib/theme.ts).
+     The tokens keep their roles: neutral-1 is body text, neutral-4 a raised
+     surface, neutral-5 the page. Accents that appear as text are darkened so
+     they stay legible on light surfaces; primary-4 stays as is because it is
+     also the fill behind neutral-1 button labels. */
+  :root[data-theme='light'] {
+    color-scheme: light;
+
+    --color-neutral-1: #1f2226;
+    --color-neutral-2: #5f6469;
+    --color-neutral-3: #e3e6ea;
+    --color-neutral-4: #ffffff;
+    --color-neutral-5: #eceef1;
+
+    --color-primary-1: #9c3227;
+    --color-primary-3: #b8402f;
+
+    --color-secondary-4: #3f7d2a;
+    --color-tertiary-4: #8a6312;
   }
   * {
     scrollbar-width: thin;
