@@ -54,7 +54,7 @@ export function NotificationsBell() {
             id={panelId}
             role="region"
             aria-labelledby={headingId}
-            className="absolute top-full right-0 z-20 mt-2 flex w-72 flex-col rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large"
+            className="absolute top-full right-0 z-20 mt-2 flex max-h-[70dvh] w-72 flex-col overflow-y-auto rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large"
           >
             <h2
               id={headingId}
