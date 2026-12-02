@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { BellIcon } from '@/components/ui/icons'
 import { useNotifications } from '@/components/ui/notifications-context'
 
@@ -13,8 +13,13 @@ export function NotificationsBell() {
   const unreadCount = notifications.filter((item) => !item.read).length
   const hasUnread = unreadCount > 0
 
+  // Anything listed while the panel is open has been seen, including
+  // notifications that arrive while it is already open.
+  useEffect(() => {
+    if (open) markAllRead()
+  }, [open, notifications, markAllRead])
+
   const toggle = () => {
-    if (!open) markAllRead()
     setOpen((current) => !current)
   }
 
