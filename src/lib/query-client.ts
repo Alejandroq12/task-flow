@@ -18,6 +18,10 @@ function retryAfterMs(error: Error): number | null {
   const header = error.response.headers.get('retry-after')?.trim()
   if (header === undefined || header === '') return null
   if (/^\d+$/.test(header)) return Number(header) * 1000
+  // Every HTTP date names its weekday and month. Without this check the
+  // lenient Date.parse reads values such as "1.5" or "-5" as dates long
+  // past, which would mean retrying at once instead of backing off.
+  if (!/[a-z]{3}/i.test(header)) return null
   const at = Date.parse(header)
   return Number.isNaN(at) ? null : Math.max(at - Date.now(), 0)
 }

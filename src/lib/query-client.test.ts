@@ -72,6 +72,12 @@ describe('retryDelay', () => {
   it('falls back to the backoff for an unreadable Retry-After', () => {
     expect(retryDelay(0, clientError(429, { 'Retry-After': 'soon' }))).toBe(1000)
   })
+
+  it('does not read malformed numbers as a date already past', () => {
+    // Date.parse reads both as days in 2001.
+    expect(retryDelay(0, clientError(429, { 'Retry-After': '1.5' }))).toBe(1000)
+    expect(retryDelay(1, clientError(503, { 'Retry-After': '-5' }))).toBe(2000)
+  })
 })
 
 describe('queryClient', () => {
