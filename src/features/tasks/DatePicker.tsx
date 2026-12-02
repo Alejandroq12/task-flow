@@ -98,8 +98,12 @@ function dateForKey(date: Date, event: KeyboardEvent): Date | null {
  * by day/week, Home/End to the week's edges, PageUp/PageDown by month (with
  * Shift, by year). Leaving the visible month pages the view, then focuses the
  * target day once it has rendered.
+ *
+ * Spread `gridRef`, `onKeyDown` and `onFocus` on the element wrapping the days
+ * and give each day `tabIndex={tabIndexFor(iso)}`. `preferredStops` lists the
+ * days (e.g. selected, today) to use as the tab stop when not yet focused.
  */
-function useDayGridKeys(
+function useDayGrid(
   viewYear: number,
   viewMonth: number,
   showMonthOf: (date: Date) => void,
@@ -189,7 +193,7 @@ function NavButton({
 export function DatePicker({ value, onSelect }: DatePickerProps) {
   const { today, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
   const todayIso = toIso(today)
-  const dayGrid = useDayGridKeys(viewYear, viewMonth, showMonthOf, [value, todayIso])
+  const dayGrid = useDayGrid(viewYear, viewMonth, showMonthOf, [value, todayIso])
 
   const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', {
     month: 'short',
@@ -295,7 +299,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
   const { today, initial, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
   const [pending, setPending] = useState(toIso(initial))
   const todayIso = toIso(today)
-  const dayGrid = useDayGridKeys(viewYear, viewMonth, showMonthOf, [pending, todayIso])
+  const dayGrid = useDayGrid(viewYear, viewMonth, showMonthOf, [pending, todayIso])
 
   const pendingDate = fromIso(pending) ?? initial
   const headline = pendingDate.toLocaleDateString('en-US', {
