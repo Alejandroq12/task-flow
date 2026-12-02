@@ -7,6 +7,7 @@ import {
   pointsLabel,
   TAG_META,
   tagToneClasses,
+  twoDigits,
   type DueTone,
 } from '@/features/tasks/task-display'
 import type { ApiTask, BoardColumn } from '@/features/tasks/types'
@@ -50,7 +51,7 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
       <div
         className={`${cellBase} ${nameWidth} gap-2 border-l-4 py-1 pr-4 pl-9 ${toneBorder[due.tone]}`}
       >
-        <span className="text-body-m text-neutral-1">{String(index + 1).padStart(2, '0')}</span>
+        <span className="text-body-m text-neutral-1">{twoDigits(index + 1)}</span>
         <span className="min-w-0 flex-1 truncate text-body-m text-neutral-1">{task.name}</span>
       </div>
       <div className={`${cellBase} ${tagsWidth} gap-2 pr-4 pl-2`}>
@@ -110,9 +111,7 @@ export function TaskList({ columns }: { columns: BoardColumn[] }) {
               <CaretDownIcon className="size-6 text-neutral-2" />
               <h2 className="text-body-l font-semibold text-neutral-1">
                 {column.title}{' '}
-                <span className="text-neutral-2">
-                  ({String(column.tasks.length).padStart(2, '0')})
-                </span>
+                <span className="text-neutral-2">({twoDigits(column.tasks.length)})</span>
               </h2>
             </div>
             {column.tasks.map((task, index) => (

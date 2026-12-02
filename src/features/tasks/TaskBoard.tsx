@@ -1,4 +1,5 @@
 import { TaskCard } from '@/features/tasks/TaskCard'
+import { twoDigits } from '@/features/tasks/task-display'
 import type { BoardColumn } from '@/features/tasks/types'
 
 export function TaskBoard({ columns }: { columns: BoardColumn[] }) {
@@ -11,7 +12,7 @@ export function TaskBoard({ columns }: { columns: BoardColumn[] }) {
           className="flex w-85 shrink-0 flex-col gap-4 lg:w-87"
         >
           <h2 className="text-body-l font-semibold text-neutral-1">
-            {title} ({String(tasks.length).padStart(2, '0')})
+            {title} ({twoDigits(tasks.length)})
           </h2>
           <ul className="flex min-h-0 flex-col gap-4 overflow-y-auto">
             {tasks.map((task) => (
