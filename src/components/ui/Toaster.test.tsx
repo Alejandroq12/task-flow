@@ -64,6 +64,30 @@ describe('Toaster close button focus', () => {
     expect(screen.getByRole('button', { name: 'outside' })).toHaveFocus()
   })
 
+  it('lets go of focus when where it came from has since gone', async () => {
+    const user = userEvent.setup()
+    const onDismiss = vi.fn()
+    function Page({ opener }: { opener: boolean }) {
+      return (
+        <>
+          {opener && <button type="button">opener</button>}
+          <Toaster toasts={[toast(1, 'Only.')]} onDismiss={onDismiss} />
+        </>
+      )
+    }
+    const { rerender } = render(<Page opener />)
+    screen.getByRole('button', { name: 'opener' }).focus()
+    await user.keyboard('{F8}')
+    const close = onlyCloseButton()
+    expect(close).toHaveFocus()
+    rerender(<Page opener={false} />)
+    await user.keyboard('{Enter}')
+    expect(onDismiss).toHaveBeenCalledWith(1)
+    // Not left on the close button, which would keep the stack held.
+    expect(close).not.toHaveFocus()
+    expect(document.body).toHaveFocus()
+  })
+
   it('returns focus to where it was after a pointer close', async () => {
     const user = userEvent.setup()
     render(<Harness initial={[toast(1, 'First.'), toast(2, 'Second.')]} />)
