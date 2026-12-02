@@ -1,6 +1,9 @@
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 
-const FOCUSABLE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]'
+// Everything the browser puts in the Tab order by default, plus explicit
+// tabindex; the filter in tabbables() then drops what Tab would skip.
+const FOCUSABLE_SELECTOR =
+  'a[href], area[href], button, input, select, textarea, summary, iframe, [tabindex]'
 
 function isRadio(el: HTMLElement): el is HTMLInputElement {
   return el instanceof HTMLInputElement && el.type === 'radio'
