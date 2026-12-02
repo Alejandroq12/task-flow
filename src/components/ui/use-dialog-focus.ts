@@ -15,11 +15,19 @@ function tabbables(container: HTMLElement): HTMLElement[] {
 }
 
 /**
+ * Containers of the mounted dialogs, oldest first. Only the newest one keeps
+ * focus, so two dialogs open at once never pull focus back and forth.
+ */
+const openDialogs: HTMLElement[] = []
+
+/**
  * Modal keyboard behaviour for a dialog rendered while mounted.
  *
  * - Calls `onEscape` when Escape is pressed anywhere in the window.
  * - `trapFocus` (attach as the container's `onKeyDown`) cycles Tab within
  *   `containerRef`.
+ * - Focus that lands outside the container any other way (a click on the page
+ *   behind, a script) is sent back to where it last was inside.
  * - Returns focus to the element that was focused before the dialog opened
  *   when the dialog unmounts.
  *
@@ -29,6 +37,33 @@ export function useDialogFocus(onEscape: () => void) {
   const containerRef = useRef<HTMLDivElement>(null)
   // Captured once on the first render, before the dialog moves focus inside itself.
   const openerRef = useRef(document.activeElement)
+
+  // Declared before the focus-return effect so its cleanup runs first and does
+  // not pull the returned focus straight back.
+  useEffect(() => {
+    const container = containerRef.current
+    if (container === null) return
+    openDialogs.push(container)
+    const active = document.activeElement
+    let lastInside = active instanceof HTMLElement && container.contains(active) ? active : null
+    const onFocusIn = (event: FocusEvent) => {
+      const { target } = event
+      if (openDialogs.at(-1) !== container || !(target instanceof HTMLElement)) return
+      if (container.contains(target)) {
+        lastInside = target
+        return
+      }
+      // The last focused control may have unmounted since (a closed menu).
+      const fallback = tabbables(container).at(0)
+      ;(lastInside !== null && container.contains(lastInside) ? lastInside : fallback)?.focus()
+    }
+    document.addEventListener('focusin', onFocusIn)
+    return () => {
+      document.removeEventListener('focusin', onFocusIn)
+      openDialogs.splice(openDialogs.indexOf(container), 1)
+    }
+  }, [])
+
   // StrictMode replays every mount as mount → unmount → mount. The simulated
   // unmount hands focus back to the opener, behind the still-open dialog; this
   // remembers where focus was so the replayed mount can take it back.

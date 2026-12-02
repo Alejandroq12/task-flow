@@ -89,6 +89,31 @@ describe('useDialogFocus', () => {
     expect(opener).toHaveFocus()
   })
 
+  it('sends focus that leaves the dialog back to where it was', () => {
+    render(<Harness open onEscape={vi.fn()} />)
+    const inside = screen.getByRole('button', { name: 'inside' })
+    expect(inside).toHaveFocus()
+    screen.getByRole('button', { name: 'opener' }).focus()
+    expect(inside).toHaveFocus()
+  })
+
+  it('lets only the newest of two open dialogs hold focus', () => {
+    render(
+      <>
+        <div data-testid="older">
+          <Dialog onEscape={vi.fn()} />
+        </div>
+        <div data-testid="newer">
+          <Dialog onEscape={vi.fn()} />
+        </div>
+      </>,
+    )
+    const [older, newer] = screen.getAllByRole('button', { name: 'inside' })
+    newer?.focus()
+    older?.focus()
+    expect(newer).toHaveFocus()
+  })
+
   it('stops listening for Escape after unmount', () => {
     const onEscape = vi.fn()
     const { unmount } = render(<Dialog onEscape={onEscape} />)
