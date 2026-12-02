@@ -2,6 +2,7 @@ import { useId } from 'react'
 import {
   setThemePreference,
   THEME_PREFERENCES,
+  useAppliedTheme,
   useThemePreference,
   type ThemePreference,
 } from '@/lib/theme'
@@ -15,6 +16,7 @@ const THEME_LABELS: Record<ThemePreference, string> = {
 /** The theme picker: native radios, so arrow keys and screen readers work as expected. */
 export function ThemeSettings() {
   const preference = useThemePreference()
+  const applied = useAppliedTheme()
   const headingId = useId()
   const hintId = useId()
 
@@ -49,7 +51,8 @@ export function ThemeSettings() {
           ))}
         </div>
         <p id={hintId} className="text-body-s text-neutral-2">
-          Saved on this device. System follows your device’s light or dark setting.
+          Saved on this device. System follows your device’s light or dark setting
+          {preference === 'system' && ` (${applied} right now)`}.
         </p>
       </fieldset>
     </section>

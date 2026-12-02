@@ -47,6 +47,16 @@ describe('ThemeSettings', () => {
     expect(screen.getByRole('radio', { name: 'Light' })).toBeChecked()
   })
 
+  it('says which palette system resolves to', async () => {
+    const user = userEvent.setup()
+    render(<ThemeSettings />)
+    const group = screen.getByRole('group', { name: 'Theme' })
+    expect(group).not.toHaveAccessibleDescription(/right now/)
+    await user.click(screen.getByRole('radio', { name: 'System' }))
+    // jsdom has no matchMedia, so system falls back to dark.
+    expect(group).toHaveAccessibleDescription(/\(dark right now\)/)
+  })
+
   it('reflects a preference changed elsewhere', () => {
     render(<ThemeSettings />)
     act(() => {
