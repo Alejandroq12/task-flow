@@ -42,7 +42,7 @@ describe('the shared afterEach in setup.ts', () => {
     expect(new Date().getFullYear()).toBeGreaterThan(2000)
     // jsdom has no working matchMedia of its own (the environment may still
     // declare the key with an undefined value).
-    expect(window.matchMedia).toBeUndefined()
+    expect(Reflect.get(window, 'matchMedia')).toBeUndefined()
     // vite-env.d.ts turns on strictImportMetaEnv, so an undeclared key can't
     // be read as a property; look it up by name.
     expect(import.meta.env).not.toHaveProperty('VITE_LEFT_OVER')
