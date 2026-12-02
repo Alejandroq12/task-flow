@@ -260,7 +260,6 @@ export function TaskForm({
                   min="0"
                   max={MAX_POSITION}
                   step="1"
-                  aria-label="Position"
                   aria-required="true"
                   {...invalidProps('position')}
                   value={position}
