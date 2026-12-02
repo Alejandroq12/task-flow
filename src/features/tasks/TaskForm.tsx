@@ -98,11 +98,13 @@ export function TaskForm({
   // cleared after a failed save keeps showing the save error, not the checklist.
   const showMissing = showValidation && !canSubmit
   const messageId = (field: TaskFormField) => `${fieldId(field)}-message`
-  /** Whether a field is invalid and the user has already been told so. */
-  const flagged = (field: TaskFormField) => showValidation && isInvalid(field)
-  // Each control points at its own message rather than at the whole list.
-  const invalidProps = (field: TaskFormField) =>
-    flagged(field) ? { 'aria-invalid': true, 'aria-describedby': messageId(field) } : {}
+  /**
+   * Id of a field's validation message once the user has been told it is
+   * invalid; each control points at its own message, not at the whole list.
+   */
+  const describedBy = (field: TaskFormField) =>
+    showValidation && isInvalid(field) ? messageId(field) : undefined
+  const titleMessageId = describedBy('name')
   // Both submit buttons (mobile header and desktop footer) share this state so
   // they can never disagree. Validation problems are reported on click instead.
   const submitDisabled = isPending
@@ -263,7 +265,8 @@ export function TaskForm({
             autoFocus
             aria-label="Task name"
             aria-required="true"
-            {...invalidProps('name')}
+            aria-invalid={titleMessageId === undefined ? undefined : true}
+            aria-describedby={titleMessageId}
             placeholder="Task Name"
             autoComplete="off"
             value={values.name}
@@ -279,7 +282,7 @@ export function TaskForm({
               value={values.estimate}
               onChange={setField('estimate')}
               triggerId={fieldId('estimate')}
-              describedBy={flagged('estimate') ? messageId('estimate') : undefined}
+              describedBy={describedBy('estimate')}
             />
             <LabelField
               className="order-2 lg:order-3"
@@ -299,7 +302,7 @@ export function TaskForm({
               value={values.dueDate}
               onChange={setField('dueDate')}
               triggerId={fieldId('dueDate')}
-              describedBy={flagged('dueDate') ? messageId('dueDate') : undefined}
+              describedBy={describedBy('dueDate')}
             />
             {showStatus && (
               <StatusField
@@ -315,7 +318,7 @@ export function TaskForm({
                 id={fieldId('position')}
                 value={values.position}
                 onChange={setField('position')}
-                describedBy={flagged('position') ? messageId('position') : undefined}
+                describedBy={describedBy('position')}
               />
             )}
           </div>
