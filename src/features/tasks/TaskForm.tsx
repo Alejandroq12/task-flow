@@ -6,7 +6,13 @@ import { usersQueryOptions } from '@/features/tasks/queries'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
 import { PopoverField } from '@/features/tasks/PopoverField'
-import { POINTS, STATUS_COLUMNS, TAG_META, pointsLabel } from '@/features/tasks/task-display'
+import {
+  POINT_ESTIMATES,
+  STATUS_COLUMNS,
+  TAG_META,
+  TASK_TAGS,
+  pointsLabel,
+} from '@/features/tasks/task-display'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
 import { UserIcon } from '@/components/ui/icons'
 import {
@@ -19,8 +25,6 @@ import {
 } from '@/features/tasks/icons'
 import type { PointEstimate, Status, TaskTag } from '@/graphql/generated/graphql'
 
-const ESTIMATES = Object.keys(POINTS) as PointEstimate[]
-const ALL_TAGS = Object.keys(TAG_META) as TaskTag[]
 /** Largest value a GraphQL Int (signed 32-bit) can carry. */
 const MAX_POSITION = 2_147_483_647
 
@@ -151,10 +155,10 @@ export function TaskForm({
     setOpenMenu((current) => (current === menu ? null : menu))
   }
 
-  // Rebuild from ALL_TAGS so chips keep the menu's order, not the click order.
+  // Rebuild from TASK_TAGS so chips keep the menu's order, not the click order.
   const toggleTag = (tag: TaskTag) => {
     setTags((current) =>
-      ALL_TAGS.filter((item) => (item === tag ? !current.includes(item) : current.includes(item))),
+      TASK_TAGS.filter((item) => (item === tag ? !current.includes(item) : current.includes(item))),
     )
   }
 
@@ -242,7 +246,7 @@ export function TaskForm({
             }
           >
             <MenuPanel title="Estimate" className="w-max min-w-31">
-              {ESTIMATES.map((option) => (
+              {POINT_ESTIMATES.map((option) => (
                 <button
                   key={option}
                   type="button"
@@ -296,7 +300,7 @@ export function TaskForm({
             }
           >
             <MenuPanel title="Tag Title" className="w-max min-w-58">
-              {ALL_TAGS.map((tag) => (
+              {TASK_TAGS.map((tag) => (
                 <button
                   key={tag}
                   type="button"
