@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { AppNotification } from '@/components/ui/notifications-context'
 
 /** How long a success toast stays on screen before dismissing itself. */
@@ -91,6 +91,7 @@ interface ToastProps {
 }
 
 function Toast({ toast, paused, onDismiss, onClose }: ToastProps) {
+  const messageId = useId()
   useEffect(() => {
     if (paused) return
     const timer = setTimeout(() => {
@@ -103,10 +104,14 @@ function Toast({ toast, paused, onDismiss, onClose }: ToastProps) {
 
   return (
     <div className="pointer-events-auto flex max-w-[calc(100vw-2rem)] items-center gap-4 rounded-lg border-l-4 border-secondary-4 bg-neutral-3 py-2 pr-2 pl-4 text-body-m text-neutral-1 shadow-drop-large">
-      <p className="min-w-0 break-words">{toast.message}</p>
+      <p id={messageId} className="min-w-0 break-words">
+        {toast.message}
+      </p>
       <button
         type="button"
         aria-label="Dismiss notification"
+        // Several stacked toasts share the label; the message tells them apart.
+        aria-describedby={messageId}
         onClick={(event) => {
           // detail is 0 for a click synthesised from Enter/Space.
           onClose(toast.id, event.currentTarget, event.detail === 0)

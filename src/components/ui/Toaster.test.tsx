@@ -85,3 +85,12 @@ describe('Toaster keyboard', () => {
     expect(onWindowKeyDown).not.toHaveBeenCalledWith(expect.objectContaining({ key: 'Escape' }))
   })
 })
+
+describe('Toaster close button', () => {
+  it('is described by the message it dismisses', () => {
+    render(<Harness initial={[toast(1, 'First.'), toast(2, 'Second.')]} />)
+    const [first, second] = closeButtons()
+    expect(first).toHaveAccessibleDescription('First.')
+    expect(second).toHaveAccessibleDescription('Second.')
+  })
+})
