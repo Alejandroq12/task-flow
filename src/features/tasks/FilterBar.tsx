@@ -140,7 +140,7 @@ export function FilterBar() {
     <div
       ref={rootRef}
       role="group"
-      aria-label="Task filters"
+      aria-label="Filter and sort tasks"
       className="flex flex-wrap items-center gap-2"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || openMenu === null) return

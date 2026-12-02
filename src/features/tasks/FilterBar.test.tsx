@@ -55,7 +55,7 @@ const panel = (title: string) => screen.getByRole('group', { name: title })
 describe('FilterBar chips', () => {
   it('shows every filter and the sort order as collapsed chips', () => {
     renderBar()
-    const bar = screen.getByRole('group', { name: 'Task filters' })
+    const bar = screen.getByRole('group', { name: 'Filter and sort tasks' })
     for (const name of ['Status', 'Estimate', 'Tags', 'Due date', 'Owner', 'Sort']) {
       expect(within(bar).getByRole('button', { name, expanded: false })).toBeInTheDocument()
     }
