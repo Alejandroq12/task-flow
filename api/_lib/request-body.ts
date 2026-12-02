@@ -1,4 +1,9 @@
-/** The only fields of a GraphQL-over-HTTP request the proxy forwards. */
+/**
+ * The only fields of a GraphQL-over-HTTP request the proxy reads. Of these,
+ * only `variables` is forwarded as sent: `query` is matched against the
+ * allowlist and replaced by the app's own document, and `operationName` is
+ * validated but then taken from that document too.
+ */
 export interface GraphqlRequestBody {
   query: string
   variables?: Record<string, unknown>
