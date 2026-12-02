@@ -21,7 +21,8 @@ export function CreateTaskModal({ onClose }: { onClose: () => void }) {
     <TaskForm
       ariaLabel="Create task"
       submitLabel="Create"
-      pendingLabel="Creating…"
+      // Offline, the mutation waits for the connection instead of failing.
+      pendingLabel={createTask.isPaused ? 'Waiting for connection…' : 'Creating…'}
       errorMessage="The task could not be created. Check your connection and try again."
       initialValues={{
         name: '',

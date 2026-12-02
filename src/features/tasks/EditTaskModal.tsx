@@ -20,7 +20,8 @@ export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () =>
     <TaskForm
       ariaLabel="Edit task"
       submitLabel="Update"
-      pendingLabel="Updating…"
+      // Offline, the mutation waits for the connection instead of failing.
+      pendingLabel={updateTask.isPaused ? 'Waiting for connection…' : 'Updating…'}
       errorMessage="The task could not be updated. Check your connection and try again."
       showStatus
       showPosition

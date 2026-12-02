@@ -83,7 +83,8 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
             }}
             className="rounded-full px-4 py-2 text-body-s leading-5 font-bold text-neutral-1 aria-disabled:text-neutral-2"
           >
-            {isPending ? 'Deleting…' : 'Delete'}
+            {/* Offline, the mutation waits for the connection instead of failing. */}
+            {deleteTask.isPaused ? 'Waiting for connection…' : isPending ? 'Deleting…' : 'Delete'}
           </button>
         </div>
       </div>
