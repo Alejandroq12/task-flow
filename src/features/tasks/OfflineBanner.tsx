@@ -18,16 +18,26 @@ export function useIsOnline(): boolean {
  */
 export function OfflineBanner() {
   const isOnline = useIsOnline()
-  if (isOnline) return null
   return (
-    // Mounted only while offline, so the status message is announced once
-    // when the connection drops rather than kept as an empty live region.
+    // The live region stays mounted (screen readers often skip a region that
+    // appears with its content already in it) and only its content changes.
+    // aria-live rather than role="status" keeps "Loading tasks" the page's
+    // only status. Online it is sr-only, so the empty box adds no layout gap.
     <div
-      role="status"
-      className="flex flex-col gap-1 rounded-lg bg-tertiary-4/10 px-4 py-2 text-body-m text-tertiary-4"
+      aria-live="polite"
+      aria-atomic="true"
+      className={
+        isOnline
+          ? 'sr-only'
+          : 'flex flex-col gap-1 rounded-lg bg-tertiary-4/10 px-4 py-2 text-body-m text-tertiary-4'
+      }
     >
-      <p className="font-semibold">You are offline.</p>
-      <p>Tasks may be out of date. Changes you save will be sent once you are back online.</p>
+      {!isOnline && (
+        <>
+          <p className="font-semibold">You are offline.</p>
+          <p>Tasks may be out of date. Changes you save will be sent once you are back online.</p>
+        </>
+      )}
     </div>
   )
 }

@@ -8,29 +8,38 @@ afterEach(() => {
 })
 
 describe('OfflineBanner', () => {
-  it('renders nothing while online', () => {
+  it('shows nothing while online', () => {
     const { container } = render(<OfflineBanner />)
-    expect(container).toBeEmptyDOMElement()
+    expect(container.textContent).toBe('')
   })
 
-  it('announces when the connection drops and hides once it returns', () => {
-    render(<OfflineBanner />)
+  it('announces in a region that stays mounted when the connection drops', () => {
+    const { container } = render(<OfflineBanner />)
+    const region = container.querySelector('[aria-live="polite"]')
+    expect(region).toBeEmptyDOMElement()
 
     act(() => {
       onlineManager.setOnline(false)
     })
-    expect(screen.getByRole('status')).toHaveTextContent(/you are offline/i)
-    expect(screen.getByRole('status')).toHaveTextContent(/sent once you are back online/i)
+    // Same element: only its content changes, so screen readers announce it.
+    expect(screen.getByText('You are offline.').parentElement).toBe(region)
+    expect(region).toHaveTextContent(/sent once you are back online/i)
 
     act(() => {
       onlineManager.setOnline(true)
     })
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByText('You are offline.')).not.toBeInTheDocument()
   })
 
   it('shows straight away when mounted offline', () => {
     onlineManager.setOnline(false)
     render(<OfflineBanner />)
-    expect(screen.getByRole('status')).toHaveTextContent(/you are offline/i)
+    expect(screen.getByText('You are offline.')).toBeInTheDocument()
+  })
+
+  it('does not add a second status to the page', () => {
+    onlineManager.setOnline(false)
+    render(<OfflineBanner />)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })
