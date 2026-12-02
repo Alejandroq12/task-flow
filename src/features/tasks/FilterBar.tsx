@@ -8,6 +8,7 @@ import { FilterChoiceOptions } from '@/features/tasks/filter-choice-options'
 import { FilterOwnerOptions } from '@/features/tasks/filter-owner-options'
 import { dueChipLabel, ownerChipLabel, tagsChipLabel } from '@/features/tasks/filter-labels'
 import { FilterDuePicker } from '@/features/tasks/filter-due-picker'
+import { useClearTaskFilters } from '@/features/tasks/use-clear-task-filters'
 import {
   POINT_ESTIMATES,
   pointsLabel,
@@ -18,7 +19,6 @@ import {
 } from '@/features/tasks/task-display'
 import {
   countActiveFilters,
-  FILTER_PARAM_KEYS,
   type FilterParamKey,
   parseDueParam,
   parseEstimateParam,
@@ -51,6 +51,7 @@ export function FilterBar() {
   // Spoken confirmation of "Clear filters", whose button vanishes as it acts.
   const [announcement, setAnnouncement] = useState('')
   const rootRef = useRef<HTMLDivElement>(null)
+  const clearFilters = useClearTaskFilters()
 
   // Filters replace the current history entry so Back leaves the page instead
   // of stepping through every chip click.
@@ -133,9 +134,7 @@ export function FilterBar() {
   }
 
   const clearAll = () => {
-    updateParams((params) => {
-      for (const key of FILTER_PARAM_KEYS) params.delete(key)
-    })
+    clearFilters()
     setOpenMenu(null)
     setAnnouncement('Filters cleared')
     // The button removes itself once nothing is filtered; keep keyboard focus
