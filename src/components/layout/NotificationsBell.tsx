@@ -5,7 +5,8 @@ import { useNotifications } from '@/components/ui/notifications-context'
 export function NotificationsBell() {
   const { notifications, markAllRead } = useNotifications()
   const [open, setOpen] = useState(false)
-  const hasUnread = notifications.some((item) => !item.read)
+  const unreadCount = notifications.filter((item) => !item.read).length
+  const hasUnread = unreadCount > 0
 
   const toggle = () => {
     if (!open) markAllRead()
@@ -21,7 +22,7 @@ export function NotificationsBell() {
     >
       <button
         type="button"
-        aria-label="Notifications"
+        aria-label={hasUnread ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         aria-expanded={open}
         onClick={toggle}
         className="relative flex size-8 items-center justify-center text-neutral-2"
