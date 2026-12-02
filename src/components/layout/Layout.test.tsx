@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEffect } from 'react'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { createMemoryRouter, Link, RouterProvider } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Layout } from '@/components/layout/Layout'
 import { useViewLayout } from '@/components/layout/view-layout'
@@ -72,6 +72,7 @@ function renderLayout(path = '/') {
           { path: 'other-twin', element: <TitledPage title="Other page" /> },
           { path: 'late', element: <LateTitledPage /> },
           { path: 'probe', element: <LayoutProbe /> },
+          { path: 'linking', element: <Link to="/other">To other page</Link> },
         ],
       },
     ],
@@ -178,6 +179,30 @@ describe('Layout', () => {
       await router.navigate('/other')
     })
     expect(main.scrollTop).toBe(0)
+  })
+
+  it('moves focus to <main> when the page change unmounts the focused control', async () => {
+    const user = userEvent.setup()
+    renderLayout('/linking')
+    await user.click(screen.getByRole('link', { name: 'To other page' }))
+
+    expect(screen.getByRole('heading', { name: 'Other page' })).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveFocus()
+  })
+
+  it('leaves focus on a control that survives the page change', async () => {
+    const user = userEvent.setup()
+    renderLayout('/other')
+    const dashboard = screen.getByRole('link', { name: /dashboard/i })
+    await user.click(dashboard)
+
+    expect(screen.getByRole('heading', { name: 'Page' })).toBeInTheDocument()
+    expect(dashboard).toHaveFocus()
+  })
+
+  it('leaves focus alone on the first render', () => {
+    renderLayout()
+    expect(document.body).toHaveFocus()
   })
 
   it('announces the new page title after client-side navigation only', async () => {

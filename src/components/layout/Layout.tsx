@@ -35,6 +35,7 @@ export function Layout() {
   )
   const mainRef = useRef<HTMLElement>(null)
   const routeAnnouncerRef = useRef<HTMLParagraphElement>(null)
+  const focusCheckedPathRef = useRef(location.pathname)
   const announcedPathRef = useRef<string | null>(location.pathname)
   // The tab title before any page names itself (index.html's), read on the
   // first render, before the first page's effects run.
@@ -68,7 +69,18 @@ export function Layout() {
   // <main> is the scroll container and survives navigation, so without this a
   // new page would open at the previous page's scroll offset.
   useEffect(() => {
-    if (mainRef.current) mainRef.current.scrollTop = 0
+    const main = mainRef.current
+    if (main === null) return
+    main.scrollTop = 0
+    // A page change that unmounted the focused control (a link on the old
+    // page, or any control before a G shortcut or Back) drops focus to <body>,
+    // where screen readers lose their place. Carry on from the new page
+    // instead. Focus that survived (a nav link, a page's own autofocus) stays.
+    // Skipped on the first render, where focus starts on <body> like any page
+    // load, and on StrictMode's replay of it.
+    if (focusCheckedPathRef.current === location.pathname) return
+    focusCheckedPathRef.current = location.pathname
+    if (document.activeElement === document.body) main.focus({ preventScroll: true })
   }, [location.pathname])
 
   // Client-side navigation is silent for screen readers, unlike a page load.
