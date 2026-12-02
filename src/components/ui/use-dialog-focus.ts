@@ -31,7 +31,8 @@ const openDialogs: HTMLElement[] = []
  * - Returns focus to the element that was focused before the dialog opened
  *   when the dialog unmounts.
  *
- * Initial focus is left to the dialog (e.g. `autoFocus` on its first control).
+ * Initial focus is left to the dialog (e.g. `autoFocus` on its first control);
+ * if it sets none, the first tabbable control gets it.
  */
 export function useDialogFocus(onEscape: () => void) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -58,6 +59,8 @@ export function useDialogFocus(onEscape: () => void) {
       ;(lastInside !== null && container.contains(lastInside) ? lastInside : fallback)?.focus()
     }
     document.addEventListener('focusin', onFocusIn)
+    // A dialog that sets no initial focus would leave it on the page behind.
+    if (lastInside === null) tabbables(container).at(0)?.focus()
     return () => {
       document.removeEventListener('focusin', onFocusIn)
       openDialogs.splice(openDialogs.indexOf(container), 1)

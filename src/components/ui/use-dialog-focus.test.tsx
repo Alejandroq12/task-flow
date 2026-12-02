@@ -187,6 +187,17 @@ describe('useDialogFocus Tab cycle', () => {
     expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
   })
 
+  it('focuses the first control when the dialog sets no initial focus', () => {
+    render(
+      <TrapDialog>
+        <p>Text first</p>
+        <button type="button">first</button>
+        <button type="button">last</button>
+      </TrapDialog>,
+    )
+    expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
+  })
+
   it('re-enters the cycle from an element focused outside it', async () => {
     const user = userEvent.setup()
     render(
