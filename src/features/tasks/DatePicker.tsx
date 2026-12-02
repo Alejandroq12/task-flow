@@ -126,6 +126,7 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
                     type="button"
                     aria-label={day.toDateString()}
                     aria-current={iso === todayIso ? 'date' : undefined}
+                    aria-pressed={iso === value}
                     onClick={() => {
                       onSelect(iso)
                     }}
@@ -248,6 +249,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
                   type="button"
                   aria-label={new Date(viewYear, viewMonth, dayNumber).toDateString()}
                   aria-current={iso === todayIso ? 'date' : undefined}
+                  aria-pressed={iso === pending}
                   onClick={() => {
                     setPending(iso)
                   }}
