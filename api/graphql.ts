@@ -8,7 +8,8 @@ const UPSTREAM_TIMEOUT_MS = 10_000
 export async function POST(request: Request): Promise<Response> {
   const apiUrl = process.env.API_URL
   const apiToken = process.env.API_TOKEN
-  if (apiUrl === undefined || apiToken === undefined) {
+  // Empty strings count as missing: Vercel lets you save a variable with no value.
+  if (!apiUrl || !apiToken) {
     return graphqlError(
       'Missing API_URL / API_TOKEN — set them in the Vercel project environment.',
       500,
