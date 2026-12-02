@@ -90,7 +90,7 @@ src/
   graphql/
     generated/  # created by `npm run codegen` (do not edit by hand)
   lib/          # cross-cutting setup (GraphQL client, QueryClient, profile query, theme, dates, avatars)
-  test/         # test setup and resets, API fixtures, render, query and matchMedia helpers
+  test/         # test setup and resets, API fixtures, render, query, matchMedia and layout helpers
 ```
 
 ## Testing
@@ -103,6 +103,7 @@ No test talks to the network. Tests replace the GraphQL client with `vi.mock('@/
 - `render.ts`: `renderWithProviders(ui, options)` mounts a page inside the same providers as `main.tsx` (a fresh QueryClient, notifications and an in-memory router, plus the grid/list context when asked for), under StrictMode like the app, and returns a `user-event` instance with the router and client. Under fake timers, pass `userOptions: { advanceTimers }` so `user.*` calls can move the clock.
 - `query.ts`: `createTestQueryClient()` and `createQueryWrapper()` for hook tests, with retries off so failure cases settle at once.
 - `match-media.ts`: jsdom has no `matchMedia`; `stubMatchMedia(true | false | (query) => boolean)` provides one whose answer `setMatches()` can flip, firing `change` only on the queries whose result changed, for theme and breakpoint tests.
+- `layout.ts`: jsdom lays nothing out, so every element looks hidden to code that skips what isn't rendered (focus traps, a menu's first visible option); `stubLayoutBoxes(isHidden?)` gives elements a box, leaving out the ones a test treats as `display: none`.
 - `setup.ts` (loaded before every test file): registers the jest-dom matchers and, after each test, unmounts what it rendered and removes any element a test appended by hand, switches back to real timers, removes stubbed globals and env vars, restores `vi.spyOn` spies, puts TanStack Query back online, empties local and session storage and removes the applied theme from `<html>`, so no test inherits another's stray elements, frozen clock, stubbed `matchMedia`, silenced console, offline state, saved layout, theme or collapsed columns.
 
 To run part of the suite, pass a file-name filter and, optionally, a test-name pattern: `npm test -- TaskForm` runs every test file whose path contains `TaskForm`, and `npm run test:watch -- TaskForm -t "Ctrl+Enter"` keeps re-running just the matching tests while you edit.
