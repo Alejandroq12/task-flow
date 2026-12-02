@@ -19,12 +19,14 @@ export function RouteError() {
 
   return (
     <main className="flex min-h-dvh items-center justify-center p-8">
-      <div role="alert" className="flex max-w-md flex-col items-start gap-4">
-        <h1 className="text-body-xl font-semibold text-neutral-1">{title}</h1>
-        <p className="text-body-m text-neutral-2">
-          The page hit an unexpected error. Reloading often fixes it; otherwise head back to
-          the dashboard.
-        </p>
+      <div className="flex max-w-md flex-col items-start gap-4">
+        <div role="alert" className="flex flex-col gap-4">
+          <h1 className="text-body-xl font-semibold text-neutral-1">{title}</h1>
+          <p className="text-body-m text-neutral-2">
+            The page hit an unexpected error. Reloading often fixes it; otherwise head back to
+            the dashboard.
+          </p>
+        </div>
         {import.meta.env.DEV && error instanceof Error && (
           <details className="w-full text-body-s text-neutral-2">
             <summary className="cursor-pointer">Error details (development only)</summary>
