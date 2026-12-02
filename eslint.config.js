@@ -101,6 +101,25 @@ export default defineConfig(
     },
   })),
   {
+    // The serverless function is bundled on its own and runs in Node: of the
+    // app it may only use the generated operations (the proxy allowlist), never
+    // components or browser code that would drag React and the DOM along.
+    files: ['api/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(\\.\\./)+src/(?!graphql/generated/)',
+              message: 'api/ may import only src/graphql/generated from the app.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Named exports only: an import must use the exported name, so renames
     // reach every caller and search finds them. Config files (vite, codegen)
     // live outside these folders because their tools require a default export.
