@@ -25,6 +25,14 @@ export function RouteError() {
           The page hit an unexpected error. Reloading often fixes it; otherwise head back to
           the dashboard.
         </p>
+        {import.meta.env.DEV && error instanceof Error && (
+          <details className="w-full text-body-s text-neutral-2">
+            <summary className="cursor-pointer">Error details (development only)</summary>
+            <pre className="mt-2 overflow-x-auto rounded bg-neutral-4 p-4 whitespace-pre-wrap">
+              {error.stack ?? error.message}
+            </pre>
+          </details>
+        )}
         <div className="flex flex-wrap gap-4">
           <button
             type="button"
