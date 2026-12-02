@@ -2,6 +2,11 @@
   "name": "task-flow",
   "private": true,
   "version": "0.0.0",
+  "description": "Kanban-style task management app built on a GraphQL API",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Alejandroq12/task-flow.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=24.14.1",
