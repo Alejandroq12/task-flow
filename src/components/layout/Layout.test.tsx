@@ -93,6 +93,26 @@ describe('Layout', () => {
     expect(column).not.toHaveAttribute('inert')
   })
 
+  it('closes the drawer on Escape and returns focus to its trigger', async () => {
+    const user = userEvent.setup()
+    renderLayout()
+    await user.click(trigger())
+    expect(screen.getByRole('dialog', { name: 'Navigation' })).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Navigation' })).not.toBeInTheDocument()
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger()).toHaveFocus()
+  })
+
+  it('closes the drawer when a nav link is followed', async () => {
+    const user = userEvent.setup()
+    renderLayout()
+    await user.click(trigger())
+    await user.click(screen.getByRole('link', { name: /dashboard/i }))
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('takes the skip link out of reach while the drawer is open', async () => {
     const user = userEvent.setup()
     renderLayout()
