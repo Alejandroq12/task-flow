@@ -1,0 +1,60 @@
+import { useEffect } from 'react'
+import { useNavigate } from 'react-router'
+import { shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
+
+/** Key that starts a go-to sequence; the next key picks the page. */
+const GO_TO_PREFIX = 'g'
+
+/** How long after the prefix the second key still counts. */
+export const GO_TO_TIMEOUT_MS = 1500
+
+/** Second keys of the go-to sequences, in the order the shortcuts dialog lists them. */
+export const GO_TO_SHORTCUTS: readonly { key: string; path: string; page: string }[] = [
+  { key: 'd', path: '/', page: 'Dashboard' },
+  { key: 'm', path: '/my-task', page: 'My Task' },
+  { key: 's', path: '/settings', page: 'Settings' },
+]
+
+/**
+ * Two-key page navigation: `g` then `d`, `m` or `s`. Any other key, or a pause
+ * longer than {@link GO_TO_TIMEOUT_MS}, cancels the sequence. Stands down like
+ * every page shortcut (typing in a field, an open modal, modifier keys).
+ */
+export function useGoToShortcuts() {
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    let armed = false
+    let disarmTimer: ReturnType<typeof setTimeout> | undefined
+    const disarm = () => {
+      armed = false
+      clearTimeout(disarmTimer)
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      // Shift on its own is the first half of a capital second key, not a cancel.
+      if (event.key === 'Shift' || shouldIgnoreShortcut(event)) return
+      // Lower-cased so Shift or Caps Lock do not break the sequence.
+      const key = event.key.toLowerCase()
+      if (armed) {
+        disarm()
+        const target = GO_TO_SHORTCUTS.find((shortcut) => shortcut.key === key)
+        if (target !== undefined) {
+          event.preventDefault()
+          void navigate(target.path)
+          return
+        }
+      }
+      if (key === GO_TO_PREFIX) {
+        armed = true
+        disarmTimer = setTimeout(disarm, GO_TO_TIMEOUT_MS)
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      disarm()
+    }
+  }, [navigate])
+}

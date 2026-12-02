@@ -17,7 +17,7 @@ describe('ShortcutsDialog', () => {
   it('lists every shortcut as a key paired with what it does', () => {
     const { dialog } = renderDialog()
     const keys = [...dialog.querySelectorAll('kbd')].map((key) => key.textContent)
-    expect(keys).toEqual(['/', 'N', '?', 'Esc'])
+    expect(keys).toEqual(['/', 'N', 'G D', 'G M', 'G S', '?', 'Esc'])
 
     // A description list, so each key is read out with its description.
     const terms = within(dialog).getAllByRole('term')
@@ -26,6 +26,9 @@ describe('ShortcutsDialog', () => {
     expect(definitions.map((definition) => definition.textContent)).toEqual([
       'Focus search',
       'Add a task (Dashboard and My Task)',
+      'Go to Dashboard',
+      'Go to My Task',
+      'Go to Settings',
       'Show keyboard shortcuts',
       'Close a dialog, menu or panel',
     ])

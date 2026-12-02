@@ -1,10 +1,15 @@
 import { useId } from 'react'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
+import { GO_TO_SHORTCUTS } from '@/components/layout/use-go-to-shortcuts'
 
 /** Every page-wide key the app responds to, in the order the dialog lists them. */
 const SHORTCUTS: { key: string; description: string }[] = [
   { key: '/', description: 'Focus search' },
   { key: 'N', description: 'Add a task (Dashboard and My Task)' },
+  ...GO_TO_SHORTCUTS.map(({ key, page }) => ({
+    key: `G ${key.toUpperCase()}`,
+    description: `Go to ${page}`,
+  })),
   { key: '?', description: 'Show keyboard shortcuts' },
   { key: 'Esc', description: 'Close a dialog, menu or panel' },
 ]
@@ -48,6 +53,9 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </dl>
+        <p className="text-body-s text-neutral-1">
+          For two-key shortcuts such as G D, press the keys one after the other.
+        </p>
         <div className="flex justify-end">
           <button
             autoFocus

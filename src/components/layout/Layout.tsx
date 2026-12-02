@@ -6,6 +6,7 @@ import { Header } from '@/components/layout/Header'
 import { ShortcutsDialog } from '@/components/layout/ShortcutsDialog'
 import { shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
 import { DESKTOP_MEDIA_QUERY } from '@/components/layout/breakpoints'
+import { useGoToShortcuts } from '@/components/layout/use-go-to-shortcuts'
 import {
   readStoredLayout,
   storeLayout,
@@ -25,6 +26,7 @@ export function Layout() {
     storeLayout(next)
   }, [])
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  useGoToShortcuts()
   // Stable unless the layout changes, so opening the drawer or the shortcuts
   // dialog does not re-render every page that reads the outlet context.
   const outletContext = useMemo<ViewLayoutContext>(
