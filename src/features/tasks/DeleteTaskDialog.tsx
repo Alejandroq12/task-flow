@@ -1,24 +1,16 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { graphqlClient } from '@/lib/graphql-client'
-import { DeleteTaskDocument, taskKeys } from '@/features/tasks/queries'
-import { useNotify } from '@/components/ui/notifications-context'
+import { DeleteTaskDocument } from '@/features/tasks/queries'
+import { useTaskMutation } from '@/features/tasks/use-task-mutation'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import type { ApiTask } from '@/features/tasks/types'
+import type { DeleteTaskInput } from '@/graphql/generated/graphql'
 
 export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: () => void }) {
-  const queryClient = useQueryClient()
-  const notify = useNotify()
-
-  const deleteTask = useMutation({
-    mutationFn: (input: { id: string }) => graphqlClient.request(DeleteTaskDocument, { input }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: taskKeys.all })
-      notify('Task deleted.', 'success')
-      onClose()
-    },
-    onError: () => {
-      notify('The task could not be deleted.', 'error')
-    },
+  const deleteTask = useTaskMutation({
+    mutationFn: (input: DeleteTaskInput) => graphqlClient.request(DeleteTaskDocument, { input }),
+    successMessage: 'Task deleted.',
+    errorMessage: 'The task could not be deleted.',
+    onClose,
   })
 
   const isPending = deleteTask.isPending

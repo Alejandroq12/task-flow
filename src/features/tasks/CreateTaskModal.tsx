@@ -1,9 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { graphqlClient } from '@/lib/graphql-client'
-import { CreateTaskDocument, taskKeys } from '@/features/tasks/queries'
+import { CreateTaskDocument } from '@/features/tasks/queries'
 import { dueDateToIso } from '@/features/tasks/task-display'
 import { TaskForm } from '@/features/tasks/TaskForm'
-import { useNotify } from '@/components/ui/notifications-context'
+import { useTaskMutation } from '@/features/tasks/use-task-mutation'
 import type { CreateTaskInput } from '@/graphql/generated/graphql'
 
 function scrollToTask(id: string, attempts = 10) {
@@ -20,20 +19,13 @@ function scrollToTask(id: string, attempts = 10) {
 }
 
 export function CreateTaskModal({ onClose }: { onClose: () => void }) {
-  const queryClient = useQueryClient()
-  const notify = useNotify()
-
-  const createTask = useMutation({
+  const createTask = useTaskMutation({
     mutationFn: (input: CreateTaskInput) => graphqlClient.request(CreateTaskDocument, { input }),
-    onSuccess: (data) => {
-      notify('Task created.', 'success')
-      onClose()
-      void queryClient.invalidateQueries({ queryKey: taskKeys.all }).then(() => {
-        scrollToTask(data.createTask.id)
-      })
-    },
-    onError: () => {
-      notify('The task could not be created.', 'error')
+    successMessage: 'Task created.',
+    errorMessage: 'The task could not be created.',
+    onClose,
+    onRefetched: (data) => {
+      scrollToTask(data.createTask.id)
     },
   })
 
