@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { NotificationsContext } from '@/components/ui/notifications-context'
 import { taskKeys } from '@/features/tasks/queries'
 import { useTaskMutation } from '@/features/tasks/use-task-mutation'
@@ -35,6 +35,10 @@ function setup(mutationFn: (input: string) => Promise<string>) {
   return { result, invalidate, notify, onClose, onSuccess }
 }
 
+afterEach(() => {
+  onlineManager.setOnline(true)
+})
+
 describe('useTaskMutation', () => {
   it('notifies, closes and refetches every task list on success', async () => {
     const { result, invalidate, notify, onClose, onSuccess } = setup((input) =>
@@ -67,5 +71,42 @@ describe('useTaskMutation', () => {
     expect(onSuccess).not.toHaveBeenCalled()
     // The server may have applied a write whose response was lost.
     expect(invalidate).toHaveBeenCalledWith({ queryKey: taskKeys.all })
+  })
+
+  it('runs onSuccess before closing the form', async () => {
+    const { result, onClose, onSuccess } = setup(() => Promise.resolve('ok'))
+    act(() => {
+      result.current.mutate('task')
+    })
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledOnce()
+    })
+    const [successOrder] = onSuccess.mock.invocationCallOrder
+    const [closeOrder] = onClose.mock.invocationCallOrder
+    expect(successOrder).toBeLessThan(closeOrder ?? 0)
+  })
+
+  it('waits while offline and saves once the connection returns', async () => {
+    const mutationFn = vi.fn((input: string) => Promise.resolve(`saved ${input}`))
+    onlineManager.setOnline(false)
+    const { result, notify, onClose } = setup(mutationFn)
+    act(() => {
+      result.current.mutate('task')
+    })
+    await waitFor(() => {
+      expect(result.current.isPaused).toBe(true)
+    })
+    expect(mutationFn).not.toHaveBeenCalled()
+    expect(notify).not.toHaveBeenCalled()
+
+    act(() => {
+      onlineManager.setOnline(true)
+    })
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true)
+    })
+    expect(mutationFn).toHaveBeenCalledOnce()
+    expect(notify).toHaveBeenCalledWith('Saved.', 'success')
+    expect(onClose).toHaveBeenCalledOnce()
   })
 })
