@@ -1,10 +1,6 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
-import {
-  filterInputFromParams,
-  hasActiveFilters,
-  parseSortParam,
-} from '@/features/tasks/filter-params'
+import { filterInputFromParams, parseSortParam } from '@/features/tasks/filter-params'
 import type { TaskSort } from '@/features/tasks/sort-tasks'
 import type { FilterTaskInput } from '@/graphql/generated/graphql'
 
@@ -26,9 +22,11 @@ export function useTaskFilters(): TaskFilters {
   const [searchParams] = useSearchParams()
   // The parsed input is small and built in a fixed key order, so its JSON is a
   // reliable value key: equal filters give equal strings, whatever else changed.
-  const inputKey = JSON.stringify(filterInputFromParams(searchParams))
+  const parsed = filterInputFromParams(searchParams)
+  const inputKey = JSON.stringify(parsed)
   const input = useMemo(() => JSON.parse(inputKey) as FilterTaskInput, [inputKey])
-  const filtered = hasActiveFilters(searchParams)
+  // Same rule as hasActiveFilters, read off the input already parsed above.
+  const filtered = Object.keys(parsed).length > 0
   const sort = parseSortParam(searchParams)
   return useMemo(() => ({ input, filtered, sort }), [input, filtered, sort])
 }
