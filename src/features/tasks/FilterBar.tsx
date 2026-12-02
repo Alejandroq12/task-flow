@@ -109,11 +109,20 @@ export function FilterBar() {
     )
   }
 
+  /**
+   * Closes the open panel. Focus is usually inside the panel that is about to
+   * unmount, so hand it back to its chip instead of letting it drop to <body>.
+   */
+  const closeMenu = () => {
+    rootRef.current?.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus()
+    setOpenMenu(null)
+  }
+
   const setParam = (key: FilterParamKey, value: string | null) => {
     updateParams((params) => {
       writeParam(params, key, value)
     })
-    setOpenMenu(null)
+    closeMenu()
   }
 
   const toggleMenu = (menu: MenuName) => {
@@ -166,9 +175,7 @@ export function FilterBar() {
       className="flex flex-wrap items-center gap-2"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || openMenu === null) return
-        // Focus is inside the panel that is about to unmount; hand it back to its chip.
-        event.currentTarget.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus()
-        setOpenMenu(null)
+        closeMenu()
       }}
     >
       {openMenu !== null && (
@@ -176,9 +183,7 @@ export function FilterBar() {
           type="button"
           aria-label="Close menu"
           tabIndex={-1}
-          onClick={() => {
-            setOpenMenu(null)
-          }}
+          onClick={closeMenu}
           // Below lg the due-date picker is a centred modal: dim the page behind it
           // like the app's other dialogs and lift the backdrop over the board's
           // positioned elements (z-5 stays under the picker's z-10).
@@ -287,9 +292,7 @@ export function FilterBar() {
         <div className="fixed inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center px-4 lg:hidden">
           <DatePickerDialog
             value={due ?? ''}
-            onCancel={() => {
-              setOpenMenu(null)
-            }}
+            onCancel={closeMenu}
             onConfirm={(iso) => {
               setParam('due', iso)
             }}
