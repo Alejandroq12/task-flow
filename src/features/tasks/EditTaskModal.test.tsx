@@ -89,6 +89,17 @@ describe('EditTaskModal', () => {
     expect(screen.getByRole('spinbutton', { name: 'Position' })).toHaveValue(1)
   })
 
+  it('asks for a new due date when the stored one is malformed', async () => {
+    const { onClose, title, user } = renderModal({ ...fixtureTask(), dueDate: 'not-a-date' })
+    expect(screen.getByRole('button', { name: 'Due Date' })).toBeInTheDocument()
+
+    await user.type(title, '{Enter}')
+
+    expect(screen.getByRole('alert')).toHaveTextContent('A due date is required.')
+    expect(onClose).not.toHaveBeenCalled()
+    expect(updateCalls()).toHaveLength(0)
+  })
+
   it('closes without a request or a toast when nothing changed', async () => {
     const { notify, onClose, title, user } = renderModal()
     await user.type(title, '{Enter}')
