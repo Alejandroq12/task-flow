@@ -35,22 +35,28 @@ jobs:
       # Audit and funding notices only add network round-trips and log noise;
       # Dependabot covers advisories.
       - name: Install dependencies
+        id: install
         run: npm ci --no-audit --no-fund
 
+      # The checks below run even when an earlier one fails (as long as the
+      # install worked), so one push reports every broken gate, not just the first.
       - name: Format check
         run: npm run format:check
 
       - name: Lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
 
       # `tsc -b` is required: the root tsconfig.json has "files": [], so plain
       # `tsc --noEmit` would check zero files and pass unconditionally.
       - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
 
       # Same run as `npm test`, plus coverage: printed in the log and kept as an
       # HTML report so a reviewer can see what a change left untested.
       - name: Test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: >-
           npm run test:coverage --
           --coverage.reporter=text --coverage.reporter=html --coverage.reporter=json-summary
