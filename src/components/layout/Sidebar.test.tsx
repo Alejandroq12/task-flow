@@ -6,6 +6,7 @@ import { Sidebar } from '@/components/layout/Sidebar'
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 /**
@@ -60,6 +61,20 @@ describe('Sidebar drawer', () => {
     const { setOpen } = renderSidebar(false, vi.fn(), '/unknown')
     setOpen(true)
     expect(screen.getByRole('link', { name: /dashboard/i })).toHaveFocus()
+  })
+
+  it('keeps focus on the page link when the drawer closes at desktop width', () => {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })))
+    const { setOpen } = renderSidebar(false, vi.fn(), '/my-task')
+    const opener = screen.getByRole('button', { name: 'Opener' })
+    opener.focus()
+    setOpen(true)
+    screen.getByRole('button', { name: 'Close navigation' }).focus()
+
+    // At desktop width the header trigger is display:none, so focus() does nothing.
+    vi.spyOn(opener, 'focus').mockImplementation(() => undefined)
+    setOpen(false)
+    expect(screen.getByRole('link', { name: /my task/i })).toHaveFocus()
   })
 
   it('exposes the open drawer as a modal dialog', () => {

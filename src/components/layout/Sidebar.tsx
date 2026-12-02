@@ -2,6 +2,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { NavLink } from 'react-router'
 import logoUrl from '@/assets/logos/ravn-logomark-white.svg'
 import { GridIcon, ListIcon, UserIcon } from '@/components/ui/icons'
+import { isDesktopViewport } from '@/components/layout/breakpoints'
 
 const navItems = [
   { to: '/', label: 'Dashboard', Icon: GridIcon },
@@ -38,12 +39,19 @@ export function Sidebar({ open, onClose, onShowShortcuts }: SidebarProps) {
     // Start on the current page's link so tabbing continues from where the
     // user is; fall back to the first link on pages outside the nav.
     const aside = asideRef.current
-    const target =
+    const pageLink = () =>
       aside?.querySelector<HTMLElement>('a[aria-current="page"]') ??
       aside?.querySelector<HTMLElement>('a[href]')
-    target?.focus()
+    pageLink()?.focus()
     return () => {
       opener?.focus()
+      // When the drawer closes because the viewport grew to desktop width, the
+      // opener is hidden and cannot take focus, and focus on the Close button
+      // dropped to <body> as it unmounted. The sidebar is a visible column
+      // now, so carry on from the current page's link instead.
+      if (document.activeElement === document.body && isDesktopViewport()) {
+        pageLink()?.focus()
+      }
     }
   }, [open])
 
