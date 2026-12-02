@@ -11,6 +11,28 @@ const features = readdirSync(new URL('./src/features/', import.meta.url), { with
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
 
+/**
+ * `no-restricted-imports` options for src/. The boundary rules below match the
+ * `@/` alias, so a parent-relative path (`../../features/tasks/…`) would slip
+ * past them; every block therefore also bans climbing out of the folder, except
+ * into public/ for the `?raw` imports of shipped scripts. Later blocks replace
+ * this rule's options rather than merging them, hence one helper for all.
+ */
+function restrictImports(...patterns) {
+  return [
+    'error',
+    {
+      patterns: [
+        {
+          regex: '^(\\.\\./)+(?!\\.\\./|public/)',
+          message: 'Import from another src/ folder through the @/ alias.',
+        },
+        ...patterns,
+      ],
+    },
+  ]
+}
+
 export default defineConfig(
   globalIgnores(['dist', 'coverage', 'src/graphql/generated']),
   {
@@ -50,37 +72,27 @@ export default defineConfig(
     },
   },
   {
+    files: ['src/**'],
+    rules: { 'no-restricted-imports': restrictImports() },
+  },
+  {
     // Shared code serves every feature, so it must not depend on one.
     files: ['src/components/**', 'src/lib/**'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: '^@/features/',
-              message: 'Shared code must not import a feature; move what both need here.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': restrictImports({
+        regex: '^@/features/',
+        message: 'Shared code must not import a feature; move what both need here.',
+      }),
     },
   },
   ...features.map((feature) => ({
     // Features never import each other; deleting one must leave the rest intact.
     files: [`src/features/${feature}/**`],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: `^@/features/(?!${feature}(/|$))`,
-              message: 'Features never import each other; share code via components/ or lib/.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': restrictImports({
+        regex: `^@/features/(?!${feature}(/|$))`,
+        message: 'Features never import each other; share code via components/ or lib/.',
+      }),
     },
   })),
   {
