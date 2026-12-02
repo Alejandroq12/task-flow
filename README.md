@@ -79,7 +79,7 @@ api/            # Vercel serverless function: the guarded /graphql proxy
   _lib/         #   proxy handler shared with the Vite dev/preview servers + tests
 public/         # static files served as-is (favicon, web manifest, pre-paint theme script)
 src/
-  app/          # App shell: router, route-level pages (NotFound, RouteError) + tests
+  app/          # App shell: router, route-level pages (NotFound, RouteError, lazy-page fallback), document title
   assets/       # bundled images (logo, avatar fallback); readme/ holds README art only
   components/
     layout/     # Structural components (Layout, Sidebar, Header, notifications bell, shortcuts dialog)
