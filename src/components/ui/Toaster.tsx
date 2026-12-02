@@ -1,8 +1,17 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { AppNotification } from '@/components/ui/notifications-context'
 
 /** How long a success toast stays on screen before dismissing itself. */
 const TOAST_DURATION_MS = 4000
+
+function subscribeToVisibility(onChange: () => void) {
+  document.addEventListener('visibilitychange', onChange)
+  return () => {
+    document.removeEventListener('visibilitychange', onChange)
+  }
+}
+
+const isPageHidden = () => document.visibilityState === 'hidden'
 
 interface ToasterProps {
   toasts: AppNotification[]
@@ -22,10 +31,13 @@ export function Toaster({ toasts, onDismiss }: ToasterProps) {
   // mid-read (WCAG 2.2.1); timers restart in full once the pointer/focus leaves.
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
-  const paused = hovered || focused
+  // A save that finishes while the user is in another tab would otherwise
+  // toast to nobody; its timer waits until the page is visible again.
+  const pageHidden = useSyncExternalStore(subscribeToVisibility, isPageHidden, () => false)
+  const paused = hovered || focused || pageHidden
   // Dismissing the last toast unmounts the element under the pointer/focus, so
   // mouseleave/blur may never arrive; reset so the next toast is not held.
-  if (toasts.length === 0 && paused) {
+  if (toasts.length === 0 && (hovered || focused)) {
     setHovered(false)
     setFocused(false)
   }

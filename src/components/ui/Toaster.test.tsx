@@ -117,6 +117,7 @@ describe('Toaster timing', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   const advance = (ms: number) => {
@@ -143,6 +144,21 @@ describe('Toaster timing', () => {
     expect(screen.getByText('Saved.')).toBeInTheDocument()
     act(() => {
       screen.getByRole('button', { name: 'outside' }).focus()
+    })
+    advance(4000)
+    expect(screen.queryByText('Saved.')).not.toBeInTheDocument()
+  })
+
+  it('holds toasts while the page is hidden', () => {
+    const visibility = vi
+      .spyOn(Document.prototype, 'visibilityState', 'get')
+      .mockReturnValue('hidden')
+    render(<Harness initial={[toast(1, 'Saved.')]} />)
+    advance(10_000)
+    expect(screen.getByText('Saved.')).toBeInTheDocument()
+    visibility.mockReturnValue('visible')
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
     })
     advance(4000)
     expect(screen.queryByText('Saved.')).not.toBeInTheDocument()
