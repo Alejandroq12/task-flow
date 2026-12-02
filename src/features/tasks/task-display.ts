@@ -105,6 +105,13 @@ export function dueInfo(dueDate: string, now: Date = new Date()): DueInfo {
   }
 }
 
+/**
+ * Words a screen reader should hear after the due label, since the tone is only
+ * conveyed by colour: "overdue", "due soon" (within two days), or null.
+ */
+export const dueHint = ({ overdue, tone }: DueInfo): string | null =>
+  overdue ? 'overdue' : tone === 'tertiary' ? 'due soon' : null
+
 export const tagToneClasses: Record<TagTone, string> = {
   secondary: 'bg-secondary-4/10 text-secondary-4',
   tertiary: 'bg-tertiary-4/10 text-tertiary-4',

@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef } from 'react'
 import { AlarmIcon } from '@/features/tasks/icons'
 import {
+  dueHint,
   dueInfo,
   pointsLabel,
   TAG_META,
@@ -22,6 +23,7 @@ const toneChip: Record<DueTone, string> = {
 // so only cards whose task actually changed re-render.
 export const TaskCard = memo(function TaskCard({ task }: { task: ApiTask }) {
   const due = dueInfo(task.dueDate)
+  const hint = dueHint(due)
   const cardRef = useRef<HTMLElement>(null)
 
   // Bring a just-created task into view once its card renders.
@@ -55,7 +57,7 @@ export const TaskCard = memo(function TaskCard({ task }: { task: ApiTask }) {
           <AlarmIcon className="size-6" />
           <span className="sr-only">Due </span>
           <time dateTime={task.dueDate}>{due.label}</time>
-          {due.overdue && <span className="sr-only"> (overdue)</span>}
+          {hint !== null && <span className="sr-only"> ({hint})</span>}
         </span>
       </div>
       {task.tags.length > 0 && (

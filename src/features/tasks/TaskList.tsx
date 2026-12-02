@@ -4,6 +4,7 @@ import { TaskActions } from '@/features/tasks/TaskActions'
 import { consumeScrollRequest } from '@/features/tasks/scroll-request'
 import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
 import {
+  dueHint,
   dueInfo,
   pointsLabel,
   TAG_META,
@@ -47,6 +48,7 @@ const titleCase = (label: string) => label.toLowerCase().replace(/\b\w/g, (c) =>
 
 function TaskRow({ task, index, now }: { task: ApiTask; index: number; now: Date }) {
   const due = dueInfo(task.dueDate, now)
+  const hint = dueHint(due)
   const [firstTag, ...otherTags] = task.tags
   const otherTagLabels = otherTags.map((tag) => TAG_META[tag].label).join(', ')
   const rowRef = useRef<HTMLDivElement>(null)
@@ -104,7 +106,7 @@ function TaskRow({ task, index, now }: { task: ApiTask; index: number; now: Date
       <div role="cell" className={`${cellBase} ${dueWidth} pr-4 pl-2`}>
         <span className={`text-body-m ${toneText[due.tone]}`}>
           <time dateTime={task.dueDate}>{titleCase(due.label)}</time>
-          {due.overdue && <span className="sr-only"> (overdue)</span>}
+          {hint !== null && <span className="sr-only"> ({hint})</span>}
         </span>
       </div>
       <div role="cell" className={`${cellBase} ${actionsWidth} justify-center`}>

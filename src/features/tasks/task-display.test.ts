@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   dueDateToIso,
+  dueHint,
   dueInfo,
   groupTasksByStatus,
   POINT_ESTIMATES,
@@ -157,5 +158,13 @@ describe('dueInfo', () => {
 
   it('falls back for malformed timestamps', () => {
     expect(dueInfo('not a date').label).toBe('NO DUE DATE')
+  })
+})
+
+describe('dueHint', () => {
+  it('names overdue and soon-due dates and stays silent otherwise', () => {
+    expect(dueHint({ label: 'YESTERDAY', overdue: true, tone: 'primary' })).toBe('overdue')
+    expect(dueHint({ label: 'TODAY', overdue: false, tone: 'tertiary' })).toBe('due soon')
+    expect(dueHint({ label: '9 AUGUST, 2026', overdue: false, tone: 'secondary' })).toBeNull()
   })
 })
