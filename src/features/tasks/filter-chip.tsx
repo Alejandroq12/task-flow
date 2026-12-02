@@ -120,7 +120,8 @@ export function FilterChip({
         onFocus={onIntent}
         className={chipClasses(active)}
       >
-        {active && <span className="sr-only">{name}: </span>}
+        {active && <span className="sr-only">{name}:</span>}
+        {active && ' '}
         {label}
       </button>
       {/* A static, zero-size wrapper: absolutely positioned panels still anchor
