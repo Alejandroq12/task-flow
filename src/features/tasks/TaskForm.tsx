@@ -3,6 +3,7 @@ import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import { CloseIcon } from '@/features/tasks/icons'
 import { TaskFormAlert } from '@/features/tasks/task-form-alert'
 import { DiscardPrompt } from '@/features/tasks/task-form-discard-prompt'
+import { PositionField } from '@/features/tasks/task-form-position'
 import { useUnloadGuard } from '@/features/tasks/task-form-unload-guard'
 import {
   AssigneeField,
@@ -12,7 +13,6 @@ import {
   StatusField,
 } from '@/features/tasks/task-form-fields'
 import {
-  MAX_POSITION,
   hasUnsavedChanges,
   validateTaskForm,
   type TaskFormField,
@@ -310,25 +310,13 @@ export function TaskForm({
               />
             )}
             {showPosition && (
-              <label className="order-6 flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto">
-                Position
-                <input
-                  id={fieldId('position')}
-                  type="number"
-                  // Whole, non-negative numbers only: a digits-only keypad on phones.
-                  inputMode="numeric"
-                  min="0"
-                  max={MAX_POSITION}
-                  step="1"
-                  aria-required="true"
-                  {...invalidProps('position')}
-                  value={values.position}
-                  onChange={(event) => {
-                    setField('position')(event.target.value)
-                  }}
-                  className="w-16 bg-transparent text-body-m font-normal text-neutral-1 aria-invalid:text-primary-4"
-                />
-              </label>
+              <PositionField
+                className="order-6"
+                id={fieldId('position')}
+                value={values.position}
+                onChange={setField('position')}
+                describedBy={flagged('position') ? messageId('position') : undefined}
+              />
             )}
           </div>
           {(isError || showMissing) && (
