@@ -40,10 +40,17 @@ export function useDialogFocus(onEscape: () => void) {
     const first = focusables.at(0)
     const last = focusables.at(-1)
     if (first === undefined || last === undefined) return
-    if (event.shiftKey && document.activeElement === first) {
+    const active = document.activeElement
+    if (!(active instanceof HTMLElement) || !focusables.includes(active)) {
+      // Focus is inside the dialog but on a node outside the Tab cycle (e.g. a
+      // tabindex="-1" element focused from script): re-enter the cycle at its edge
+      // instead of letting the browser move focus out of the dialog.
+      event.preventDefault()
+      ;(event.shiftKey ? last : first).focus()
+    } else if (event.shiftKey && active === first) {
       event.preventDefault()
       last.focus()
-    } else if (!event.shiftKey && document.activeElement === last) {
+    } else if (!event.shiftKey && active === last) {
       event.preventDefault()
       first.focus()
     }
