@@ -13,12 +13,17 @@ async function readBody(req: IncomingMessage): Promise<string> {
 async function toWebRequest(req: IncomingMessage): Promise<Request> {
   const headers = new Headers()
   for (const [name, value] of Object.entries(req.headers)) {
-    if (value === undefined) continue
+    // HTTP/2 (Vite's dev server over https) adds pseudo-headers such as
+    // `:authority`, which are not valid header names and make append() throw.
+    if (value === undefined || name.startsWith(':')) continue
     for (const item of Array.isArray(value) ? value : [value]) headers.append(name, item)
   }
   const method = req.method ?? 'GET'
   const hasBody = method !== 'GET' && method !== 'HEAD'
-  return new Request(new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`), {
+  // HTTP/2 carries the host in `:authority` rather than a Host header.
+  const authority = req.headers.host ?? req.headers[':authority']
+  const host = typeof authority === 'string' ? authority : 'localhost'
+  return new Request(new URL(req.url ?? '/', `http://${host}`), {
     method,
     headers,
     body: hasBody ? await readBody(req) : undefined,

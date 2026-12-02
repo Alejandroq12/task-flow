@@ -50,6 +50,25 @@ describe('toNodeMiddleware', () => {
     expect(request ? new URL(request.url).host : undefined).toBe('localhost:5173')
   })
 
+  it('drops HTTP/2 pseudo-headers and takes the host from :authority', async () => {
+    const handler = vi.fn<(request: Request) => Promise<Response>>(() =>
+      Promise.resolve(new Response('ok')),
+    )
+    const req = fakeRequest('POST', ['{}'], {
+      ':method': 'POST',
+      ':authority': 'localhost:5173',
+      origin: 'https://localhost:5173',
+    })
+    const { res, ended } = fakeResponse()
+
+    toNodeMiddleware(handler)(req, res, () => undefined)
+
+    expect(await ended).toBe('ok')
+    const request = handler.mock.calls[0]?.[0]
+    expect(request?.headers.get('origin')).toBe('https://localhost:5173')
+    expect(request ? new URL(request.url).host : undefined).toBe('localhost:5173')
+  })
+
   it('hands handler failures to next()', async () => {
     const failure = new Error('boom')
     const next = vi.fn()
