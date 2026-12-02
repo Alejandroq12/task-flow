@@ -316,4 +316,88 @@ describe('TaskForm', () => {
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
     })
   })
+
+  describe('assignee picker', () => {
+    function mockUsers(answer: () => Promise<unknown>) {
+      tasksRequestMock().mockImplementation((document: unknown) =>
+        document === UsersDocument ? answer() : Promise.reject(new Error('unexpected request')),
+      )
+    }
+
+    it('lists users alphabetically after Unassigned', async () => {
+      mockUsers(() =>
+        Promise.resolve({
+          users: [
+            { id: 'user-2', fullName: 'Sam Lee', avatar: null },
+            { id: 'user-1', fullName: 'Jane Doe', avatar: null },
+          ],
+        }),
+      )
+      const { user } = renderForm()
+
+      await user.click(screen.getByRole('button', { name: 'Assignee' }))
+      const menu = screen.getByRole('group', { name: 'Assign To...' })
+      await within(menu).findByRole('button', { name: 'Jane Doe' })
+
+      expect(
+        within(menu)
+          .getAllByRole('button')
+          .map((button) => button.textContent),
+      ).toEqual(['Unassigned', 'Jane Doe', 'Sam Lee'])
+    })
+
+    it('does not show an assigned task as unassigned while users load', () => {
+      mockUsers(() => new Promise(() => {}))
+      renderForm({ initialValues: { ...emptyValues, assigneeId: 'user-1' } })
+
+      expect(screen.getByRole('button', { name: 'Loading assignee…' })).toBeInTheDocument()
+    })
+
+    it('marks an assignee missing from the user list as unknown', async () => {
+      renderForm({ initialValues: { ...emptyValues, assigneeId: 'user-404' } })
+
+      expect(await screen.findByRole('button', { name: 'Unknown assignee' })).toBeInTheDocument()
+    })
+
+    it('says when there is nobody to assign', async () => {
+      mockUsers(() => Promise.resolve({ users: [] }))
+      const { user } = renderForm()
+
+      await user.click(screen.getByRole('button', { name: 'Assignee' }))
+
+      expect(await screen.findByText('No users to assign yet.')).toBeInTheDocument()
+    })
+
+    it('retries a failed users request', async () => {
+      mockUsers(() => Promise.reject(new Error('offline')))
+      const { user } = renderForm()
+
+      await user.click(screen.getByRole('button', { name: 'Assignee' }))
+      expect(await screen.findByText('Could not load users.')).toBeInTheDocument()
+
+      mockUsers(() => Promise.resolve({ users: makeFixtureUsers() }))
+      await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+      expect(await screen.findByRole('button', { name: 'Jane Doe' })).toBeInTheDocument()
+      expect(screen.queryByText('Could not load users.')).not.toBeInTheDocument()
+    })
+
+    it('assigns the picked user and closes the menu', async () => {
+      const { onSubmit, user } = renderForm({
+        initialValues: { ...emptyValues, name: 'Slack', estimate: 'TWO', dueDate: '2026-08-10' },
+      })
+
+      await user.click(screen.getByRole('button', { name: 'Assignee' }))
+      await user.click(await screen.findByRole('button', { name: 'Sam Lee' }))
+
+      const trigger = screen.getByRole('button', { name: 'Assignee: Sam Lee' })
+      expect(trigger).toHaveFocus()
+      expect(trigger).toHaveAttribute('aria-expanded', 'false')
+
+      const submit = submitButton()
+      if (submit === undefined) throw new Error('submit button missing')
+      await user.click(submit)
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ assigneeId: 'user-2' }))
+    })
+  })
 })
