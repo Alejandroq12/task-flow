@@ -16,6 +16,7 @@ describe('the shared afterEach in setup.ts', () => {
     window.localStorage.setItem('task-flow:theme', 'light')
     window.sessionStorage.setItem('task-flow:collapsed', '["DONE"]')
     document.documentElement.dataset.theme = 'light'
+    document.title = 'Left over · Task Flow'
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2000-01-01T00:00:00Z'))
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
@@ -26,7 +27,7 @@ describe('the shared afterEach in setup.ts', () => {
     expect(screen.getByText('Left over')).toBeInTheDocument()
   })
 
-  it('step 2: starts from a clean page, storage, theme, clock, globals, spies and network', () => {
+  it('step 2: starts from a clean page, title, storage, theme, clock, globals, spies and network', () => {
     expect(screen.queryByText('Left over')).not.toBeInTheDocument()
     expect(screen.queryByText('Appended by hand')).not.toBeInTheDocument()
     expect(document.body).toBeEmptyDOMElement()
@@ -34,6 +35,7 @@ describe('the shared afterEach in setup.ts', () => {
     expect(window.localStorage).toHaveLength(0)
     expect(window.sessionStorage).toHaveLength(0)
     expect(document.documentElement.dataset.theme).toBeUndefined()
+    expect(document.title).toBe('')
     expect(vi.isFakeTimers()).toBe(false)
     expect(new Date().getFullYear()).toBeGreaterThan(2000)
     // jsdom has no matchMedia of its own.

@@ -37,5 +37,8 @@ afterEach(() => {
     // Picking a theme also stamps it on <html>, which cleanup() leaves alone;
     // without this the next test would start in the last test's palette.
     delete document.documentElement.dataset.theme
+    // Pages title the tab and the layout announces that title after a
+    // navigation; a title left by one test would read as the next one's.
+    document.title = ''
   }
 })
