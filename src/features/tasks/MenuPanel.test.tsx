@@ -174,6 +174,28 @@ describe('MenuPanel', () => {
       expect(screen.getByRole('button', { name: '4 Points' })).toHaveFocus()
     })
 
+    it('ignores accents on either side', async () => {
+      const user = userEvent.setup()
+      render(
+        <MenuPanel title="Assign To..." className="">
+          <button type="button">Ana</button>
+          <button type="button">Émile</button>
+          <button type="button">Eva</button>
+        </MenuPanel>,
+      )
+      screen.getByRole('button', { name: 'Ana' }).focus()
+
+      await user.keyboard('e')
+      expect(screen.getByRole('button', { name: 'Émile' })).toHaveFocus()
+
+      await user.keyboard('{ArrowUp}')
+      await user.keyboard('é')
+      expect(screen.getByRole('button', { name: 'Émile' })).toHaveFocus()
+
+      await user.keyboard('é')
+      expect(screen.getByRole('button', { name: 'Eva' })).toHaveFocus()
+    })
+
     it('wraps around to find a match above the focused option', async () => {
       const user = userEvent.setup()
       renderPeople()

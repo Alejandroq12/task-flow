@@ -20,13 +20,19 @@ function nextIndex(key: string, current: number, count: number): number | null {
 }
 
 /**
- * The typed character, lower-cased, when the key can take part in type-ahead.
+ * Text as type-ahead compares it: lower-cased and without accents, so typing
+ * "e" finds "Émile" on a keyboard without an É key, and "é" finds "Eva".
+ */
+const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase()
+
+/**
+ * The typed character, folded, when the key can take part in type-ahead.
  * A space only counts inside a search, e.g. "sam l" for "Sam Lee"; on its own
  * it keeps pressing the focused option.
  */
 function typeaheadChar(key: string, searching: boolean): string | null {
   if (key === ' ') return searching ? key : null
-  return /^[\p{L}\p{N}]$/u.test(key) ? key.toLocaleLowerCase() : null
+  return /^[\p{L}\p{N}]$/u.test(key) ? fold(key) : null
 }
 
 /**
@@ -43,7 +49,7 @@ function matchIndex(query: string, options: HTMLElement[], current: number): num
   for (let step = 0; step < options.length; step++) {
     const index = (start + step) % options.length
     const text = options[index]?.textContent ?? ''
-    if (text.trim().toLocaleLowerCase().startsWith(prefix)) return index
+    if (fold(text.trim()).startsWith(prefix)) return index
   }
   return null
 }
