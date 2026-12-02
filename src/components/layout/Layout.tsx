@@ -50,7 +50,9 @@ export function Layout() {
           setSidebarOpen(false)
         }}
       />
-      <div className="flex h-full flex-1 flex-col overflow-hidden">
+      {/* While the mobile drawer is open, the page behind it is inert so Tab
+          and screen readers stay inside the drawer. */}
+      <div inert={sidebarOpen} className="flex h-full flex-1 flex-col overflow-hidden">
         <Header
           sidebarOpen={sidebarOpen}
           onOpenSidebar={() => {
