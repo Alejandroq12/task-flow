@@ -1,0 +1,90 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { NotificationsProvider } from '@/components/ui/notifications'
+import { useNotifications, useNotify } from '@/components/ui/notifications-context'
+
+function Trigger() {
+  const notify = useNotify()
+  const { notifications } = useNotifications()
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          notify('Saved.', 'success')
+        }}
+      >
+        succeed
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          notify('Failed.', 'error')
+        }}
+      >
+        fail
+      </button>
+      <output data-testid="history">{notifications.map((item) => item.message).join('|')}</output>
+    </>
+  )
+}
+
+function renderProvider() {
+  return render(
+    <NotificationsProvider>
+      <Trigger />
+    </NotificationsProvider>,
+  )
+}
+
+function liveRegion() {
+  const region = document.querySelector('[aria-live="polite"]')
+  if (!(region instanceof HTMLElement)) throw new Error('live region not rendered')
+  return region
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('NotificationsProvider toasts', () => {
+  it('mounts an empty polite live region up front', () => {
+    renderProvider()
+    expect(liveRegion()).toBeEmptyDOMElement()
+  })
+
+  it('shows a success toast and records it in the history', () => {
+    renderProvider()
+    fireEvent.click(screen.getByRole('button', { name: 'succeed' }))
+    expect(liveRegion()).toHaveTextContent('Saved.')
+    expect(screen.getByTestId('history')).toHaveTextContent('Saved.')
+  })
+
+  it('hides the toast after its timeout but keeps the history', () => {
+    renderProvider()
+    fireEvent.click(screen.getByRole('button', { name: 'succeed' }))
+    act(() => {
+      vi.advanceTimersByTime(4000)
+    })
+    expect(liveRegion()).toBeEmptyDOMElement()
+    expect(screen.getByTestId('history')).toHaveTextContent('Saved.')
+  })
+
+  it('dismisses a toast from its close button', () => {
+    renderProvider()
+    fireEvent.click(screen.getByRole('button', { name: 'succeed' }))
+    fireEvent.click(screen.getByRole('button', { name: /dismiss notification/i }))
+    expect(liveRegion()).toBeEmptyDOMElement()
+  })
+
+  it('does not toast errors', () => {
+    renderProvider()
+    fireEvent.click(screen.getByRole('button', { name: 'fail' }))
+    expect(liveRegion()).toBeEmptyDOMElement()
+    expect(screen.getByTestId('history')).toHaveTextContent('Failed.')
+  })
+})
