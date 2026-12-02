@@ -152,6 +152,25 @@ describe('Toaster keyboard', () => {
     expect(outside).toHaveFocus()
   })
 
+  it('leaves F8 with a modifier, or already handled, to whoever wants it', async () => {
+    const user = userEvent.setup()
+    render(<Harness initial={[toast(1, 'Saved.')]} />)
+    const outside = screen.getByRole('button', { name: 'outside' })
+    outside.focus()
+    await user.keyboard('{Shift>}{F8}{/Shift}')
+    await user.keyboard('{Control>}{F8}{/Control}')
+    await user.keyboard('{Alt>}{F8}{/Alt}')
+    expect(outside).toHaveFocus()
+    // Fired on the opener, whose handler runs before the Toaster's window one.
+    const claim = (event: KeyboardEvent) => {
+      event.preventDefault()
+    }
+    outside.addEventListener('keydown', claim)
+    await user.keyboard('{F8}')
+    outside.removeEventListener('keydown', claim)
+    expect(outside).toHaveFocus()
+  })
+
   it('leaves F8 alone while a dialog is open', async () => {
     const user = userEvent.setup()
     function Dialog() {
