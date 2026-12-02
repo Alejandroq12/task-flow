@@ -137,6 +137,17 @@ describe('FilterBar single-choice filters', () => {
     expect(chip('Status: In Progress')).toHaveFocus()
   })
 
+  it('opens a panel with ArrowDown straight onto the current value', async () => {
+    const user = renderBar('/?estimate=FOUR')
+    await user.tab()
+    await user.tab()
+    expect(chip('Estimate: 4 Points')).toHaveFocus()
+
+    await user.keyboard('{ArrowDown}')
+    expect(openChip('Estimate: 4 Points')).toBeInTheDocument()
+    expect(within(panel('Estimate')).getByRole('button', { name: '4 Points' })).toHaveFocus()
+  })
+
   it('keeps unrelated params when a filter changes', async () => {
     const user = renderBar('/?q=slack&layout=grid')
     await user.click(chip('Status'))

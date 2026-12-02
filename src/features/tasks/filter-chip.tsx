@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { CloseIcon } from '@/features/tasks/icons'
 
 const chipClasses = (active: boolean) =>
@@ -31,7 +31,27 @@ interface FilterChipProps {
   children: ReactNode
 }
 
-/** A filter-bar button that discloses its options panel right below it. */
+/** Arrow keys on a chip that move focus into its options. */
+type OptionsEdge = 'first' | 'last'
+
+/**
+ * Focuses the option to start on in an open panel: the selected one when
+ * there is one, else the first or last option.
+ */
+function focusOption(panel: HTMLElement | null, edge: OptionsEdge) {
+  if (panel === null) return
+  const options = [...panel.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]
+  const target =
+    options.find((option) => option.getAttribute('aria-pressed') === 'true') ??
+    (edge === 'first' ? options.at(0) : options.at(-1))
+  target?.focus()
+}
+
+/**
+ * A filter-bar button that discloses its options panel right below it.
+ * ArrowDown or ArrowUp on it opens the panel and moves into the options, as on
+ * a menu button; a dialog chip only opens, since its picker takes focus itself.
+ */
 export function FilterChip({
   name,
   label,
@@ -48,6 +68,31 @@ export function FilterChip({
   const panelId = useId()
   const chipRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  // Set by an arrow key on the collapsed chip: the options it should focus
+  // once the panel has rendered.
+  const pendingFocus = useRef<OptionsEdge | null>(null)
+
+  useEffect(() => {
+    if (!expanded) return
+    const edge = pendingFocus.current
+    pendingFocus.current = null
+    if (edge !== null) focusOption(panelRef.current, edge)
+  }, [expanded])
+
+  const onChipKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const edge = event.key === 'ArrowDown' ? 'first' : event.key === 'ArrowUp' ? 'last' : null
+    if (edge === null) return
+    // Also keeps the arrow from scrolling the page.
+    event.preventDefault()
+    if (expanded) {
+      if (popup === undefined) focusOption(panelRef.current, edge)
+      return
+    }
+    if (popup === undefined) pendingFocus.current = edge
+    onToggle()
+  }
+
   return (
     <div
       className="relative flex items-center"
@@ -70,6 +115,7 @@ export function FilterChip({
         aria-expanded={expanded}
         aria-controls={expanded ? panelId : undefined}
         onClick={onToggle}
+        onKeyDown={onChipKeyDown}
         onPointerEnter={onIntent}
         onFocus={onIntent}
         className={chipClasses(active)}

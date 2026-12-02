@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { FilterChip, FilterOption } from '@/features/tasks/filter-chip'
 
 function renderChip(props: Partial<Parameters<typeof FilterChip>[0]> = {}) {
@@ -156,5 +157,82 @@ describe('FilterOption', () => {
       </FilterOption>,
     )
     expect(screen.getByRole('button', { name: 'Done' })).toHaveAttribute('aria-pressed', 'false')
+  })
+})
+
+/** A chip that really opens and closes, for the arrow-key behaviour. */
+function StatefulChip({ popup, selected = false }: { popup?: 'dialog'; selected?: boolean }) {
+  const [expanded, setExpanded] = useState(false)
+  return (
+    <FilterChip
+      name="Status"
+      label="Status"
+      active={false}
+      popup={popup}
+      expanded={expanded}
+      onToggle={() => {
+        setExpanded((open) => !open)
+      }}
+      onDismiss={() => {
+        setExpanded(false)
+      }}
+    >
+      <button type="button">First</button>
+      <button type="button" aria-pressed={selected}>
+        Middle
+      </button>
+      <button type="button">Last</button>
+    </FilterChip>
+  )
+}
+
+async function focusStatefulChip(props: Parameters<typeof StatefulChip>[0] = {}) {
+  render(<StatefulChip {...props} />)
+  const user = userEvent.setup()
+  await user.tab()
+  return user
+}
+
+describe('FilterChip arrow keys', () => {
+  it('opens the panel on ArrowDown and focuses the first option', async () => {
+    const user = await focusStatefulChip()
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('button', { name: 'Status', expanded: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'First' })).toHaveFocus()
+  })
+
+  it('opens the panel on ArrowUp and focuses the last option', async () => {
+    const user = await focusStatefulChip()
+    await user.keyboard('{ArrowUp}')
+    expect(screen.getByRole('button', { name: 'Last' })).toHaveFocus()
+  })
+
+  it('starts on the selected option when there is one', async () => {
+    const user = await focusStatefulChip({ selected: true })
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('button', { name: 'Middle' })).toHaveFocus()
+  })
+
+  it('moves into an already open panel without closing it', async () => {
+    const user = await focusStatefulChip()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('button', { name: 'Status', expanded: true })).toHaveFocus()
+
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('button', { name: 'First' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Status', expanded: true })).toBeInTheDocument()
+  })
+
+  it('only opens a dialog chip, leaving focus to its picker', async () => {
+    const user = await focusStatefulChip({ popup: 'dialog' })
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('button', { name: 'Status', expanded: true })).toHaveFocus()
+  })
+
+  it('leaves modified arrows alone', async () => {
+    const user = await focusStatefulChip()
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    expect(screen.getByRole('button', { name: 'Status', expanded: false })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'First' })).not.toBeInTheDocument()
   })
 })
