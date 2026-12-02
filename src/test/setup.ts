@@ -1,5 +1,6 @@
 import { afterEach, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
+import { onlineManager } from '@tanstack/react-query'
 import '@testing-library/jest-dom/vitest'
 
 afterEach(() => {
@@ -15,6 +16,10 @@ afterEach(() => {
   // matchMedia or fetch for every later test in that file.
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
+  // TanStack Query's online flag is module state shared by every client in
+  // the file; a test that goes offline would leave the next one's queries
+  // paused. Set after cleanup() so no mounted query resumes fetching.
+  onlineManager.setOnline(true)
   // The theme choice and collapsed sections persist in web storage; empty it
   // so one test's clicks cannot steer the next. The api/ tests run in Node,
   // which has no window and no storage to clear.

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { createElement } from 'react'
+import { onlineManager } from '@tanstack/react-query'
 
 // setup.ts works in an afterEach hook, so the only way to see it is from the
 // test that runs next. The second test depends on the first having run, which
@@ -15,11 +16,12 @@ describe('the shared afterEach in setup.ts', () => {
     vi.setSystemTime(new Date('2000-01-01T00:00:00Z'))
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
     vi.stubEnv('VITE_LEFT_OVER', 'yes')
+    onlineManager.setOnline(false)
 
     expect(screen.getByText('Left over')).toBeInTheDocument()
   })
 
-  it('step 2: starts from a clean page, storage, theme, clock and globals', () => {
+  it('step 2: starts from a clean page, storage, theme, clock, globals and network', () => {
     expect(screen.queryByText('Left over')).not.toBeInTheDocument()
     expect(window.localStorage).toHaveLength(0)
     expect(window.sessionStorage).toHaveLength(0)
@@ -29,5 +31,6 @@ describe('the shared afterEach in setup.ts', () => {
     // jsdom has no matchMedia of its own.
     expect('matchMedia' in window).toBe(false)
     expect(import.meta.env.VITE_LEFT_OVER).toBeUndefined()
+    expect(onlineManager.isOnline()).toBe(true)
   })
 })
