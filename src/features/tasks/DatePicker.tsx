@@ -14,37 +14,20 @@ import {
   ChevronThinRightIcon,
 } from '@/features/tasks/icons'
 import type { IconProps } from '@/components/ui/icons'
+import {
+  addDays,
+  addMonths,
+  formatDayLabel,
+  parseIsoDay,
+  toIsoDay,
+} from '@/lib/date'
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 const DIALOG_WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 
-const toIso = (date: Date) =>
-  `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
-    date.getDate(),
-  ).padStart(2, '0')}`
-
-/**
- * Parses a YYYY-MM-DD string as local noon, so the calendar day never shifts
- * with the time zone. Returns null for empty or malformed values.
- */
-const fromIso = (iso: string): Date | null => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null
-  const date = new Date(`${iso}T12:00:00`)
-  return Number.isNaN(date.getTime()) ? null : date
-}
-
-/** Spoken name for a day button, e.g. "Tuesday, December 1, 2026". */
-const dayLabel = (date: Date) =>
-  date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  })
-
 function useMonthView(value: string) {
   const today = new Date()
-  const initial = fromIso(value) ?? today
+  const initial = parseIsoDay(value) ?? today
   const [viewYear, setViewYear] = useState(initial.getFullYear())
   const [viewMonth, setViewMonth] = useState(initial.getMonth())
 
@@ -60,30 +43,21 @@ function useMonthView(value: string) {
   return { today, initial, viewYear, viewMonth, moveView, showMonthOf }
 }
 
-/** Same day `months` away, clamped to the end of shorter months (Jan 31 -> Feb 28). */
-function addMonths(date: Date, months: number): Date {
-  const first = new Date(date.getFullYear(), date.getMonth() + months, 1)
-  const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
-  return new Date(first.getFullYear(), first.getMonth(), Math.min(date.getDate(), lastDay))
-}
-
 /** Day reached from `date` with a calendar navigation key, or null for other keys. */
 function dateForKey(date: Date, event: KeyboardEvent): Date | null {
-  const addDays = (days: number) =>
-    new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
   switch (event.key) {
     case 'ArrowLeft':
-      return addDays(-1)
+      return addDays(date, -1)
     case 'ArrowRight':
-      return addDays(1)
+      return addDays(date, 1)
     case 'ArrowUp':
-      return addDays(-7)
+      return addDays(date, -7)
     case 'ArrowDown':
-      return addDays(7)
+      return addDays(date, 7)
     case 'Home':
-      return addDays(-date.getDay())
+      return addDays(date, -date.getDay())
     case 'End':
-      return addDays(6 - date.getDay())
+      return addDays(date, 6 - date.getDay())
     case 'PageUp':
       return addMonths(date, event.shiftKey ? -12 : -1)
     case 'PageDown':
@@ -115,7 +89,7 @@ function useDayGrid(
 
   // Roving tab stop: only one day of the visible month is in the Tab order,
   // preferring the last focused day, then the caller's picks, then the 1st.
-  const monthPrefix = toIso(new Date(viewYear, viewMonth, 1)).slice(0, 8)
+  const monthPrefix = toIsoDay(new Date(viewYear, viewMonth, 1)).slice(0, 8)
   const tabStop =
     [focusedIso, ...preferredStops].find((iso) => iso?.startsWith(monthPrefix) === true) ??
     `${monthPrefix}01`
@@ -129,12 +103,12 @@ function useDayGrid(
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!(event.target instanceof HTMLElement)) return
-    const from = fromIso(event.target.dataset.iso ?? '')
+    const from = parseIsoDay(event.target.dataset.iso ?? '')
     if (from === null) return
     const to = dateForKey(from, event)
     if (to === null) return
     event.preventDefault()
-    const iso = toIso(to)
+    const iso = toIsoDay(to)
     if (to.getFullYear() === viewYear && to.getMonth() === viewMonth) {
       gridRef.current?.querySelector<HTMLElement>(`[data-iso="${iso}"]`)?.focus()
       return
@@ -196,7 +170,7 @@ function NavButton({
  */
 export function DatePicker({ value, onSelect }: DatePickerProps) {
   const { today, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
-  const todayIso = toIso(today)
+  const todayIso = toIsoDay(today)
   const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid(
     viewYear,
     viewMonth,
@@ -249,12 +223,12 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
         {Array.from({ length: 6 }, (_, row) => (
           <div key={row} className="flex w-full">
             {cells.slice(row * 7, row * 7 + 7).map((day) => {
-              const iso = toIso(day)
+              const iso = toIsoDay(day)
               return (
                 <div key={iso} className="flex flex-1 justify-center px-1.5 py-0.75">
                   <button
                     type="button"
-                    aria-label={dayLabel(day)}
+                    aria-label={formatDayLabel(day)}
                     data-iso={iso}
                     tabIndex={tabIndexFor(iso)}
                     aria-current={iso === todayIso ? 'date' : undefined}
@@ -312,8 +286,8 @@ interface DatePickerDialogProps {
  */
 export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialogProps) {
   const { today, initial, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
-  const [pending, setPending] = useState(toIso(initial))
-  const todayIso = toIso(today)
+  const [pending, setPending] = useState(toIsoDay(initial))
+  const todayIso = toIsoDay(today)
   const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid(
     viewYear,
     viewMonth,
@@ -321,7 +295,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
     [pending, todayIso],
   )
 
-  const pendingDate = fromIso(pending) ?? initial
+  const pendingDate = parseIsoDay(pending) ?? initial
   const headline = pendingDate.toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
@@ -395,12 +369,12 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
                 return <span key={column} className="h-10 flex-1" />
               }
               const date = new Date(viewYear, viewMonth, dayNumber)
-              const iso = toIso(date)
+              const iso = toIsoDay(date)
               return (
                 <button
                   key={column}
                   type="button"
-                  aria-label={dayLabel(date)}
+                  aria-label={formatDayLabel(date)}
                   data-iso={iso}
                   tabIndex={tabIndexFor(iso)}
                   aria-current={iso === todayIso ? 'date' : undefined}
