@@ -19,13 +19,18 @@ const VIEW_TOGGLES: { label: string; value: BoardLayout; Icon: ComponentType<Ico
 const ADD_TASK_KEY = 'n'
 
 /**
- * Whether focus is inside the content of an open disclosure, such as a filter
- * chip's options panel, where letters drive type-ahead instead. A letter that
+ * Whether focus is inside the panel an expanded trigger controls, such as a
+ * filter chip's options, where letters drive type-ahead instead. A letter that
  * matches no option is left unhandled there, and must not open a dialog over
- * the panel.
+ * the panel. Matching on aria-controls keeps controls that merely sit next to
+ * an expanded button (e.g. beside the open mobile search) responsive.
  */
 const isInOpenPanel = (target: EventTarget | null) =>
-  target instanceof Element && target.closest('[aria-expanded="true"] ~ *') !== null
+  target instanceof Node &&
+  [...document.querySelectorAll('[aria-expanded="true"][aria-controls]')].some((trigger) => {
+    const panelId = trigger.getAttribute('aria-controls')
+    return panelId !== null && document.getElementById(panelId)?.contains(target) === true
+  })
 
 interface ToolbarProps {
   layout: BoardLayout

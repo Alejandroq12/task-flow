@@ -159,10 +159,10 @@ describe('Toolbar add task', () => {
     const { user } = renderToolbar(
       'grid',
       <div>
-        <button type="button" aria-expanded="true">
+        <button type="button" aria-expanded="true" aria-controls="owner-panel">
           Owner
         </button>
-        <div>
+        <div id="owner-panel">
           <button type="button">Zoe Park</button>
         </div>
       </div>,
@@ -172,14 +172,30 @@ describe('Toolbar add task', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('still opens the dialog from a control beside an expanded button', async () => {
+    const { user } = renderToolbar(
+      'grid',
+      <div>
+        <button type="button" aria-expanded="true" aria-controls="search-field">
+          Close search
+        </button>
+        <input id="search-field" aria-label="Search" />
+        <button type="button">Notifications</button>
+      </div>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Notifications' }))
+    await user.keyboard('n')
+    expect(screen.getByRole('dialog', { name: 'Create task' })).toBeInTheDocument()
+  })
+
   it('still opens the dialog from a chip whose panel is open', async () => {
     const { user } = renderToolbar(
       'grid',
       <div>
-        <button type="button" aria-expanded="true">
+        <button type="button" aria-expanded="true" aria-controls="owner-panel">
           Owner
         </button>
-        <div>
+        <div id="owner-panel">
           <button type="button">Zoe Park</button>
         </div>
       </div>,
