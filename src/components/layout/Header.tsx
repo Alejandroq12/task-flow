@@ -130,13 +130,25 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
         <button
           ref={searchToggleRef}
           type="button"
-          aria-label={mobileSearchOpen ? 'Close search' : 'Open search'}
+          aria-label={
+            mobileSearchOpen
+              ? 'Close search'
+              : urlQuery === ''
+                ? 'Open search'
+                : `Open search (filtering by “${urlQuery}”)`
+          }
           aria-expanded={mobileSearchOpen}
           aria-controls="header-search"
           onClick={mobileSearchOpen ? closeMobileSearch : openMobileSearch}
-          className="flex size-8 items-center justify-center text-neutral-2 lg:hidden"
+          className="relative flex size-8 items-center justify-center text-neutral-2 lg:hidden"
         >
           <SearchIcon className="size-6" />
+          {!mobileSearchOpen && urlQuery !== '' && (
+            <span
+              aria-hidden="true"
+              className="absolute top-0.5 right-0.5 size-2 rounded-full bg-primary-4"
+            />
+          )}
         </button>
         <NotificationsBell />
         <Link to="/settings" aria-label="Settings" className="hidden rounded-full lg:block">
