@@ -198,14 +198,17 @@ export function AssigneeField({
     () => (users.data?.users ?? []).toSorted((a, b) => a.fullName.localeCompare(b.fullName)),
     [users.data],
   )
-  // Placeholder for an assignee we cannot show yet, so an assigned task never
-  // looks unassigned while users load or after that request fails.
+  // Placeholder for an assignee we cannot show, so an assigned task never
+  // looks unassigned while users load, after that request fails, or when the
+  // assigned user is no longer in the list.
   const placeholder =
     value === null || selected !== undefined
       ? 'Assignee'
       : users.isPending
         ? 'Loading assignee…'
-        : 'Unknown assignee'
+        : users.isLoadingError
+          ? 'Assignee unavailable'
+          : 'Unknown assignee'
 
   const choose = (assigneeId: string | null) => {
     onChange(assigneeId)

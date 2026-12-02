@@ -540,6 +540,16 @@ describe('TaskForm', () => {
       expect(await screen.findByRole('button', { name: 'Unknown assignee' })).toBeInTheDocument()
     })
 
+    it('tells a failed users request apart from an unknown assignee', async () => {
+      mockUsers(() => Promise.reject(new Error('offline')))
+      renderForm({ initialValues: { ...emptyValues, assigneeId: 'user-1' } })
+
+      expect(
+        await screen.findByRole('button', { name: 'Assignee unavailable' }),
+      ).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Unknown assignee' })).not.toBeInTheDocument()
+    })
+
     it('says when there is nobody to assign', async () => {
       mockUsers(() => Promise.resolve({ users: [] }))
       const { user } = renderForm()
