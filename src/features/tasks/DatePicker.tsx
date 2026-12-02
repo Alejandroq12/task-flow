@@ -197,7 +197,7 @@ function NavButton({
 export function DatePicker({ value, onSelect }: DatePickerProps) {
   const { today, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
   const todayIso = toIso(today)
-  const dayGrid = useDayGrid(viewYear, viewMonth, showMonthOf, [value, todayIso])
+  const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid(viewYear, viewMonth, showMonthOf, [value, todayIso])
 
   const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', {
     month: 'short',
@@ -229,9 +229,9 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
       </div>
       <div className="h-px w-full bg-neutral-2" />
       <div
-        ref={dayGrid.gridRef}
-        onKeyDown={dayGrid.onKeyDown}
-        onFocus={dayGrid.onFocus}
+        ref={gridRef}
+        onKeyDown={onKeyDown}
+        onFocus={onFocus}
         className="flex w-full flex-col px-3 py-2"
       >
         <div aria-hidden="true" className="flex w-full">
@@ -251,7 +251,7 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
                     type="button"
                     aria-label={dayLabel(day)}
                     data-iso={iso}
-                    tabIndex={dayGrid.tabIndexFor(iso)}
+                    tabIndex={tabIndexFor(iso)}
                     aria-current={iso === todayIso ? 'date' : undefined}
                     aria-pressed={iso === value}
                     onClick={() => {
@@ -309,7 +309,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
   const { today, initial, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
   const [pending, setPending] = useState(toIso(initial))
   const todayIso = toIso(today)
-  const dayGrid = useDayGrid(viewYear, viewMonth, showMonthOf, [pending, todayIso])
+  const { gridRef, onKeyDown, onFocus, tabIndexFor } = useDayGrid(viewYear, viewMonth, showMonthOf, [pending, todayIso])
 
   const pendingDate = fromIso(pending) ?? initial
   const headline = pendingDate.toLocaleDateString('en-US', {
@@ -334,9 +334,9 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
         <span className="text-date-display font-bold text-neutral-1">{headline}</span>
       </div>
       <div
-        ref={dayGrid.gridRef}
-        onKeyDown={dayGrid.onKeyDown}
-        onFocus={dayGrid.onFocus}
+        ref={gridRef}
+        onKeyDown={onKeyDown}
+        onFocus={onFocus}
         className="flex w-full flex-col items-center border-x border-b border-neutral-2 px-5 py-6"
       >
         <div className="flex w-full items-center">
@@ -392,7 +392,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
                   type="button"
                   aria-label={dayLabel(date)}
                   data-iso={iso}
-                  tabIndex={dayGrid.tabIndexFor(iso)}
+                  tabIndex={tabIndexFor(iso)}
                   aria-current={iso === todayIso ? 'date' : undefined}
                   aria-pressed={iso === pending}
                   onClick={() => {
