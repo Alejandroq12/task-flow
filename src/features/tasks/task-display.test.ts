@@ -4,6 +4,7 @@ import {
   dueInfo,
   groupTasksByStatus,
   pointsLabel,
+  taskCountLabel,
   twoDigits,
 } from '@/features/tasks/task-display'
 import type { ApiTask } from '@/features/tasks/types'
@@ -56,8 +57,18 @@ describe('pointsLabel', () => {
 
 describe('twoDigits', () => {
   it('pads single digits only', () => {
+    expect(twoDigits(0)).toBe('00')
     expect(twoDigits(3)).toBe('03')
     expect(twoDigits(12)).toBe('12')
+    expect(twoDigits(120)).toBe('120')
+  })
+})
+
+describe('taskCountLabel', () => {
+  it('uses the singular only for exactly one task', () => {
+    expect(taskCountLabel(0)).toBe('0 tasks')
+    expect(taskCountLabel(1)).toBe('1 task')
+    expect(taskCountLabel(12)).toBe('12 tasks')
   })
 })
 
