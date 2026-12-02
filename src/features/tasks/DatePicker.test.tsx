@@ -101,6 +101,33 @@ describe('DatePicker', () => {
     expect(screen.getByText('Aug 2026')).toBeInTheDocument()
   })
 
+  it('offers Tomorrow and Next week as quick picks', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    render(<DatePicker value="" onSelect={onSelect} />)
+
+    await user.click(screen.getByRole('button', { name: 'Tomorrow' }))
+    expect(onSelect).toHaveBeenLastCalledWith('2026-08-07')
+    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    expect(onSelect).toHaveBeenLastCalledWith('2026-08-13')
+  })
+
+  it('describes each quick pick with the day it chooses', () => {
+    render(<DatePicker value="" onSelect={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Tomorrow' })).toHaveAccessibleDescription(
+      'Friday, August 7, 2026',
+    )
+  })
+
+  it('brings a quick pick in the next month into view', async () => {
+    vi.setSystemTime(new Date('2026-08-28T12:00:00'))
+    const user = userEvent.setup()
+    render(<DatePicker value="" onSelect={vi.fn()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    expect(screen.getByText('Sep 2026')).toBeInTheDocument()
+  })
+
   it('opens on the current month when the value is malformed', () => {
     render(<DatePicker value="not-a-date" onSelect={vi.fn()} />)
     expect(screen.getByText('Aug 2026')).toBeInTheDocument()

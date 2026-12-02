@@ -129,6 +129,13 @@ function useDayGrid(
   return { gridRef, onKeyDown, onFocus, tabIndexFor }
 }
 
+/** Shortcuts offered under the calendar, relative to today. */
+const QUICK_PICKS = [
+  { label: 'Today', days: 0 },
+  { label: 'Tomorrow', days: 1 },
+  { label: 'Next week', days: 7 },
+] as const
+
 const dayTone = (selected: boolean, isToday: boolean, inMonth: boolean) => {
   if (selected) return 'bg-primary-4 text-neutral-1'
   if (isToday) return 'border border-primary-4 text-neutral-1'
@@ -166,8 +173,9 @@ function NavButton({
 }
 
 /**
- * Compact desktop calendar. Clicking a day (or Today) reports it right away
- * through `onSelect`; `value` is a YYYY-MM-DD string or '' for none.
+ * Compact desktop calendar. Clicking a day (or a quick pick such as Today)
+ * reports it right away through `onSelect`; `value` is a YYYY-MM-DD string or
+ * '' for none.
  */
 export function DatePicker({ value, onSelect }: DatePickerProps) {
   const { today, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
@@ -267,18 +275,25 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
         ))}
       </div>
       <div className="h-px w-full bg-neutral-2" />
-      <div className="flex w-full justify-center py-2.25">
-        <button
-          type="button"
-          onClick={() => {
-            // Bring today into view for callers that keep the picker open.
-            showMonthOf(today)
-            onSelect(todayIso)
-          }}
-          className="text-picker text-primary-3"
-        >
-          Today
-        </button>
+      <div className="flex w-full justify-center gap-4 py-2.25">
+        {QUICK_PICKS.map(({ label, days }) => {
+          const date = addDays(today, days)
+          return (
+            <button
+              key={label}
+              type="button"
+              title={formatDayLabel(date)}
+              onClick={() => {
+                // Bring the day into view for callers that keep the picker open.
+                showMonthOf(date)
+                onSelect(toIsoDay(date))
+              }}
+              className="text-picker text-primary-3"
+            >
+              {label}
+            </button>
+          )
+        })}
       </div>
     </div>
   )
