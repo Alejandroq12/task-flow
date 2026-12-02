@@ -27,6 +27,7 @@ updates:
       # graphql-request@7 peer-requires graphql '14 - 16'; unpin when widened.
       - dependency-name: graphql
         update-types: ['version-update:semver-major']
-      # @types/node must match the Node major this project runs (24, see .nvmrc) —
+      # @types/node must match the Node major this project runs (24, see .nvmrc);
+      # bump it together with .nvmrc and package.json "engines", not on its own.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
