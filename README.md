@@ -93,7 +93,7 @@ src/
 
 **Why this folder structure?**
 
-Feature-based instead of type-based. Everything a feature owns (components, hooks, types) lives in its own folder, so `features/tasks` could keep growing with cards, modals, menus, the date picker, and filters without me hunting through a global `components/` pile. A piece moves to `components/ui` when a second feature actually needs it, not before. Features never import from each other, so the only inbound edges are the router and its tests. Deleting a feature means removing its folder plus its route entry, and nothing else in the app would notice. The payoff is a boring dependency graph, which is exactly what I want in a codebase.
+Feature-based instead of type-based. Everything a feature owns (components, hooks, types) lives in its own folder, so `features/tasks` could keep growing with cards, modals, menus, the date picker, and filters without me hunting through a global `components/` pile. A piece moves to `components/ui` when a second feature actually needs it, not before. Features never import from each other, so the only inbound edges are the router, its tests, and the shared test fixtures in `src/test/`. Deleting a feature means removing its folder plus its route entry, and nothing else in the app would notice. The payoff is a boring dependency graph, which is exactly what I want in a codebase.
 
 **Why this styling solution?**
 
