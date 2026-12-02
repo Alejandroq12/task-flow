@@ -29,6 +29,9 @@ export const POINTS: Record<PointEstimate, number> = {
   EIGHT: 8,
 }
 
+/** Point estimates in ascending order, for pickers and URL validation. */
+export const POINT_ESTIMATES = Object.keys(POINTS) as PointEstimate[]
+
 export function pointsLabel(estimate: PointEstimate): string {
   return `${String(POINTS[estimate])} Points`
 }
@@ -40,6 +43,9 @@ export const TAG_META: Record<TaskTag, { label: string; tone: TagTone }> = {
   NODE_JS: { label: 'NODE JS', tone: 'tertiary' },
   RAILS: { label: 'RAILS', tone: 'neutral' },
 }
+
+/** Every task tag in display order, for pickers and URL validation. */
+export const TASK_TAGS = Object.keys(TAG_META) as TaskTag[]
 
 export type DueTone = 'primary' | 'tertiary' | 'secondary'
 

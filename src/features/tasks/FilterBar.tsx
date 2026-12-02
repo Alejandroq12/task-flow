@@ -7,12 +7,15 @@ import { graphqlClient } from '@/lib/graphql-client'
 import { UsersDocument } from '@/features/tasks/queries'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
-import { POINTS, STATUS_COLUMNS, TAG_META } from '@/features/tasks/task-display'
+import {
+  POINT_ESTIMATES,
+  POINTS,
+  STATUS_COLUMNS,
+  TAG_META,
+  TASK_TAGS,
+} from '@/features/tasks/task-display'
 import { FILTER_PARAM_KEYS, hasActiveFilters, parseDueParam } from '@/features/tasks/filter-params'
 import type { PointEstimate, TaskTag } from '@/graphql/generated/graphql'
-
-const ESTIMATES = Object.keys(POINTS) as PointEstimate[]
-const ALL_TAGS = Object.keys(TAG_META) as TaskTag[]
 
 type MenuName = 'status' | 'estimate' | 'tags' | 'due' | 'owner' | null
 
@@ -56,7 +59,7 @@ export function FilterBar() {
   const status = searchParams.get('status')
   const estimate = searchParams.get('estimate')
   const selectedTags = (searchParams.get('tags')?.split(',') ?? []).filter((tag): tag is TaskTag =>
-    ALL_TAGS.includes(tag as TaskTag),
+    TASK_TAGS.includes(tag as TaskTag),
   )
   const due = parseDueParam(searchParams)
   const owner = searchParams.get('owner')
@@ -152,7 +155,7 @@ export function FilterBar() {
         </button>
         {openMenu === 'estimate' && (
           <MenuPanel title="Estimate" className="w-max min-w-31">
-            {ESTIMATES.map((option) => (
+            {POINT_ESTIMATES.map((option) => (
               <button
                 key={option}
                 type="button"
@@ -183,7 +186,7 @@ export function FilterBar() {
         </button>
         {openMenu === 'tags' && (
           <MenuPanel title="Tags" className="w-max min-w-40">
-            {ALL_TAGS.map((tag) => (
+            {TASK_TAGS.map((tag) => (
               <button
                 key={tag}
                 type="button"
