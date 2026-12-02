@@ -11,6 +11,7 @@ import { makeFixtureTasks, tasksRequestMock } from '@/test/fixtures'
 import { createQueryWrapper } from '@/test/query'
 import type { ApiTask } from '@/features/tasks/types'
 import type { TasksQuery } from '@/graphql/generated/graphql'
+import { stubLayoutBoxes } from '@/test/layout'
 
 vi.mock('@/lib/graphql-client', () => ({
   graphqlClient: { request: vi.fn() },
@@ -120,6 +121,8 @@ describe('DeleteTaskDialog', () => {
   })
 
   it('deletes from the keyboard by tabbing to Delete and pressing Enter', async () => {
+    // The focus trap skips controls without boxes, and jsdom lays nothing out.
+    stubLayoutBoxes()
     const { onClose, user } = renderDialog()
     await user.tab()
     expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus()
