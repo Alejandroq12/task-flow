@@ -41,15 +41,23 @@ export function PopoverField({
   trigger,
   children,
 }: PopoverFieldProps) {
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const wasOpen = useRef(false)
 
   useEffect(() => {
     if (isOpen && panelRef.current !== null) focusInitialOption(panelRef.current)
+    // Closing unmounts the focused option, which drops focus onto <body> and
+    // breaks the dialog's focus trap; hand it back to the trigger instead.
+    const focusLost = document.activeElement === null || document.activeElement === document.body
+    if (!isOpen && wasOpen.current && focusLost) triggerRef.current?.focus()
+    wasOpen.current = isOpen
   }, [isOpen])
 
   return (
     <div className={`relative ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         aria-haspopup={haspopup}
         aria-expanded={isOpen}
