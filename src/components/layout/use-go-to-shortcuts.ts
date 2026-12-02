@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { createPath, useLocation, useNavigate } from 'react-router'
 import { isInOpenPanel, shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
 
 /** Key that starts a go-to sequence; the next key picks the page. */
@@ -23,6 +23,12 @@ export const GO_TO_SHORTCUTS: readonly { key: string; path: string; page: string
  */
 export function useGoToShortcuts() {
   const navigate = useNavigate()
+  const location = useLocation()
+  // Read by the key handler, which is not re-subscribed on every navigation.
+  const currentPathRef = useRef(createPath(location))
+  useEffect(() => {
+    currentPathRef.current = createPath(location)
+  }, [location])
 
   useEffect(() => {
     let armed = false
@@ -47,7 +53,9 @@ export function useGoToShortcuts() {
         const target = GO_TO_SHORTCUTS.find((shortcut) => shortcut.key === key)
         if (target !== undefined) {
           event.preventDefault()
-          void navigate(target.path)
+          // Replace when already there, as a nav link does, so the jump does
+          // not stack a duplicate entry that makes Back seem to do nothing.
+          void navigate(target.path, { replace: currentPathRef.current === target.path })
           return
         }
       }

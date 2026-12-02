@@ -25,6 +25,7 @@ function renderShell(path = '/my-task') {
     initialEntries: [path],
   })
   render(<RouterProvider router={router} />)
+  return router
 }
 
 const path = () => screen.getByTestId('path')
@@ -39,6 +40,21 @@ describe('useGoToShortcuts', () => {
     renderShell('/elsewhere')
     await user.keyboard(`g${key}`)
     expect(path().textContent).toBe(expected)
+  })
+
+  it('adds a history entry when it changes page', async () => {
+    const user = userEvent.setup()
+    const router = renderShell('/my-task')
+    await user.keyboard('gd')
+    expect(router.state.historyAction).toBe('PUSH')
+  })
+
+  it('replaces the entry when already on that page, as a nav link does', async () => {
+    const user = userEvent.setup()
+    const router = renderShell('/')
+    await user.keyboard('gd')
+    expect(path().textContent).toBe('/')
+    expect(router.state.historyAction).toBe('REPLACE')
   })
 
   it('accepts capitals, typed with Shift or Caps Lock', async () => {
