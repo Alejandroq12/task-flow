@@ -27,6 +27,7 @@ import type { PointEstimate, Status, TaskTag } from '@/graphql/generated/graphql
 
 /** Largest value a GraphQL Int (signed 32-bit) can carry. */
 const MAX_POSITION = 2_147_483_647
+const POSITION_RANGE = `0 to ${MAX_POSITION.toLocaleString('en-US')}`
 
 type MenuName = 'estimate' | 'assignee' | 'label' | 'status' | 'date' | null
 
@@ -131,7 +132,7 @@ export function TaskForm({
     nameMissing ? 'A task title is required.' : null,
     estimate === null ? 'An estimate is required.' : null,
     dueDate === '' ? 'A due date is required.' : null,
-    positionValid ? null : 'Position must be a whole number from 0 to 2,147,483,647.',
+    positionValid ? null : `Position must be a whole number from ${POSITION_RANGE}.`,
   ].filter((message): message is string => message !== null)
   const canSubmit = missing.length === 0
   const invalidProps = (invalid: boolean) =>
