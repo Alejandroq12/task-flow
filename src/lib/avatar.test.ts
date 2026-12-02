@@ -56,9 +56,15 @@ describe('avatarSrc', () => {
     expect(avatarSrc(url)).toBe(url)
   })
 
-  it('does not rewrite legacy-looking URLs on another host or scheme', () => {
+  it('rewrites a legacy DiceBear URL served over plain http to https', () => {
     expect(avatarSrc('http://avatars.dicebear.com/api/initials/jane.svg')).toBe(
-      'http://avatars.dicebear.com/api/initials/jane.svg',
+      'https://api.dicebear.com/9.x/initials/svg?seed=jane',
+    )
+  })
+
+  it('does not rewrite legacy-looking URLs on another host or scheme', () => {
+    expect(avatarSrc('ftp://avatars.dicebear.com/api/initials/jane.svg')).toBe(
+      'ftp://avatars.dicebear.com/api/initials/jane.svg',
     )
     expect(avatarSrc('https://evil.test/https://avatars.dicebear.com/api/x/y.svg')).toBe(
       'https://evil.test/https://avatars.dicebear.com/api/x/y.svg',
