@@ -14,6 +14,14 @@ function fixtureTask(index: number) {
 
 const assignedTask = fixtureTask(0)
 const unassignedTask = fixtureTask(1)
+const laterTask = fixtureTask(2)
+
+/** The due-date chip: the visible label plus its screen-reader prefix and hint. */
+const dueChip = () => {
+  const chip = document.querySelector('time')?.parentElement
+  if (chip == null) throw new Error('No due date chip')
+  return chip
+}
 
 // jsdom does not implement scrolling.
 const scrollIntoView = vi.fn()
@@ -51,6 +59,46 @@ describe('TaskCard', () => {
   it('prefixes the due date for screen readers', () => {
     render(<TaskCard task={assignedTask} />)
     expect(screen.getByText('TODAY').parentElement).toHaveTextContent('Due TODAY')
+  })
+
+  it('is headed by the task name and shows the full name on hover', () => {
+    render(<TaskCard task={assignedTask} />)
+    const heading = screen.getByRole('heading', { level: 3, name: 'Slack' })
+    expect(heading).toHaveAttribute('title', 'Slack')
+    expect(screen.getByRole('article')).toContainElement(heading)
+  })
+
+  it('shows the point estimate', () => {
+    render(<TaskCard task={assignedTask} />)
+    expect(screen.getByText('4 Points')).toBeInTheDocument()
+  })
+
+  it('offers the task options menu', () => {
+    render(<TaskCard task={assignedTask} />)
+    expect(screen.getByRole('button', { name: 'Task options for Slack' })).toBeInTheDocument()
+  })
+
+  it('announces overdue and soon-due dates, and nothing for later ones', () => {
+    const { unmount } = render(<TaskCard task={unassignedTask} />)
+    expect(dueChip()).toHaveTextContent('Due YESTERDAY (overdue)')
+    unmount()
+
+    const today = render(<TaskCard task={assignedTask} />)
+    expect(dueChip()).toHaveTextContent('Due TODAY (due soon)')
+    today.unmount()
+
+    render(<TaskCard task={laterTask} />)
+    expect(dueChip()).not.toHaveTextContent(/overdue|due soon/)
+  })
+
+  it('exposes the exact due timestamp', () => {
+    render(<TaskCard task={assignedTask} />)
+    expect(document.querySelector('time')).toHaveAttribute('datetime', assignedTask.dueDate)
+  })
+
+  it('does not scroll without a pending request', () => {
+    render(<TaskCard task={assignedTask} />)
+    expect(scrollIntoView).not.toHaveBeenCalled()
   })
 
   it('scrolls itself into view only when it is the task just created', () => {
