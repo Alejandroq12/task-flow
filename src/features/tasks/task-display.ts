@@ -78,6 +78,10 @@ export interface DueInfo {
 
 const MS_PER_DAY = 86_400_000
 
+// Built once: toLocaleString with options sets up a new formatter on every
+// call, and every card and list row formats its due date on each render.
+const monthName = new Intl.DateTimeFormat('en-US', { month: 'long' })
+
 const startOfLocalDay = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 
@@ -97,7 +101,7 @@ export function dueInfo(dueDate: string, now: Date = new Date()): DueInfo {
   const tone: DueTone = overdue ? 'primary' : dayDiff <= 2 ? 'tertiary' : 'secondary'
   if (dayDiff === 0) return { label: 'TODAY', overdue, tone }
   if (dayDiff === -1) return { label: 'YESTERDAY', overdue, tone }
-  const month = due.toLocaleString('en-US', { month: 'long' }).toUpperCase()
+  const month = monthName.format(due).toUpperCase()
   return {
     label: `${String(due.getDate())} ${month}, ${String(due.getFullYear())}`,
     overdue,
