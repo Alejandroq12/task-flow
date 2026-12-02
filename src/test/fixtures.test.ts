@@ -144,6 +144,20 @@ describe('answerRequest', () => {
     ).rejects.toThrow('Task not found')
   })
 
+  it('stacks: a later call adds its document and keeps the earlier answers', async () => {
+    const tasks = makeFixtureTasks().slice(0, 2)
+    mockApiResponses({ tasks })
+    answerRequest(UsersDocument, () => ({ users: [] }))
+    answerRequest(DeleteTaskDocument, ({ input }) => ({ deleteTask: { id: input.id } }))
+
+    await expect(
+      graphqlClient.request(DeleteTaskDocument, { input: { id: 'task-2' } }),
+    ).resolves.toEqual({ deleteTask: { id: 'task-2' } })
+    await expect(graphqlClient.request(UsersDocument)).resolves.toEqual({ users: [] })
+    await expect(graphqlClient.request(TasksDocument, { input: {} })).resolves.toEqual({ tasks })
+    expect(requestVariables(DeleteTaskDocument)).toEqual([{ input: { id: 'task-2' } }])
+  })
+
   it('rejects other requests, naming them, when nothing was set up before', async () => {
     answerRequest(DeleteTaskDocument, ({ input }) => ({ deleteTask: { id: input.id } }))
 
