@@ -85,6 +85,16 @@ export const UsersDocument = graphql(`
   }
 `)
 
+/**
+ * Query options for the user list shared by the assignee pickers. Users
+ * change rarely, so the list stays fresh for five minutes.
+ */
+export const usersQueryOptions = queryOptions({
+  queryKey: ['users'],
+  queryFn: ({ signal }) => graphqlClient.request({ document: UsersDocument, signal }),
+  staleTime: 5 * 60_000,
+})
+
 export const UpdateTaskDocument = graphql(`
   mutation UpdateTask($input: UpdateTaskInput!) {
     updateTask(input: $input) {
