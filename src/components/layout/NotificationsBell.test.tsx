@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NotificationsBell } from '@/components/layout/NotificationsBell'
@@ -30,6 +30,10 @@ function renderBell() {
   )
   return screen.getByRole('button', { name: /^notifications/i })
 }
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('NotificationsBell', () => {
   it('shows an empty state', () => {
@@ -73,6 +77,24 @@ describe('NotificationsBell', () => {
     expect(screen.queryByRole('region', { name: 'Notifications' })).not.toBeInTheDocument()
     expect(bell).toHaveAttribute('aria-expanded', 'false')
     expect(bell).toHaveFocus()
+  })
+
+  it('stamps each item with the time it arrived', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const arrived = new Date(2026, 11, 1, 9, 5)
+    vi.setSystemTime(arrived)
+    const bell = renderBell()
+    fireEvent.click(screen.getByRole('button', { name: 'emit' }))
+    fireEvent.click(bell)
+
+    const times = screen.getByRole('region', { name: 'Notifications' }).querySelectorAll('time')
+    expect(times).toHaveLength(2)
+    const shown = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
+    for (const time of times) {
+      // Machine-readable for assistive tech, short local time for the eye.
+      expect(time).toHaveAttribute('datetime', arrived.toISOString())
+      expect(time).toHaveTextContent(shown.format(arrived))
+    }
   })
 
   it('flags items that were unread when the panel opened until it closes', () => {
