@@ -9,6 +9,8 @@ import { Toaster } from '@/components/ui/Toaster'
 
 /** How many notifications the bell keeps; older ones are dropped. */
 const MAX_HISTORY = 10
+/** How many toasts may be stacked at once; the oldest makes way for a new one. */
+const MAX_TOASTS = 3
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<AppNotification[]>([])
@@ -20,7 +22,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     nextId.current += 1
     const notification: AppNotification = { id, message, tone, read: false, createdAt: Date.now() }
     setNotifications((current) => [notification, ...current].slice(0, MAX_HISTORY))
-    if (tone === 'success') setToasts((current) => [...current, notification])
+    if (tone === 'success') setToasts((current) => [...current, notification].slice(-MAX_TOASTS))
   }, [])
 
   const dismissToast = useCallback((id: number) => {
