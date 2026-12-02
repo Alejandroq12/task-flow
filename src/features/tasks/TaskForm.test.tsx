@@ -398,6 +398,7 @@ describe('TaskForm', () => {
       await user.keyboard('{Control>}{Enter}{/Control}')
 
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(screen.getByRole('textbox', { name: 'Task name' })).toHaveFocus()
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ name: 'Draft' }))
       expect(onClose).not.toHaveBeenCalled()
     })

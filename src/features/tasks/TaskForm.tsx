@@ -141,8 +141,9 @@ export function TaskForm({
 
   const submit = () => {
     if (isPending) return
-    // Saving answers a pending "discard?" prompt.
-    setConfirmingDiscard(false)
+    // Saving answers a pending "discard?" prompt, and focus inside it must
+    // not be lost when it unmounts.
+    if (confirmingDiscard) keepEditing()
     const { name, estimate } = values
     if (!canSubmit || estimate === null) {
       setShowValidation(true)
