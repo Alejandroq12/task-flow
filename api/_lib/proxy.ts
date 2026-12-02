@@ -18,19 +18,24 @@ export interface GraphqlProxyConfig {
   /** Bearer token attached server-side; never sent to the browser. */
   apiToken: string | undefined
   /**
-   * Accept `http://localhost` / `http://127.0.0.1` upstreams, for local mock
+   * Accept plaintext `http://` upstreams on a loopback host, for local mock
    * servers during development. Never enable it for a deployed proxy.
    */
   allowInsecureLocalhost?: boolean
 }
 
-function isLocalhost(hostname: string): boolean {
-  return hostname === 'localhost' || hostname === '127.0.0.1'
+/** Loopback hostnames, as `URL#hostname` spells them (IPv6 keeps its brackets). */
+export function isLocalhost(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]'
 }
 
 /**
  * Forwards a GraphQL request to the real API with the Bearer token attached.
- * Shared by the Vercel function so the token handling lives in one place.
+ *
+ * Shared by the Vercel function and the Vite dev/preview servers, so every
+ * environment applies the same guards, in order: POST only, valid server
+ * config, same-origin caller, JSON content type, size cap, well-formed body,
+ * and finally the allowlist of the app's own operations.
  */
 export async function proxyGraphqlRequest(
   request: Request,

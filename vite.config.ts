@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { proxyGraphqlRequest, type GraphqlProxyConfig } from './api/_lib/proxy.ts'
+import { isLocalhost, proxyGraphqlRequest, type GraphqlProxyConfig } from './api/_lib/proxy.ts'
 import { toNodeMiddleware } from './api/_lib/node-middleware.ts'
 
 /**
@@ -43,7 +43,7 @@ export default defineConfig(({ command, mode }) => {
     // The proxy forwards the Authorization header; plaintext http would send
     // the token in cleartext. localhost is exempt for local mock servers.
     const { protocol, hostname } = new URL(apiUrl)
-    if (protocol !== 'https:' && hostname !== 'localhost' && hostname !== '127.0.0.1') {
+    if (protocol !== 'https:' && !isLocalhost(hostname)) {
       throw new Error(
         `API_URL must use https (got ${protocol}//) — the Bearer token must never travel over plaintext http.`,
       )
