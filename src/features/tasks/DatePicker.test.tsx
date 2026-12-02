@@ -320,6 +320,51 @@ describe('DatePickerDialog', () => {
     expect(onConfirm).toHaveBeenCalledWith('2026-09-15')
   })
 
+  it('shows the staged day in the headline', async () => {
+    const user = userEvent.setup()
+    render(<DatePickerDialog value="2026-08-10" onCancel={vi.fn()} onConfirm={vi.fn()} />)
+    expect(screen.getByText('Mon, Aug 10')).toBeInTheDocument()
+
+    await user.click(day('Wednesday, August 12, 2026'))
+    expect(screen.getByText('Wed, Aug 12')).toBeInTheDocument()
+  })
+
+  it('starts on today when there is no value', async () => {
+    const user = userEvent.setup()
+    const onConfirm = vi.fn()
+    render(<DatePickerDialog value="" onCancel={vi.fn()} onConfirm={onConfirm} />)
+    expect(day('Thursday, August 6, 2026')).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(screen.getByRole('button', { name: 'OK' }))
+    expect(onConfirm).toHaveBeenCalledWith('2026-08-06')
+  })
+
+  it('starts on today when the value is an impossible day', () => {
+    render(<DatePickerDialog value="2026-02-31" onCancel={vi.fn()} onConfirm={vi.fn()} />)
+    expect(screen.getByRole('grid', { name: 'August 2026' })).toBeInTheDocument()
+  })
+
+  it('renders only the days of the month on show', () => {
+    render(<DatePickerDialog value="2026-08-10" onCancel={vi.fn()} onConfirm={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Friday, July 31, 2026' })).not.toBeInTheDocument()
+    expect(day('Saturday, August 1, 2026')).toBeInTheDocument()
+  })
+
+  it('moves between days with the keyboard and stages the day with Enter', async () => {
+    const user = userEvent.setup()
+    const onConfirm = vi.fn()
+    render(<DatePickerDialog value="2026-08-31" onCancel={vi.fn()} onConfirm={onConfirm} />)
+    day('Monday, August 31, 2026').focus()
+
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('grid', { name: 'September 2026' })).toBeInTheDocument()
+    expect(day('Tuesday, September 1, 2026')).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+    await user.click(screen.getByRole('button', { name: 'OK' }))
+    expect(onConfirm).toHaveBeenCalledWith('2026-09-01')
+  })
+
   it('leaves the value alone on Cancel', async () => {
     const user = userEvent.setup()
     const onCancel = vi.fn()
