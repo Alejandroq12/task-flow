@@ -77,7 +77,18 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
       >
         <img className="size-8 rounded-full" src={avatarUrl} alt="" />
       </button>
-      <div role="search" className="flex min-w-0 flex-1 items-center gap-6">
+      <form
+        role="search"
+        onSubmit={(event) => {
+          // Enter applies the search immediately instead of waiting out the debounce.
+          event.preventDefault()
+          const trimmed = query.trim()
+          if (trimmed !== urlQuery) {
+            setSearchParams((current) => withSearchQuery(current, trimmed), { replace: true })
+          }
+        }}
+        className="flex min-w-0 flex-1 items-center gap-6"
+      >
         <SearchIcon className="hidden size-6 shrink-0 text-neutral-2 lg:block" />
         <input
           ref={searchInputRef}
@@ -94,7 +105,7 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
           }}
           className={`${mobileSearchOpen ? 'block' : 'hidden'} min-w-0 flex-1 bg-transparent text-body-m text-neutral-1 placeholder:text-neutral-2 lg:block`}
         />
-      </div>
+      </form>
       <div className="ml-auto flex shrink-0 items-center gap-3 lg:gap-6">
         <button
           ref={searchToggleRef}
