@@ -37,6 +37,7 @@ const emptyValues = {
 
 function renderForm(props: Partial<Parameters<typeof TaskForm>[0]> = {}) {
   const onSubmit = vi.fn()
+  const onClose = vi.fn()
   const { wrapper } = createQueryWrapper()
   render(
     <TaskForm
@@ -48,12 +49,12 @@ function renderForm(props: Partial<Parameters<typeof TaskForm>[0]> = {}) {
       isPending={false}
       isError={false}
       onSubmit={onSubmit}
-      onClose={vi.fn()}
+      onClose={onClose}
       {...props}
     />,
     { wrapper },
   )
-  return { onSubmit, user: userEvent.setup() }
+  return { onSubmit, onClose, user: userEvent.setup() }
 }
 
 // The mobile header and the desktop footer each render a submit button.
@@ -244,5 +245,75 @@ describe('TaskForm', () => {
 
     expect(onSubmit).toHaveBeenCalledTimes(1)
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ position: '7' }))
+  })
+
+  describe('closing', () => {
+    it('closes at once when nothing was changed', async () => {
+      const { onClose, user } = renderForm()
+
+      await user.keyboard('{Escape}')
+
+      expect(onClose).toHaveBeenCalledTimes(1)
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
+
+    it('asks before discarding edits', async () => {
+      const { onClose, user } = renderForm()
+
+      await user.type(screen.getByRole('textbox', { name: 'Task name' }), 'Draft')
+      await user.keyboard('{Escape}')
+
+      const prompt = screen.getByRole('alertdialog', { name: 'Discard unsaved changes?' })
+      expect(within(prompt).getByRole('button', { name: 'Keep editing' })).toHaveFocus()
+      expect(onClose).not.toHaveBeenCalled()
+
+      await user.click(within(prompt).getByRole('button', { name: 'Discard' }))
+
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
+    it('returns to the title when the user keeps editing', async () => {
+      const { onClose, user } = renderForm()
+      const name = screen.getByRole('textbox', { name: 'Task name' })
+
+      await user.type(name, 'Draft')
+      await user.keyboard('{Escape}')
+      await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(name).toHaveFocus()
+      expect(name).toHaveValue('Draft')
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('dismisses the prompt with Escape instead of closing', async () => {
+      const { onClose, user } = renderForm()
+
+      await user.type(screen.getByRole('textbox', { name: 'Task name' }), 'Draft')
+      await user.keyboard('{Escape}')
+      await user.keyboard('{Escape}')
+
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(screen.getByRole('textbox', { name: 'Task name' })).toHaveFocus()
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('ignores whitespace-only edits to the title', async () => {
+      const { onClose, user } = renderForm()
+
+      await user.type(screen.getByRole('textbox', { name: 'Task name' }), '   ')
+      await user.keyboard('{Escape}')
+
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
+    it('cannot be closed while saving', async () => {
+      const { onClose, user } = renderForm({ isPending: true })
+
+      await user.keyboard('{Escape}')
+
+      expect(onClose).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    })
   })
 })

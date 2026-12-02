@@ -27,6 +27,7 @@ import {
 import {
   MAX_POSITION,
   formatDue,
+  hasUnsavedChanges,
   validateTaskForm,
   type TaskFormField,
   type TaskFormSubmitValues,
@@ -86,21 +87,21 @@ export function TaskForm({
   const [position, setPosition] = useState(initialValues.position)
   const [openMenu, setOpenMenu] = useState<MenuName>(null)
   const [showValidation, setShowValidation] = useState(false)
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false)
   const fieldIdPrefix = useId()
+  const discardPromptId = useId()
   const fieldId = (field: TaskFormField) => `${fieldIdPrefix}-${field}`
 
   const users = useQuery(usersQueryOptions)
 
-  const dismiss = () => {
-    if (!isPending) onClose()
-  }
-
   const { containerRef, trapFocus } = useDialogFocus(() => {
     if (openMenu !== null) {
       setOpenMenu(null)
-      return
+    } else if (confirmingDiscard) {
+      keepEditing()
+    } else {
+      dismiss()
     }
-    dismiss()
   })
 
   const selectedAssignee = users.data?.users.find((user) => user.id === assigneeId)
@@ -116,6 +117,7 @@ export function TaskForm({
         ? 'Loading assignee…'
         : 'Unknown assignee'
   const values = { name, estimate, assigneeId, tags, dueDate, status, position }
+  const isDirty = hasUnsavedChanges(initialValues, values)
   const issues = validateTaskForm(values, { checkPosition: showPosition })
   const isInvalid = (field: TaskFormField) => issues.some((issue) => issue.field === field)
   const canSubmit = issues.length === 0
@@ -133,8 +135,24 @@ export function TaskForm({
   const submitDisabled = isPending
   const submitText = isPending ? pendingLabel : submitLabel
 
+  // Closing with edits asks first, so a stray Escape or backdrop click cannot
+  // throw away a half-written task.
+  const dismiss = () => {
+    if (isPending) return
+    if (isDirty) setConfirmingDiscard(true)
+    else onClose()
+  }
+
+  const keepEditing = () => {
+    setConfirmingDiscard(false)
+    // The prompt is about to unmount with focus inside it; land on the title.
+    document.getElementById(fieldId('name'))?.focus()
+  }
+
   const submit = () => {
     if (isPending) return
+    // Saving answers a pending "discard?" prompt.
+    setConfirmingDiscard(false)
     if (!canSubmit || estimate === null) {
       setShowValidation(true)
       // Take the user straight to the first field to fix, in form order.
@@ -530,23 +548,50 @@ export function TaskForm({
               )}
             </div>
           )}
-          <div className="hidden items-center gap-6 self-end lg:flex">
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={dismiss}
-              className="rounded-lg p-2 text-body-m text-neutral-1 disabled:text-neutral-2"
+          {confirmingDiscard ? (
+            <div
+              role="alertdialog"
+              aria-labelledby={discardPromptId}
+              className="flex flex-wrap items-center justify-end gap-6"
             >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitDisabled}
-              className="rounded-lg bg-primary-4 p-2 text-body-m text-neutral-1 disabled:bg-primary-2"
-            >
-              {submitText}
-            </button>
-          </div>
+              <p id={discardPromptId} className="mr-auto text-body-m text-neutral-1">
+                Discard unsaved changes?
+              </p>
+              <button
+                type="button"
+                autoFocus
+                onClick={keepEditing}
+                className="rounded-lg p-2 text-body-m text-neutral-1"
+              >
+                Keep editing
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg bg-primary-4 p-2 text-body-m text-neutral-1"
+              >
+                Discard
+              </button>
+            </div>
+          ) : (
+            <div className="hidden items-center gap-6 self-end lg:flex">
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={dismiss}
+                className="rounded-lg p-2 text-body-m text-neutral-1 disabled:text-neutral-2"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitDisabled}
+                className="rounded-lg bg-primary-4 p-2 text-body-m text-neutral-1 disabled:bg-primary-2"
+              >
+                {submitText}
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </div>

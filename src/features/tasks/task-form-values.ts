@@ -73,3 +73,20 @@ export function formatDue(iso: string): string {
   const month = short === long ? short : `${short}.`
   return `${month} ${String(date.getDate())} ${String(date.getFullYear())}`
 }
+
+/**
+ * Whether closing the form would throw away edits. Whitespace around the title
+ * and the order of tags do not count as changes.
+ */
+export function hasUnsavedChanges(initial: TaskFormValues, current: TaskFormValues): boolean {
+  return (
+    current.name.trim() !== initial.name.trim() ||
+    current.estimate !== initial.estimate ||
+    current.assigneeId !== initial.assigneeId ||
+    current.dueDate !== initial.dueDate ||
+    current.status !== initial.status ||
+    current.position !== initial.position ||
+    current.tags.length !== initial.tags.length ||
+    current.tags.some((tag) => !initial.tags.includes(tag))
+  )
+}

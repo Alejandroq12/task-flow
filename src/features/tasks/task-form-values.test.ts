@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MAX_POSITION,
   formatDue,
+  hasUnsavedChanges,
   validateTaskForm,
   type TaskFormValues,
 } from '@/features/tasks/task-form-values'
@@ -65,5 +66,36 @@ describe('formatDue', () => {
 
   it('leaves short month names without a period', () => {
     expect(formatDue('2026-05-31')).toBe('May 31 2026')
+  })
+})
+
+describe('hasUnsavedChanges', () => {
+  it('is false for the initial values', () => {
+    expect(hasUnsavedChanges(validValues, { ...validValues })).toBe(false)
+  })
+
+  it('ignores whitespace around the title and the order of tags', () => {
+    const initial: TaskFormValues = { ...validValues, tags: ['IOS', 'REACT'] }
+    expect(
+      hasUnsavedChanges(initial, { ...initial, name: '  Slack ', tags: ['REACT', 'IOS'] }),
+    ).toBe(false)
+  })
+
+  it.each<[string, Partial<TaskFormValues>]>([
+    ['name', { name: 'Slack v2' }],
+    ['estimate', { estimate: 'FOUR' }],
+    ['assignee', { assigneeId: 'user-1' }],
+    ['due date', { dueDate: '2026-08-11' }],
+    ['status', { status: 'DONE' }],
+    ['position', { position: '4' }],
+    ['tags', { tags: ['IOS'] }],
+  ])('notices a changed %s', (_field, change) => {
+    expect(hasUnsavedChanges(validValues, { ...validValues, ...change })).toBe(true)
+  })
+
+  it('notices a swapped tag even when the count is unchanged', () => {
+    expect(
+      hasUnsavedChanges({ ...validValues, tags: ['IOS'] }, { ...validValues, tags: ['REACT'] }),
+    ).toBe(true)
   })
 })
