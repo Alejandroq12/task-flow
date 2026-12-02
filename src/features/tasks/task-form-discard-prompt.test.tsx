@@ -1,3 +1,4 @@
+import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -39,5 +40,14 @@ describe('DiscardPrompt', () => {
 
     expect(onDiscard).toHaveBeenCalledTimes(1)
     expect(onKeepEditing).not.toHaveBeenCalled()
+  })
+
+  it('hands the form its Keep editing button, to bring focus back to it', () => {
+    const keepEditingRef = createRef<HTMLButtonElement>()
+    render(
+      <DiscardPrompt keepEditingRef={keepEditingRef} onKeepEditing={vi.fn()} onDiscard={vi.fn()} />,
+    )
+
+    expect(keepEditingRef.current).toBe(screen.getByRole('button', { name: 'Keep editing' }))
   })
 })
