@@ -58,6 +58,23 @@ describe('Settings', () => {
     expect(card.getByText('March 20, 2026')).toHaveAttribute('datetime', UPDATED_AT)
   })
 
+  it('labels an admin account', async () => {
+    mockProfile({ type: 'ADMIN' })
+    renderSettings()
+    const card = within(await screen.findByRole('region', { name: 'Profile' }))
+    expect(card.getByText('Admin')).toBeInTheDocument()
+  })
+
+  it('loads a legacy DiceBear avatar from the current API', async () => {
+    mockProfile({ avatar: 'https://avatars.dicebear.com/api/initials/jq.svg' })
+    const { container } = renderSettings()
+    await screen.findByRole('region', { name: 'Profile' })
+    expect(container.querySelector('img')).toHaveAttribute(
+      'src',
+      'https://api.dicebear.com/9.x/initials/svg?seed=jq',
+    )
+  })
+
   it('shows "Unknown" for a malformed timestamp', async () => {
     mockProfile({ updatedAt: 'not-a-date' })
     renderSettings()
