@@ -90,14 +90,16 @@ export function NotificationsBell() {
                     // The button unmounts with the list; keep focus inside the bell.
                     toggleRef.current?.focus()
                   }}
-                  className="text-body-s font-semibold text-neutral-2 hover:text-neutral-1"
+                  className="text-body-s font-semibold text-neutral-1 hover:underline"
                 >
                   Clear all
                 </button>
               )}
             </div>
+            {/* Small text uses neutral-1: neutral-2 on this neutral-3 panel is only
+                3.7:1, below WCAG AA. */}
             {notifications.length === 0 ? (
-              <p className="px-4 py-2 text-body-m text-neutral-2">No notifications yet.</p>
+              <p className="px-4 py-2 text-body-m text-neutral-1">No notifications yet.</p>
             ) : (
               <ul>
                 {notifications.map((item) => (
@@ -115,7 +117,7 @@ export function NotificationsBell() {
                     </p>
                     <time
                       dateTime={new Date(item.createdAt).toISOString()}
-                      className="text-body-s text-neutral-2"
+                      className="text-body-s text-neutral-1"
                     >
                       {timeFormat.format(item.createdAt)}
                     </time>
