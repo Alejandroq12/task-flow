@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
@@ -87,6 +87,7 @@ export function TaskForm({
   const [openMenu, setOpenMenu] = useState<MenuName>(null)
   const [showValidation, setShowValidation] = useState(false)
   const errorId = useId()
+  const nameRef = useRef<HTMLInputElement>(null)
 
   const users = useQuery({
     queryKey: ['users'],
@@ -133,6 +134,7 @@ export function TaskForm({
     if (isPending) return
     if (!canSubmit || estimate === null) {
       setShowValidation(true)
+      if (nameMissing) nameRef.current?.focus()
       return
     }
     onSubmit({ name, estimate, assigneeId, tags, dueDate, status, position })
@@ -197,6 +199,7 @@ export function TaskForm({
           </button>
         </div>
         <input
+          ref={nameRef}
           autoFocus
           aria-label="Task name"
           {...invalidProps(nameMissing)}
