@@ -53,15 +53,27 @@ export const TASK_TAGS = Object.keys(TAG_META) as TaskTag[]
 
 export type DueTone = 'primary' | 'tertiary' | 'secondary'
 
-export function dueInfo(dueDate: string): { label: string; overdue: boolean; tone: DueTone } {
+export interface DueInfo {
+  /** Upper-case display label: TODAY, YESTERDAY or e.g. "6 AUGUST, 2026". */
+  label: string
+  overdue: boolean
+  /** primary = overdue, tertiary = due within two days, secondary = later. */
+  tone: DueTone
+}
+
+const MS_PER_DAY = 86_400_000
+
+const startOfLocalDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+
+export function dueInfo(dueDate: string): DueInfo {
   const due = new Date(dueDate)
   // A malformed timestamp would otherwise render as "NaN INVALID DATE, NaN".
   if (Number.isNaN(due.getTime())) {
     return { label: 'NO DUE DATE', overdue: false, tone: 'secondary' }
   }
-  const now = new Date()
-  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-  const dayDiff = Math.round((startOfDay(due) - startOfDay(now)) / 86_400_000)
+  // Rounding absorbs the 23h/25h days around daylight-saving switches.
+  const dayDiff = Math.round((startOfLocalDay(due) - startOfLocalDay(new Date())) / MS_PER_DAY)
   const overdue = dayDiff < 0
   const tone: DueTone = overdue ? 'primary' : dayDiff <= 2 ? 'tertiary' : 'secondary'
   if (dayDiff === 0) return { label: 'TODAY', overdue, tone }
