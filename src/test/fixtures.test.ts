@@ -3,6 +3,7 @@ import { graphqlClient } from '@/lib/graphql-client'
 import { ProfileDocument } from '@/lib/profile'
 import { DeleteTaskDocument, TasksDocument, UsersDocument } from '@/features/tasks/queries'
 import {
+  answerRequest,
   makeFixtureProfile,
   makeFixtureTasks,
   makeFixtureUsers,
@@ -92,5 +93,51 @@ describe('requestVariables', () => {
 
   it('is empty when the document was never requested', () => {
     expect(requestVariables(TasksDocument)).toEqual([])
+  })
+})
+
+describe('answerRequest', () => {
+  it('answers one document from its variables and leaves the rest to the fixtures', async () => {
+    mockApiResponses()
+    answerRequest(DeleteTaskDocument, ({ input }) => ({ deleteTask: { id: input.id } }))
+
+    await expect(
+      graphqlClient.request(DeleteTaskDocument, { input: { id: 'task-3' } }),
+    ).resolves.toEqual({ deleteTask: { id: 'task-3' } })
+    await expect(graphqlClient.request(UsersDocument)).resolves.toEqual({
+      users: makeFixtureUsers(),
+    })
+  })
+
+  it('reads the variables of an object-form call', async () => {
+    mockApiResponses()
+    answerRequest(TasksDocument, ({ input }) => ({
+      tasks: makeFixtureTasks().filter((task) => task.status === input.status),
+    }))
+
+    const result = await graphqlClient.request({
+      document: TasksDocument,
+      variables: { input: { status: 'TODO' } },
+    })
+    expect(result.tasks.map((task) => task.name)).toEqual(['Twitter'])
+  })
+
+  it('rejects the request when the answer throws', async () => {
+    mockApiResponses()
+    answerRequest(DeleteTaskDocument, () => {
+      throw new Error('Task not found')
+    })
+
+    await expect(
+      graphqlClient.request(DeleteTaskDocument, { input: { id: 'task-404' } }),
+    ).rejects.toThrow('Task not found')
+  })
+
+  it('rejects other requests, naming them, when nothing was set up before', async () => {
+    answerRequest(DeleteTaskDocument, ({ input }) => ({ deleteTask: { id: input.id } }))
+
+    await expect(graphqlClient.request(UsersDocument)).rejects.toThrow(
+      'Nothing answers the Users operation',
+    )
   })
 })

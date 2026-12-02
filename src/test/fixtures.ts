@@ -128,11 +128,48 @@ function documentOf(argument: unknown): unknown {
 export function requestVariables<TVariables>(
   document: TypedDocumentNode<unknown, TVariables>,
 ): TVariables[] {
-  return tasksRequestMock().mock.calls.flatMap(([request, variables]) => {
-    if (documentOf(request) !== document) return []
-    if (request === document) return [variables as TVariables]
+  return tasksRequestMock().mock.calls.flatMap(([request, variables]) =>
+    documentOf(request) === document ? [variablesOf(request, variables) as TVariables] : [],
+  )
+}
+
+/** The variables of one call, in whichever form it was made. */
+function variablesOf(request: unknown, variables: unknown): unknown {
+  if (typeof request === 'object' && request !== null && 'document' in request) {
     // Object form: the variables travel inside the first argument.
-    return [(request as { variables: TVariables }).variables]
+    return (request as { variables?: unknown }).variables
+  }
+  return variables
+}
+
+/**
+ * Answers every request for `document` with `answer(variables)`, and hands
+ * any other request to the behaviour set up before (usually
+ * `mockApiResponses`). Throw inside `answer` to make the request fail.
+ *
+ * Prefer it to `mockResolvedValueOnce` for mutations: a "once" answer goes to
+ * whichever request comes next, which may be a refetch of the tasks query
+ * rather than the mutation the test meant to stub.
+ *
+ * @example
+ * mockApiResponses()
+ * answerRequest(DeleteTaskDocument, ({ input }) => ({ deleteTask: { id: input.id } }))
+ */
+export function answerRequest<TResult, TVariables>(
+  document: TypedDocumentNode<TResult, TVariables>,
+  answer: (variables: TVariables) => TResult | Promise<TResult>,
+) {
+  const mock = tasksRequestMock()
+  const previous = mock.getMockImplementation()
+  mock.mockImplementation((request: unknown, variables?: unknown) => {
+    if (documentOf(request) === document) {
+      // Through a promise, so an `answer` that throws rejects the request.
+      return Promise.resolve().then(() => answer(variablesOf(request, variables) as TVariables))
+    }
+    if (previous) return previous(request, variables)
+    return Promise.reject(
+      new Error(`Nothing answers ${operationName(documentOf(request))}; stub it`),
+    )
   })
 }
 
