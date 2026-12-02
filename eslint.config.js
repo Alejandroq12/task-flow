@@ -14,6 +14,11 @@ const features = readdirSync(new URL('./src/features/', import.meta.url), { with
 export default defineConfig(
   globalIgnores(['dist', 'coverage', 'src/graphql/generated']),
   {
+    // A disable comment that no longer suppresses anything hides nothing but
+    // still reads as an exception; fail lint so it gets deleted.
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
+  },
+  {
     extends: [
       js.configs.recommended,
       tseslint.configs.strictTypeChecked,
