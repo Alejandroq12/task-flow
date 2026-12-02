@@ -139,6 +139,7 @@ function rateLimitKey(address: string): string {
  */
 export function clientIp(request: Request): string {
   const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-  const address = forwarded || request.headers.get('x-real-ip')?.trim()
-  return address ? rateLimitKey(address) : 'unknown'
+  if (forwarded) return rateLimitKey(forwarded)
+  const realIp = request.headers.get('x-real-ip')?.trim()
+  return realIp ? rateLimitKey(realIp) : 'unknown'
 }
