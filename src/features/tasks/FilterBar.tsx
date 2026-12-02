@@ -134,8 +134,8 @@ export function FilterBar() {
   const ownerLabel = ownerName ?? (owner !== null && users.isSuccess ? 'Unknown owner' : 'Owner')
 
   const toggleTag = (tag: TaskTag) => {
-    // Derive from the params being updated, not this render's snapshot, so two
-    // quick toggles before a re-render both land.
+    // Read the tags from the params being written so the toggle is applied to
+    // exactly what lands in the URL alongside any other param changes.
     updateParams((params) => {
       const current = parseTagsParam(params)
       const next = current.includes(tag)
