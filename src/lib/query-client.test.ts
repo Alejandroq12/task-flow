@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest'
+import { ClientError } from 'graphql-request'
+import { shouldRetry } from '@/lib/query-client'
+
+const clientError = (status: number) =>
+  new ClientError({ status, headers: new Headers() }, { query: 'query Tasks { tasks { id } }' })
+
+describe('shouldRetry', () => {
+  it('retries a network failure once', () => {
+    const error = new TypeError('Failed to fetch')
+    expect(shouldRetry(0, error)).toBe(true)
+    expect(shouldRetry(1, error)).toBe(false)
+  })
+
+  it('retries server errors', () => {
+    expect(shouldRetry(0, clientError(502))).toBe(true)
+  })
+
+  it('does not retry GraphQL errors or client errors', () => {
+    expect(shouldRetry(0, clientError(200))).toBe(false)
+    expect(shouldRetry(0, clientError(401))).toBe(false)
+  })
+})

@@ -8,7 +8,7 @@ const MAX_QUERY_RETRIES = 1
  * responses. GraphQL errors and 4xx responses (bad input, expired token)
  * would fail the same way again, so they surface immediately.
  */
-function shouldRetry(failureCount: number, error: Error): boolean {
+export function shouldRetry(failureCount: number, error: Error): boolean {
   if (failureCount >= MAX_QUERY_RETRIES) return false
   if (error instanceof ClientError) return error.response.status >= 500
   return true
