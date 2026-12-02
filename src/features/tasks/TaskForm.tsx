@@ -203,7 +203,7 @@ export function TaskForm({
             // Skip Enter while an IME composition is being confirmed.
             if (event.key === 'Enter' && !event.nativeEvent.isComposing) submit()
           }}
-          className="w-full bg-transparent text-body-xl font-semibold text-neutral-1 placeholder:text-neutral-2"
+          className="w-full bg-transparent text-body-xl font-semibold text-neutral-1 placeholder:text-neutral-2 aria-invalid:placeholder:text-primary-4"
         />
         <div className="flex flex-col items-stretch gap-4 lg:flex-row lg:flex-wrap lg:items-center">
           <PopoverField
@@ -433,7 +433,7 @@ export function TaskForm({
                 onChange={(event) => {
                   setPosition(event.target.value)
                 }}
-                className="w-16 bg-transparent text-body-m font-normal text-neutral-1"
+                className="w-16 bg-transparent text-body-m font-normal text-neutral-1 aria-invalid:text-primary-4"
               />
             </label>
           )}
