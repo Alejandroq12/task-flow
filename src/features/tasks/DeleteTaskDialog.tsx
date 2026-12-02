@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { graphqlClient } from '@/lib/graphql-client'
 import { DeleteTaskDocument, taskKeys } from '@/features/tasks/queries'
@@ -29,6 +30,7 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
   }
 
   const { containerRef, trapFocus } = useDialogFocus(dismiss)
+  const descriptionId = useId()
 
   return (
     <div
@@ -47,9 +49,13 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
         role="alertdialog"
         aria-modal="true"
         aria-label="Delete task"
+        aria-describedby={descriptionId}
         className="relative flex w-90 flex-col gap-6 bg-neutral-3 p-6 shadow-depth-4"
       >
-        <p className="w-full text-body-m text-neutral-1">Delete Task?</p>
+        <p id={descriptionId} className="w-full text-body-m text-neutral-1">
+          Delete Task?
+          <span className="sr-only"> “{task.name}” will be removed permanently.</span>
+        </p>
         {deleteTask.isError && (
           <div
             role="alert"
