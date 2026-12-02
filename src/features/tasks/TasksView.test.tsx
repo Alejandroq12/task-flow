@@ -3,6 +3,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TasksView } from '@/features/tasks/TasksView'
+import { taskKeys } from '@/features/tasks/queries'
 import { makeFixtureTasks, tasksRequestMock } from '@/test/fixtures'
 import type { TaskSort } from '@/features/tasks/sort-tasks'
 import type { FilterTaskInput } from '@/graphql/generated/graphql'
@@ -217,6 +218,56 @@ describe('TasksView', () => {
     })
     await vi.waitFor(() => {
       expect(announcer).toHaveTextContent('2 tasks match your filters.')
+    })
+  })
+
+  describe('focus when the last task leaves', () => {
+    function renderOneTask() {
+      const [task] = makeFixtureTasks()
+      tasksRequestMock().mockResolvedValue({ tasks: [task] })
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const result = render(
+        <QueryClientProvider client={queryClient}>
+          <TasksView input={{}} />
+        </QueryClientProvider>,
+      )
+      return { ...result, queryClient }
+    }
+
+    it('moves focus to the results instead of dropping it to the page', async () => {
+      const { container, queryClient } = renderOneTask()
+      ;(await screen.findByRole('button', { name: 'Task options for Slack' })).focus()
+
+      act(() => {
+        queryClient.setQueryData(taskKeys.list({}), { tasks: [] })
+      })
+
+      expect(await screen.findByText('No tasks found')).toBeInTheDocument()
+      expect(document.activeElement).toBe(container.querySelector('[tabindex="-1"]'))
+    })
+
+    it('leaves focus alone when it is outside the board', async () => {
+      const { queryClient } = renderOneTask()
+      await screen.findByText('Slack')
+      const outside = document.createElement('button')
+      document.body.append(outside)
+      outside.focus()
+
+      act(() => {
+        queryClient.setQueryData(taskKeys.list({}), { tasks: [] })
+      })
+
+      expect(await screen.findByText('No tasks found')).toBeInTheDocument()
+      expect(outside).toHaveFocus()
+      outside.remove()
+    })
+
+    it('does not take focus when the board loads empty', async () => {
+      tasksRequestMock().mockResolvedValue({ tasks: [] })
+      renderView({})
+
+      expect(await screen.findByText('No tasks found')).toBeInTheDocument()
+      expect(document.body).toHaveFocus()
     })
   })
 

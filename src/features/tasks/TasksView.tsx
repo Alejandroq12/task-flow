@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { loadErrorHint, tasksQueryOptions } from '@/features/tasks/queries'
 import { TaskBoard } from '@/features/tasks/TaskBoard'
@@ -120,6 +120,20 @@ export function TasksView({
     [tasks, sort],
   )
 
+  // When the last task goes (deleted from its own dialog, or gone in a
+  // refetch), the board unmounts with whatever had focus inside it, dialog
+  // included. Keep keyboard focus on the results instead of <body>. Only on
+  // that change: a board that loads empty must not grab focus.
+  const isEmpty = tasks?.length === 0
+  const wasEmptyRef = useRef(isEmpty)
+  useEffect(() => {
+    const becameEmpty = isEmpty && !wasEmptyRef.current
+    wasEmptyRef.current = isEmpty
+    if (!becameEmpty) return
+    const active = document.activeElement
+    if (active === null || active === document.body) resultsRef.current?.focus()
+  }, [isEmpty])
+
   if (isPending) return <TasksSkeleton layout={layout} paused={fetchStatus === 'paused'} />
 
   const retry = () => {
@@ -148,7 +162,8 @@ export function TasksView({
     // and marked busy so it is clear they are about to change.
     <div
       ref={resultsRef}
-      // Focus target once "Clear filters" removes itself (see below).
+      // Focus target once "Clear filters" removes itself (see below) or the
+      // last task leaves the board (see above).
       tabIndex={-1}
       aria-busy={isPlaceholderData}
       className={`flex min-h-0 flex-1 flex-col gap-4 transition-opacity focus:outline-none ${isPlaceholderData ? 'opacity-60' : ''}`}
