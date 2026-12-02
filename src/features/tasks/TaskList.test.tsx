@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TaskList } from '@/features/tasks/TaskList'
 import { groupTasksByStatus } from '@/features/tasks/task-display'
@@ -207,5 +207,29 @@ describe('TaskList scrolling', () => {
     renderList()
     expect(scrollIntoView).toHaveBeenCalledOnce()
     expect(scrollIntoView.mock.contexts[0]).toBe(cellsOf('Samsung').row)
+  })
+})
+
+describe('TaskList across midnight', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    vi.setSystemTime(new Date(2026, 7, 6, 23, 59, 0))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('relabels unchanged rows when the day changes', () => {
+    const tasks = makeFixtureTasks().map((task) =>
+      task.name === 'Slack' ? { ...task, dueDate: new Date(2026, 7, 6, 12, 0).toISOString() } : task,
+    )
+    render(<TaskList columns={groupTasksByStatus(tasks)} />)
+    expect(cellsOf('Slack').due).toHaveTextContent('Today (due soon)')
+
+    act(() => {
+      vi.advanceTimersByTime(61_000)
+    })
+    expect(cellsOf('Slack').due).toHaveTextContent('Yesterday (overdue)')
   })
 })
