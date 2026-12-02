@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TaskForm } from '@/features/tasks/TaskForm'
 import { UsersDocument } from '@/features/tasks/queries'
@@ -177,6 +177,42 @@ describe('TaskForm', () => {
     const buttons = screen.getAllByRole('button', { name: 'Creating…' })
     expect(buttons).toHaveLength(2)
     for (const button of buttons) expect(button).toBeDisabled()
+  })
+
+  it('returns focus to the submit button when a save fails', async () => {
+    const { rerender, user } = renderForm({
+      initialValues: { ...emptyValues, name: 'Slack', estimate: 'TWO', dueDate: '2026-08-10' },
+    })
+    const submit = submitButton()
+    if (submit === undefined) throw new Error('submit button missing')
+
+    await user.click(submit)
+    rerender({ isPending: true })
+    // Browsers blur a focused control once it is disabled; jsdom does not.
+    act(() => {
+      submit.blur()
+    })
+    expect(document.body).toHaveFocus()
+    rerender({ isPending: false, isError: true })
+
+    expect(submit).toHaveFocus()
+  })
+
+  it('leaves focus alone when a save settles while the user is elsewhere', async () => {
+    const { rerender, user } = renderForm({
+      initialValues: { ...emptyValues, name: 'Slack', estimate: 'TWO', dueDate: '2026-08-10' },
+    })
+    const name = screen.getByRole('textbox', { name: 'Task name' })
+
+    await user.type(name, '{Enter}')
+    rerender({ isPending: true })
+    const label = screen.getByRole('button', { name: 'Label' })
+    act(() => {
+      label.focus()
+    })
+    rerender({ isPending: false, isError: true })
+
+    expect(label).toHaveFocus()
   })
 
   it('keeps showing the save error while a field is edited after a failed save', async () => {

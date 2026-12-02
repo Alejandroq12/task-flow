@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import { CloseIcon } from '@/features/tasks/icons'
 import { TaskFormAlert } from '@/features/tasks/task-form-alert'
@@ -75,8 +75,11 @@ export function TaskForm({
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
   /** The control focused when the discard prompt opened. */
   const promptOpenerRef = useRef<HTMLElement | null>(null)
+  /** The control a save was started from, until that save settles. */
+  const saveOriginRef = useRef<HTMLElement | null>(null)
   const fieldIdPrefix = useId()
   const fieldId = (field: TaskFormField) => `${fieldIdPrefix}-${field}`
+  const titleId = fieldId('name')
 
   /** Setter for one draft value, e.g. `setField('estimate')`. */
   const setField =
@@ -128,7 +131,7 @@ export function TaskForm({
     const opener = promptOpenerRef.current
     promptOpenerRef.current = null
     const canReturn = opener !== null && opener.isConnected && opener.tabIndex >= 0
-    ;(canReturn ? opener : document.getElementById(fieldId('name')))?.focus()
+    ;(canReturn ? opener : document.getElementById(titleId))?.focus()
   }
 
   // Escape peels back one layer at a time: an open menu, then the discard
@@ -143,6 +146,19 @@ export function TaskForm({
     }
   })
 
+  // The submit buttons are disabled while saving, which drops the focus of the
+  // one that was clicked onto <body>, outside the dialog's focus trap. If the
+  // form is still open once the save settles (it failed), put focus back.
+  useEffect(() => {
+    if (isPending) return
+    const origin = saveOriginRef.current
+    saveOriginRef.current = null
+    const active = document.activeElement
+    if (origin === null || (active !== null && active !== document.body)) return
+    const canReturn = origin.isConnected && containerRef.current?.contains(origin) === true
+    ;(canReturn ? origin : document.getElementById(titleId))?.focus()
+  }, [isPending, titleId, containerRef])
+
   const submit = () => {
     if (isPending) return
     // Saving answers a pending "discard?" prompt, and focus inside it must
@@ -156,6 +172,8 @@ export function TaskForm({
       if (firstIssue !== undefined) document.getElementById(fieldId(firstIssue.field))?.focus()
       return
     }
+    const active = document.activeElement
+    saveOriginRef.current = active instanceof HTMLElement ? active : null
     onSubmit({ ...values, name: name.trim(), estimate })
   }
 
@@ -241,7 +259,7 @@ export function TaskForm({
             </button>
           </div>
           <input
-            id={fieldId('name')}
+            id={titleId}
             autoFocus
             aria-label="Task name"
             aria-required="true"
