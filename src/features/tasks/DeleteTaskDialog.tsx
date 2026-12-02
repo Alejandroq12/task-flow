@@ -59,7 +59,9 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
         aria-modal="true"
         aria-label="Delete task"
         aria-describedby={descriptionId}
-        aria-busy={isPending}
+        // Busy only while the request is out: a queued delete can wait for
+        // as long as the connection is down, and busy content is not read.
+        aria-busy={isPending && !isQueued}
         className="relative flex w-90 max-w-full flex-col gap-6 bg-neutral-3 p-6 shadow-depth-4"
       >
         <p id={descriptionId} className="w-full text-body-m text-neutral-1">
@@ -67,7 +69,10 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
           <span className="sr-only"> “{task.name}” will be removed permanently.</span>
         </p>
         {isQueued && (
-          <p className="w-full rounded bg-tertiary-4/10 px-4 py-2 text-body-m text-tertiary-4">
+          <p
+            role="status"
+            className="w-full rounded bg-tertiary-4/10 px-4 py-2 text-body-m text-tertiary-4"
+          >
             You are offline. The task will be deleted once the connection returns, even if you
             close this dialog.
           </p>

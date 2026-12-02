@@ -246,9 +246,14 @@ describe('DeleteTaskDialog', () => {
     const { queryClient, notify, onClose, user } = renderClosableDialog()
     await user.click(screen.getByRole('button', { name: 'Delete' }))
 
-    expect(
-      await screen.findByText(/will be deleted once the connection returns/i),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /will be deleted once the connection returns/i,
+    )
+    // Not busy: the wait has no end in sight, and busy content goes unread.
+    expect(screen.getByRole('alertdialog', { name: 'Delete task' })).toHaveAttribute(
+      'aria-busy',
+      'false',
+    )
     const goBack = screen.getByRole('button', { name: 'Go back' })
     expect(goBack).toHaveAttribute('aria-disabled', 'false')
     await user.click(goBack)
