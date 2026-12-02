@@ -1,0 +1,162 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { TaskForm } from '@/features/tasks/TaskForm'
+import { UsersDocument } from '@/features/tasks/queries'
+import { makeFixtureUsers, tasksRequestMock } from '@/test/fixtures'
+import { createQueryWrapper } from '@/test/query'
+
+vi.mock('@/lib/graphql-client', () => ({
+  graphqlClient: { request: vi.fn() },
+}))
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-08-06T12:00:00'))
+  tasksRequestMock().mockReset()
+  tasksRequestMock().mockImplementation((document: unknown) =>
+    document === UsersDocument
+      ? Promise.resolve({ users: makeFixtureUsers() })
+      : Promise.reject(new Error('unexpected request')),
+  )
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+const emptyValues = {
+  name: '',
+  estimate: null,
+  assigneeId: null,
+  tags: [],
+  dueDate: '',
+  status: 'BACKLOG' as const,
+  position: '',
+}
+
+function renderForm(props: Partial<Parameters<typeof TaskForm>[0]> = {}) {
+  const onSubmit = vi.fn()
+  const { wrapper } = createQueryWrapper()
+  render(
+    <TaskForm
+      ariaLabel="Create task"
+      submitLabel="Create"
+      pendingLabel="Creating…"
+      errorMessage="The task could not be created."
+      initialValues={emptyValues}
+      isPending={false}
+      isError={false}
+      onSubmit={onSubmit}
+      onClose={vi.fn()}
+      {...props}
+    />,
+    { wrapper },
+  )
+  return { onSubmit, user: userEvent.setup() }
+}
+
+// The mobile header and the desktop footer each render a submit button.
+const submitButton = (label = 'Create') => screen.getAllByRole('button', { name: label })[0]
+
+describe('TaskForm', () => {
+  it('lists every missing field instead of submitting', async () => {
+    const { onSubmit, user } = renderForm()
+    const submit = submitButton()
+    if (submit === undefined) throw new Error('submit button missing')
+
+    await user.click(submit)
+
+    const alert = screen.getByRole('alert')
+    expect(within(alert).getByText('A task title is required.')).toBeInTheDocument()
+    expect(within(alert).getByText('An estimate is required.')).toBeInTheDocument()
+    expect(within(alert).getByText('A due date is required.')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Task name' })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('submits the filled-in values', async () => {
+    const { onSubmit, user } = renderForm()
+
+    await user.type(screen.getByRole('textbox', { name: 'Task name' }), 'Write tests')
+    await user.click(screen.getByRole('button', { name: 'Estimate' }))
+    await user.click(screen.getByRole('button', { name: '4 Points' }))
+    await user.click(screen.getByRole('button', { name: 'Due Date' }))
+    // Both the desktop picker and the mobile dialog render in jsdom.
+    const [desktopDay] = screen.getAllByRole('button', { name: 'Wednesday, August 12, 2026' })
+    if (desktopDay === undefined) throw new Error('day button missing')
+    await user.click(desktopDay)
+    await user.type(screen.getByRole('textbox', { name: 'Task name' }), '{Enter}')
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      ...emptyValues,
+      name: 'Write tests',
+      estimate: 'FOUR',
+      dueDate: '2026-08-12',
+    })
+  })
+
+  it('names filled triggers after their field', async () => {
+    const { user } = renderForm()
+
+    await user.click(screen.getByRole('button', { name: 'Label' }))
+    await user.click(screen.getByRole('button', { name: 'REACT' }))
+    await user.click(screen.getByRole('button', { name: 'IOS' }))
+
+    // Labels follow the menu order, not the order they were picked in.
+    expect(screen.getByRole('button', { name: 'Labels: IOS, REACT' })).toBeInTheDocument()
+  })
+
+  it('lets an assigned task be unassigned', async () => {
+    const { onSubmit, user } = renderForm({
+      initialValues: {
+        ...emptyValues,
+        name: 'Slack',
+        estimate: 'TWO',
+        dueDate: '2026-08-10',
+        assigneeId: 'user-1',
+      },
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Assignee: Jane Doe' }))
+    await user.click(screen.getByRole('button', { name: 'Unassigned' }))
+    const submit = submitButton()
+    if (submit === undefined) throw new Error('submit button missing')
+    await user.click(submit)
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ assigneeId: null }))
+  })
+
+  it('rejects positions a GraphQL Int cannot hold', async () => {
+    const { onSubmit, user } = renderForm({
+      showPosition: true,
+      submitLabel: 'Update',
+      initialValues: {
+        ...emptyValues,
+        name: 'Slack',
+        estimate: 'TWO',
+        dueDate: '2026-08-10',
+        position: '2147483648',
+      },
+    })
+    const submit = submitButton('Update')
+    if (submit === undefined) throw new Error('submit button missing')
+
+    await user.click(submit)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Position must be a whole number from 0 to 2,147,483,647.',
+    )
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('disables both submit buttons while saving', () => {
+    renderForm({ isPending: true })
+    const buttons = screen.getAllByRole('button', { name: 'Creating…' })
+    expect(buttons).toHaveLength(2)
+    for (const button of buttons) expect(button).toBeDisabled()
+  })
+})
