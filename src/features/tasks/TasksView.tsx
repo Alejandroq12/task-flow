@@ -34,7 +34,7 @@ interface TasksViewProps {
 }
 
 export function TasksView({ input = {}, layout = 'grid', filtered = false }: TasksViewProps) {
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
     queryKey: taskKeys.list(input),
     // Pass the signal so a request superseded by a newer search is aborted.
     queryFn: ({ signal }) =>
@@ -62,21 +62,31 @@ export function TasksView({ input = {}, layout = 'grid', filtered = false }: Tas
       ? data.tasks.filter((task) => task.creator.id === input.ownerId)
       : data.tasks
 
-  if (tasks.length === 0) {
-    return (
-      <div className="flex flex-col items-start gap-2 p-4">
-        <p className="text-body-l font-semibold text-neutral-1">
-          {filtered ? 'No tasks match your filters' : 'No tasks found'}
-        </p>
-        <p className="text-body-m text-neutral-2">
-          {filtered
-            ? 'Try removing or changing some filters to see more results.'
-            : 'Create a task with the + button to get started.'}
-        </p>
-      </div>
-    )
-  }
-
   const columns = groupTasksByStatus(tasks)
-  return layout === 'grid' ? <TaskBoard columns={columns} /> : <TaskList columns={columns} />
+
+  return (
+    // While a new filter loads, the previous results stay visible but dimmed
+    // and marked busy so it is clear they are about to change.
+    <div
+      aria-busy={isPlaceholderData}
+      className={`flex min-h-0 flex-1 flex-col transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}
+    >
+      {tasks.length === 0 ? (
+        <div className="flex flex-col items-start gap-2 p-4">
+          <p className="text-body-l font-semibold text-neutral-1">
+            {filtered ? 'No tasks match your filters' : 'No tasks found'}
+          </p>
+          <p className="text-body-m text-neutral-2">
+            {filtered
+              ? 'Try removing or changing some filters to see more results.'
+              : 'Create a task with the + button to get started.'}
+          </p>
+        </div>
+      ) : layout === 'grid' ? (
+        <TaskBoard columns={columns} />
+      ) : (
+        <TaskList columns={columns} />
+      )}
+    </div>
+  )
 }
