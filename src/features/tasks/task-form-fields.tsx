@@ -55,6 +55,14 @@ const optionClass = (selected = false, extra = '') =>
 const SHADED_TRIGGER =
   'flex w-full items-center gap-2 rounded bg-neutral-2/10 px-4 py-1 text-body-m font-semibold text-neutral-1 lg:w-auto'
 
+/**
+ * Outline for a trigger whose field failed validation, so sighted users see
+ * which picker to fix, as the title shows it with a red placeholder.
+ * (aria-invalid does not apply to buttons; the message describes it instead.)
+ */
+const invalidRing = (describedBy: string | undefined) =>
+  describedBy === undefined ? '' : 'ring-1 ring-primary-4 ring-inset'
+
 export function EstimateField({
   value,
   onChange,
@@ -80,7 +88,7 @@ export function EstimateField({
       onToggle={onToggle}
       triggerClassName={`flex w-full items-center gap-2 rounded px-4 py-1 text-body-m text-neutral-1 lg:w-auto ${
         value === null ? 'bg-neutral-2/10 font-semibold' : ''
-      }`}
+      } ${invalidRing(describedBy)}`}
       trigger={
         <>
           <EstimateIcon className="size-6" />
@@ -328,7 +336,7 @@ export function DueDateField({
       isOpen={isOpen}
       onFocusLeave={onClose}
       onToggle={onToggle}
-      triggerClassName={SHADED_TRIGGER}
+      triggerClassName={`${SHADED_TRIGGER} ${invalidRing(describedBy)}`}
       trigger={
         <>
           <CalendarIcon className="size-6" />

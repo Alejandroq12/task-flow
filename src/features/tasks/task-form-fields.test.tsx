@@ -71,6 +71,21 @@ describe('EstimateField', () => {
     const trigger = screen.getByRole('button', { name: 'Estimate' })
     expect(trigger).toHaveAttribute('id', 'estimate')
     expect(trigger).toHaveAccessibleDescription('An estimate is required.')
+    expect(trigger).toHaveClass('ring-primary-4')
+  })
+
+  it('is not outlined while it has no message', () => {
+    render(
+      <EstimateField
+        {...menuProps()}
+        isOpen={false}
+        triggerId="estimate"
+        value={null}
+        onChange={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Estimate' })).not.toHaveClass('ring-primary-4')
   })
 })
 
@@ -189,6 +204,27 @@ describe('DueDateField', () => {
     const trigger = screen.getByRole('button', { name: 'Due date: Aug. 10 2026' })
     expect(trigger).toHaveTextContent('Aug. 10 2026')
     expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(trigger).not.toHaveClass('ring-primary-4')
+  })
+
+  it('is outlined and described by its validation message', () => {
+    render(
+      <>
+        <DueDateField
+          {...menuProps()}
+          isOpen={false}
+          triggerId="due"
+          describedBy="due-message"
+          value=""
+          onChange={vi.fn()}
+        />
+        <p id="due-message">A due date is required.</p>
+      </>,
+    )
+
+    const trigger = screen.getByRole('button', { name: 'Due Date' })
+    expect(trigger).toHaveAccessibleDescription('A due date is required.')
+    expect(trigger).toHaveClass('ring-primary-4')
   })
 
   it('picks a day from the desktop calendar at once', async () => {
