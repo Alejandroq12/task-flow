@@ -144,5 +144,11 @@ export default defineConfig(
     extends: [js.configs.recommended],
     files: ['**/*.js'],
   },
+  {
+    // index.html loads these as classic scripts, not modules: parse them that
+    // way so an import/export, which would break the page, fails lint instead.
+    files: ['public/**/*.js'],
+    languageOptions: { sourceType: 'script' },
+  },
   prettier,
 )
