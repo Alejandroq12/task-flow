@@ -7,6 +7,9 @@ import {
 } from '@/components/ui/notifications-context'
 import { Toaster } from '@/components/ui/Toaster'
 
+/** How many notifications the bell keeps; older ones are dropped. */
+const MAX_HISTORY = 10
+/** How long a success toast stays on screen before dismissing itself. */
 const TOAST_DURATION_MS = 4000
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
@@ -26,7 +29,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       const id = nextId.current
       nextId.current += 1
       const notification: AppNotification = { id, message, tone, read: false }
-      setNotifications((current) => [notification, ...current].slice(0, 10))
+      setNotifications((current) => [notification, ...current].slice(0, MAX_HISTORY))
       if (tone === 'success') {
         setToasts((current) => [...current, notification])
         toastTimers.current.set(
