@@ -1,0 +1,57 @@
+import { createElement, type ReactElement } from 'react'
+import { render } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, Outlet, RouterProvider, type RouteObject } from 'react-router'
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
+import { NotificationsProvider } from '@/components/ui/notifications'
+import { createTestQueryClient } from '@/test/query'
+import type { ViewLayoutContext } from '@/components/layout/view-layout'
+
+export interface RenderWithProvidersOptions {
+  /** URL the in-memory router starts at. Defaults to `/`. */
+  route?: string
+  /** Route pattern `ui` is mounted at, e.g. `/my-task`. Defaults to any URL. */
+  path?: string
+  /**
+   * Grid/list choice to provide as `Layout` would, for views that call
+   * `useViewLayout`. Left out, `ui` renders without a layout route.
+   */
+  viewLayout?: ViewLayoutContext
+  /** Pass one to seed or inspect the cache; a fresh test client otherwise. */
+  queryClient?: QueryClient
+}
+
+/**
+ * Renders `ui` inside the providers `main.tsx` mounts around the app — the
+ * QueryClient, notifications (with their toasts) and a router — so a page or
+ * feature test only spells out what it is about. Mock `@/lib/graphql-client`
+ * (see `mockApiResponses`) before rendering anything that fetches.
+ *
+ * Returns RTL's render result plus a `user-event` instance, the router (to
+ * read or drive `router.state.location`) and the query client.
+ */
+export function renderWithProviders(
+  ui: ReactElement,
+  {
+    route = '/',
+    path = '*',
+    viewLayout,
+    queryClient = createTestQueryClient(),
+  }: RenderWithProvidersOptions = {},
+) {
+  const page: RouteObject = { path, element: ui }
+  const routes: RouteObject[] =
+    viewLayout === undefined
+      ? [page]
+      : [{ element: createElement(Outlet, { context: viewLayout }), children: [page] }]
+  const router = createMemoryRouter(routes, { initialEntries: [route] })
+  const user = userEvent.setup()
+  const result = render(
+    createElement(
+      QueryClientProvider,
+      { client: queryClient },
+      createElement(NotificationsProvider, null, createElement(RouterProvider, { router })),
+    ),
+  )
+  return { ...result, user, router, queryClient }
+}
