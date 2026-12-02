@@ -52,6 +52,14 @@ describe('groupTasksByStatus', () => {
   })
 })
 
+describe('groupTasksByStatus input', () => {
+  it('leaves the cached task array untouched', () => {
+    const tasks = [task({ id: 'b', position: 2 }), task({ id: 'a', position: 1 })]
+    groupTasksByStatus(tasks)
+    expect(tasks.map((item) => item.id)).toEqual(['b', 'a'])
+  })
+})
+
 describe('pointsLabel', () => {
   it('pluralises every estimate except one', () => {
     expect(pointsLabel('ZERO')).toBe('0 Points')
