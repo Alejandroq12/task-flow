@@ -17,6 +17,7 @@ import type { IconProps } from '@/components/ui/icons'
 import {
   addDays,
   addMonths,
+  calendarWeeks,
   formatDayLabel,
   parseIsoDay,
   toIsoDay,
@@ -182,10 +183,7 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
     month: 'short',
     year: 'numeric',
   })
-  const firstWeekday = new Date(viewYear, viewMonth, 1).getDay()
-  const cells = Array.from({ length: 42 }, (_, index) => {
-    return new Date(viewYear, viewMonth, index + 1 - firstWeekday)
-  })
+  const weeks = calendarWeeks(viewYear, viewMonth, 6)
 
   return (
     <div
@@ -220,9 +218,9 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
             </div>
           ))}
         </div>
-        {Array.from({ length: 6 }, (_, row) => (
+        {weeks.map((week, row) => (
           <div key={row} className="flex w-full">
-            {cells.slice(row * 7, row * 7 + 7).map((day) => {
+            {week.map((day) => {
               const iso = toIsoDay(day)
               return (
                 <div key={iso} className="flex flex-1 justify-center px-1.5 py-0.75">
@@ -305,9 +303,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
     month: 'long',
     year: 'numeric',
   })
-  const firstWeekday = new Date(viewYear, viewMonth, 1).getDay()
-  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate()
-  const rowCount = Math.ceil((firstWeekday + daysInMonth) / 7)
+  const weeks = calendarWeeks(viewYear, viewMonth)
 
   return (
     <div role="dialog" aria-label="Choose due date" className="flex w-80 flex-col bg-neutral-5">
@@ -361,14 +357,12 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
             </span>
           ))}
         </div>
-        {Array.from({ length: rowCount }, (_, row) => (
+        {weeks.map((week, row) => (
           <div key={row} className="flex w-full">
-            {Array.from({ length: 7 }, (_, column) => {
-              const dayNumber = row * 7 + column + 1 - firstWeekday
-              if (dayNumber < 1 || dayNumber > daysInMonth) {
+            {week.map((date, column) => {
+              if (date.getMonth() !== viewMonth) {
                 return <span key={column} className="h-10 flex-1" />
               }
-              const date = new Date(viewYear, viewMonth, dayNumber)
               const iso = toIsoDay(date)
               return (
                 <button
@@ -387,7 +381,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
                     iso === todayIso,
                   )}`}
                 >
-                  {dayNumber}
+                  {date.getDate()}
                 </button>
               )
             })}

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, addMonths, formatDayLabel, parseIsoDay, toIsoDay } from '@/lib/date'
+import {
+  addDays,
+  addMonths,
+  calendarWeeks,
+  formatDayLabel,
+  parseIsoDay,
+  toIsoDay,
+} from '@/lib/date'
 
 describe('toIsoDay', () => {
   it('formats the local calendar day with zero padding', () => {
@@ -75,5 +82,40 @@ describe('addMonths', () => {
 describe('formatDayLabel', () => {
   it('spells out the weekday, month, day and year', () => {
     expect(formatDayLabel(new Date(2026, 11, 1))).toBe('Tuesday, December 1, 2026')
+  })
+})
+
+describe('calendarWeeks', () => {
+  const isoWeeks = (weeks: Date[][]) => weeks.map((week) => week.map(toIsoDay))
+
+  it('returns Sunday-first weeks that spill into the neighbouring months', () => {
+    // August 2026 starts on a Saturday and ends on a Monday: six weeks.
+    const weeks = isoWeeks(calendarWeeks(2026, 7))
+    expect(weeks).toHaveLength(6)
+    expect(weeks[0]).toEqual([
+      '2026-07-26',
+      '2026-07-27',
+      '2026-07-28',
+      '2026-07-29',
+      '2026-07-30',
+      '2026-07-31',
+      '2026-08-01',
+    ])
+    expect(weeks[5]?.[0]).toBe('2026-08-30')
+    expect(weeks[5]?.[6]).toBe('2026-09-05')
+  })
+
+  it('returns only the weeks the month touches', () => {
+    // February 2026 starts on a Sunday and has 28 days: exactly four weeks.
+    const weeks = isoWeeks(calendarWeeks(2026, 1))
+    expect(weeks).toHaveLength(4)
+    expect(weeks[0]?.[0]).toBe('2026-02-01')
+    expect(weeks[3]?.[6]).toBe('2026-02-28')
+  })
+
+  it('pads to a fixed number of weeks when asked', () => {
+    const weeks = isoWeeks(calendarWeeks(2026, 1, 6))
+    expect(weeks).toHaveLength(6)
+    expect(weeks[5]?.[6]).toBe('2026-03-14')
   })
 })

@@ -41,3 +41,21 @@ export const formatDayLabel = (date: Date) =>
     day: 'numeric',
     year: 'numeric',
   })
+
+/**
+ * The weeks (Sunday first) that show `month` of `year` (0-based) in a calendar,
+ * each a run of seven days that may spill into the neighbouring months. Pass
+ * `weekCount` for a fixed-height grid; by default only the weeks the month
+ * touches are returned (four to six).
+ */
+export function calendarWeeks(year: number, month: number, weekCount?: number): Date[][] {
+  const firstWeekday = new Date(year, month, 1).getDay()
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const count = weekCount ?? Math.ceil((firstWeekday + daysInMonth) / 7)
+  return Array.from({ length: count }, (_, week) =>
+    Array.from(
+      { length: 7 },
+      (_, weekday) => new Date(year, month, week * 7 + weekday + 1 - firstWeekday),
+    ),
+  )
+}
