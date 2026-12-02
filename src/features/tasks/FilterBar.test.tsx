@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import { FilterBar } from '@/features/tasks/FilterBar'
 import { UsersDocument } from '@/features/tasks/queries'
-import { makeFixtureUsers, tasksRequestMock } from '@/test/fixtures'
+import { holdRequest, makeFixtureUsers, tasksRequestMock } from '@/test/fixtures'
 import { createQueryWrapper } from '@/test/query'
 
 vi.mock('@/lib/graphql-client', () => ({
@@ -46,7 +46,7 @@ function renderBar(url = '/') {
 }
 
 const currentParams = () =>
-  new URLSearchParams(screen.getByRole('status', { name: 'Current search' }).textContent ?? '')
+  new URLSearchParams(screen.getByRole('status', { name: 'Current search' }).textContent)
 
 const chip = (name: string | RegExp) => screen.getByRole('button', { name, expanded: false })
 const openChip = (name: string | RegExp) => screen.getByRole('button', { name, expanded: true })
@@ -276,9 +276,11 @@ describe('FilterBar owner', () => {
   })
 
   it('lists users when the panel opens and filters by the picked one', async () => {
+    const usersRequest = holdRequest(UsersDocument)
     const user = renderBar()
     await user.click(chip('Owner'))
     expect(within(panel('Owner')).getByRole('status')).toHaveTextContent('Loading users…')
+    usersRequest.resolve({ users: makeFixtureUsers() })
     const option = await within(panel('Owner')).findByRole('button', { name: 'Sam Lee' })
     await user.click(option)
 
@@ -311,11 +313,13 @@ describe('FilterBar owner', () => {
   })
 
   it('offers a retry when users fail to load', async () => {
-    tasksRequestMock().mockRejectedValueOnce(new Error('network down'))
+    // Both the hover prefetch and the panel's own fetch fail.
+    tasksRequestMock().mockRejectedValue(new Error('network down'))
     const user = renderBar()
     await user.click(chip('Owner'))
     const retry = await within(panel('Owner')).findByRole('button', { name: 'Retry' })
     expect(within(panel('Owner')).getByRole('alert')).toHaveTextContent('Could not load users.')
+    tasksRequestMock().mockResolvedValue({ users: makeFixtureUsers() })
 
     await user.click(retry)
     expect(
