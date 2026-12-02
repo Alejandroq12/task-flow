@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { GridIcon, ListIcon } from '@/components/ui/icons'
+import { useState, type ComponentType } from 'react'
+import { GridIcon, ListIcon, type IconProps } from '@/components/ui/icons'
 import { PlusIcon } from '@/features/tasks/icons'
 import { CreateTaskModal } from '@/features/tasks/CreateTaskModal'
 import type { BoardLayout } from '@/components/layout/view-layout'
@@ -7,6 +7,11 @@ import type { BoardLayout } from '@/components/layout/view-layout'
 const MOBILE_TABS: { label: string; value: BoardLayout }[] = [
   { label: 'Dashboard', value: 'grid' },
   { label: 'Task', value: 'list' },
+]
+
+const VIEW_TOGGLES: { label: string; value: BoardLayout; Icon: ComponentType<IconProps> }[] = [
+  { label: 'List view', value: 'list', Icon: ListIcon },
+  { label: 'Grid view', value: 'grid', Icon: GridIcon },
 ]
 
 interface ToolbarProps {
@@ -45,32 +50,22 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
       </div>
       <div className="hidden items-center justify-between py-1 lg:flex">
         <div className="flex h-10 w-20 rounded-lg bg-neutral-5">
-          <button
-            type="button"
-            aria-label="List view"
-            aria-pressed={layout === 'list'}
-            onClick={() => {
-              onLayoutChange('list')
-            }}
-            className={`flex size-10 items-center justify-center rounded-lg ${
-              layout === 'list' ? 'border border-primary-4 text-primary-4' : 'text-neutral-1'
-            }`}
-          >
-            <ListIcon className="size-6" />
-          </button>
-          <button
-            type="button"
-            aria-label="Grid view"
-            aria-pressed={layout === 'grid'}
-            onClick={() => {
-              onLayoutChange('grid')
-            }}
-            className={`flex size-10 items-center justify-center rounded-lg ${
-              layout === 'grid' ? 'border border-primary-4 text-primary-4' : 'text-neutral-1'
-            }`}
-          >
-            <GridIcon className="size-6" />
-          </button>
+          {VIEW_TOGGLES.map(({ label, value, Icon }) => (
+            <button
+              key={value}
+              type="button"
+              aria-label={label}
+              aria-pressed={layout === value}
+              onClick={() => {
+                onLayoutChange(value)
+              }}
+              className={`flex size-10 items-center justify-center rounded-lg ${
+                layout === value ? 'border border-primary-4 text-primary-4' : 'text-neutral-1'
+              }`}
+            >
+              <Icon className="size-6" />
+            </button>
+          ))}
         </div>
         <button
           type="button"
