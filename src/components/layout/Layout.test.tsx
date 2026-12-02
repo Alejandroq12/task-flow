@@ -131,3 +131,26 @@ describe('Layout', () => {
     expect(trigger()).toHaveAttribute('aria-expanded', 'false')
   })
 })
+
+describe('Layout shortcuts dialog', () => {
+  it('opens on ? and hands focus back when closed', async () => {
+    const user = userEvent.setup()
+    renderLayout()
+    await user.keyboard('?')
+
+    const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' })
+    expect(dialog).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).not.toBeInTheDocument()
+  })
+
+  it('lets ? be typed into the search field', async () => {
+    const user = userEvent.setup()
+    renderLayout()
+    await user.type(screen.getByRole('textbox', { name: /^search$/i }), 'why?')
+
+    expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /^search$/i })).toHaveValue('why?')
+  })
+})

@@ -1,0 +1,41 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ShortcutsDialog } from '@/components/layout/ShortcutsDialog'
+
+function renderDialog(onClose = vi.fn()) {
+  render(
+    <>
+      <button type="button">Opener</button>
+      <ShortcutsDialog onClose={onClose} />
+    </>,
+  )
+  return { onClose, dialog: screen.getByRole('dialog', { name: 'Keyboard shortcuts' }) }
+}
+
+describe('ShortcutsDialog', () => {
+  it('lists every shortcut with its key', () => {
+    const { dialog } = renderDialog()
+    const keys = [...dialog.querySelectorAll('kbd')].map((key) => key.textContent)
+    expect(keys).toEqual(['/', 'N', '?', 'Esc'])
+    expect(within(dialog).getByText('Focus search')).toBeInTheDocument()
+  })
+
+  it('is modal and starts on the Close button', () => {
+    const { dialog } = renderDialog()
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
+  })
+
+  it('closes from the Close button, the backdrop and Escape', async () => {
+    const user = userEvent.setup()
+    const { onClose } = renderDialog()
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Close dialog' }))
+    await user.keyboard('{Escape}')
+
+    expect(onClose).toHaveBeenCalledTimes(3)
+  })
+
+})

@@ -3,13 +3,19 @@ import { Outlet, useLocation } from 'react-router'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Header } from '@/components/layout/Header'
+import { ShortcutsDialog } from '@/components/layout/ShortcutsDialog'
+import { shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
 import { DESKTOP_MEDIA_QUERY } from '@/components/layout/breakpoints'
 import type { BoardLayout, ViewLayoutContext } from '@/components/layout/view-layout'
+
+/** Key that opens the keyboard shortcuts dialog from anywhere on the page. */
+const SHORTCUTS_KEY = '?'
 
 export function Layout() {
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [layout, setLayout] = useState<BoardLayout>('grid')
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -24,6 +30,18 @@ export function Layout() {
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [sidebarOpen])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== SHORTCUTS_KEY || shouldIgnoreShortcut(event)) return
+      event.preventDefault()
+      setShortcutsOpen(true)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
 
   // <main> is the scroll container and survives navigation, so without this a
   // new page would open at the previous page's scroll offset.
@@ -89,6 +107,13 @@ export function Layout() {
           </ErrorBoundary>
         </main>
       </div>
+      {shortcutsOpen && (
+        <ShortcutsDialog
+          onClose={() => {
+            setShortcutsOpen(false)
+          }}
+        />
+      )}
     </div>
   )
 }
