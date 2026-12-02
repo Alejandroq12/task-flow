@@ -121,6 +121,20 @@ describe('Toolbar add task', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('survives the key-less keydown events that browser autofill sends', () => {
+    renderToolbar()
+    const onError = vi.fn()
+    window.addEventListener('error', onError)
+    const event = new KeyboardEvent('keydown', { bubbles: true })
+    Object.defineProperty(event, 'key', { value: undefined })
+    document.body.dispatchEvent(event)
+    window.removeEventListener('error', onError)
+
+    // jsdom reports a listener's exception as an error event on the window.
+    expect(onError).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('stops handling N once unmounted', () => {
     const { unmount } = render(<Toolbar layout="grid" onLayoutChange={vi.fn()} />)
     // A handled shortcut is default-prevented, so dispatch reports false.

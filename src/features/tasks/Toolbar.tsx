@@ -15,8 +15,12 @@ const VIEW_TOGGLES: { label: string; value: BoardLayout; Icon: ComponentType<Ico
   { label: 'Grid view', value: 'grid', Icon: GridIcon },
 ]
 
-/** Key that opens the create-task dialog from anywhere on the page. */
-const ADD_TASK_KEY = 'n'
+/**
+ * Keys that open the create-task dialog from anywhere on the page. Compared
+ * as-is rather than via `event.key.toLowerCase()`: browser autofill fires
+ * keydown events with no `key` at all, which would throw.
+ */
+const ADD_TASK_KEYS = new Set(['n', 'N'])
 
 /**
  * Whether focus is inside the panel an expanded trigger controls, such as a
@@ -48,7 +52,7 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
       // Stands down while typing, for modified or handled keys, and while a
       // modal dialog (this one, edit task, delete confirmation) is open.
       if (
-        event.key.toLowerCase() !== ADD_TASK_KEY ||
+        !ADD_TASK_KEYS.has(event.key) ||
         shouldIgnoreShortcut(event) ||
         isInOpenPanel(event.target)
       ) {
