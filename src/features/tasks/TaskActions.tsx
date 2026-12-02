@@ -120,7 +120,7 @@ export function TaskActions({ task }: { task: ApiTask }) {
                 onClick={() => {
                   openDialog(which)
                 }}
-                className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 outline-none hover:bg-neutral-2/10 focus-visible:bg-neutral-2/10"
+                className="flex w-full items-center gap-2 px-4 py-1 text-left text-body-m text-neutral-1 hover:bg-neutral-2/10 focus-visible:bg-neutral-2/10 focus-visible:-outline-offset-2"
               >
                 <Icon className="size-6" />
                 {label}
