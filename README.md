@@ -23,7 +23,7 @@ The app is deployed on Vercel: **[Task Flow](https://task-flow-iota-lime.vercel.
 
 ## Setup & Running Locally
 
-You need Node 24.14.1 or newer with npm 11.10.0 or newer (the `engines` field in `package.json`; `.nvmrc` selects Node 24 for nvm and CI). The floor comes from `.npmrc`'s `min-release-age=7`, which makes npm refuse package versions published less than seven days ago, a guard against freshly hijacked releases. npm only understands that setting from 11.10.0, and 24.14.1 is the first Node 24 release that bundles such an npm.
+You need Node 24.14.1 or newer with npm 11.10.0 or newer (the `engines` field in `package.json`; `.nvmrc` selects Node 24 for nvm and CI). The floor comes from `.npmrc`'s `min-release-age=7`, which makes npm refuse package versions published less than seven days ago, a guard against freshly hijacked releases (CI goes one step further and installs with `--ignore-scripts`, so no dependency's install script runs there). npm only understands that setting from 11.10.0, and 24.14.1 is the first Node 24 release that bundles such an npm.
 
 ```bash
 git clone https://github.com/Alejandroq12/task-flow.git
