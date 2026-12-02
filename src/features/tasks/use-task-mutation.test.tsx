@@ -169,4 +169,10 @@ describe('saveErrorHint', () => {
       )
     }
   })
+
+  it('asks the user to wait when too many changes were sent', () => {
+    expect(saveErrorHint(clientError(429))).toBe(
+      'Too many changes were sent in a short time. Wait a minute and try again.',
+    )
+  })
 })

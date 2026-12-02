@@ -26,12 +26,14 @@ export interface TaskMutationOptions<TData, TInput> {
  * What to suggest after a failed save, for the inline error. Only a request
  * that got no answer points at the connection; when the server answered with
  * an error, blaming the user's connection would send them looking in the
- * wrong place.
+ * wrong place. A 429 means the proxy's per-minute cap on changes was hit, so
+ * retrying straight away would fail the same way.
  */
 export function saveErrorHint(error: Error | null): string {
-  return error instanceof ClientError
-    ? 'The server could not complete it. Try again in a moment.'
-    : 'Check your connection and try again.'
+  if (!(error instanceof ClientError)) return 'Check your connection and try again.'
+  return error.response.status === 429
+    ? 'Too many changes were sent in a short time. Wait a minute and try again.'
+    : 'The server could not complete it. Try again in a moment.'
 }
 
 const messageFor = <TInput>(message: TaskMutationMessage<TInput>, input: TInput) =>
