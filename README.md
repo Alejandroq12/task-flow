@@ -171,7 +171,7 @@ Press `?` anywhere to list the page-wide shortcuts in a dialog. Single-key short
 
 Inside the widgets:
 
-- **Menus** (filter chips, form pickers, task options): arrow keys, `Home` and `End` move between options, and typing jumps to the option that starts with the typed letters. On a card's options button, `ArrowDown` opens the menu at its first item and `ArrowUp` at its last.
+- **Menus** (filter chips, form pickers, task options): arrow keys, `Home` and `End` move between options, and typing jumps to the option that starts with the typed letters. A closed trigger opens with `ArrowDown` or `ArrowUp` as well as `Enter` or `Space`: a form picker then focuses the current choice, and a card's options button lands on the menu's first item (`ArrowDown`) or its last (`ArrowUp`).
 - **Date picker:** the arrow keys move by day and week, `Home` and `End` go to the edges of the week, and `PageUp`/`PageDown` change the month (with `Shift`, the year), never past the allowed range.
 
 ## Additional Notes
