@@ -1,6 +1,8 @@
 import { Link, useLocation } from 'react-router'
+import { useDocumentTitle } from '@/app/use-document-title'
 
 export function NotFound() {
+  useDocumentTitle('Page not found')
   const { pathname } = useLocation()
 
   return (
