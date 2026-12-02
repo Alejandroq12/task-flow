@@ -2,6 +2,48 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 
 type FetchHandler = (request: Request) => Promise<Response>
 
+/**
+ * Exposes the upload as a pull-based web stream: a chunk is read from `req`
+ * only when the handler asks for one.
+ *
+ * Handing `req` itself to `new Request()` makes undici wrap it in an async
+ * iterator, and cancelling that (the size cap stopping an oversized upload)
+ * destroys the socket, so the browser saw a connection reset instead of the
+ * 413. Cancelling this stream drains and discards the rest instead, leaving
+ * the connection healthy for the response.
+ */
+function bodyStream(req: IncomingMessage): ReadableStream<Uint8Array> {
+  let open = true
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      // Pause before listening, or adding a data listener starts the flow.
+      req.pause()
+      req.on('data', (chunk: Buffer) => {
+        if (!open) return
+        controller.enqueue(chunk)
+        if ((controller.desiredSize ?? 0) <= 0) req.pause()
+      })
+      req.on('end', () => {
+        if (!open) return
+        open = false
+        controller.close()
+      })
+      req.on('error', (error) => {
+        if (!open) return
+        open = false
+        controller.error(error)
+      })
+    },
+    pull() {
+      req.resume()
+    },
+    cancel() {
+      open = false
+      req.resume()
+    },
+  })
+}
+
 function toWebRequest(req: IncomingMessage, signal: AbortSignal): Request {
   const headers = new Headers()
   for (const [name, value] of Object.entries(req.headers)) {
@@ -21,7 +63,7 @@ function toWebRequest(req: IncomingMessage, signal: AbortSignal): Request {
     signal,
     // Stream the body instead of buffering it, so the handler's own size cap
     // decides how much of an oversized upload is ever read.
-    body: hasBody ? req : undefined,
+    body: hasBody ? bodyStream(req) : undefined,
     duplex: 'half',
   })
 }
@@ -40,13 +82,21 @@ export function toNodeMiddleware(handler: FetchHandler) {
       if (!res.writableEnded) controller.abort()
     })
     Promise.resolve()
-      .then(() => handler(toWebRequest(req, controller.signal)))
-      .then(async (response) => {
+      .then(async () => {
+        const request = toWebRequest(req, controller.signal)
+        const response = await handler(request)
         res.statusCode = response.status
         response.headers.forEach((value, name) => {
           res.setHeader(name, value)
         })
         res.end(await response.text())
+        // A refusal decided before the body was read (wrong origin, declared
+        // length over the cap) leaves the upload paused mid-way; drain it so
+        // the keep-alive connection can carry the browser's next request. The
+        // response is already sent, so a failing upload has nothing left to break.
+        if (request.body && !request.body.locked) {
+          request.body.cancel().catch(() => undefined)
+        }
       })
       .catch(next)
   }

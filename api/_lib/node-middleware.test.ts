@@ -110,6 +110,63 @@ describe('toNodeMiddleware', () => {
     expect(seen?.signal.aborted).toBe(false)
   })
 
+  it('drains, rather than destroys, an upload the handler stops reading', async () => {
+    const handler = async (request: Request) => {
+      const reader = request.body?.getReader()
+      await reader?.read()
+      // What the size cap does once an upload passes it.
+      await reader?.cancel()
+      return new Response('too large', { status: 413 })
+    }
+    const req = fakeRequest('POST', ['a', 'b', 'c', 'd'], { host: 'localhost' })
+    const onEnd = vi.fn()
+    req.on('end', onEnd)
+    const { res, raw, ended } = fakeResponse()
+
+    toNodeMiddleware(handler)(req, res, () => undefined)
+
+    expect(await ended).toBe('too large')
+    expect(raw.statusCode).toBe(413)
+    await vi.waitFor(() => {
+      expect(onEnd).toHaveBeenCalled()
+    })
+  })
+
+  it('drains an upload the handler refused without reading', async () => {
+    const handler = () => Promise.resolve(new Response('forbidden', { status: 403 }))
+    const req = fakeRequest('POST', ['a', 'b', 'c', 'd'], { host: 'localhost' })
+    const onEnd = vi.fn()
+    req.on('end', onEnd)
+    const { res, ended } = fakeResponse()
+
+    toNodeMiddleware(handler)(req, res, () => undefined)
+
+    expect(await ended).toBe('forbidden')
+    await vi.waitFor(() => {
+      expect(onEnd).toHaveBeenCalled()
+    })
+  })
+
+  it('reports an upload that fails midway as a body read error', async () => {
+    const req = Object.assign(
+      new Readable({
+        read() {
+          this.destroy(new Error('ECONNRESET'))
+        },
+      }),
+      { method: 'POST', url: '/', headers: { host: 'localhost' } },
+    ) as unknown as IncomingMessage
+    const handler = async (request: Request) => {
+      await expect(request.text()).rejects.toThrow()
+      return new Response('unreadable', { status: 400 })
+    }
+    const { res, ended } = fakeResponse()
+
+    toNodeMiddleware(handler)(req, res, () => undefined)
+
+    expect(await ended).toBe('unreadable')
+  })
+
   it('hands handler failures to next()', async () => {
     const failure = new Error('boom')
     const next = vi.fn()
