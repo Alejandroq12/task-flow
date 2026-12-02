@@ -92,6 +92,18 @@ export function tasksRequestMock() {
   return (graphqlClient as unknown as MockedClient).request
 }
 
+/**
+ * The document a `graphqlClient.request` call was made with. The client takes
+ * either `(document, variables)` or a single `{ document, variables, signal }`
+ * object (the tasks query uses the latter to pass its abort signal).
+ */
+function documentOf(argument: unknown): unknown {
+  if (typeof argument === 'object' && argument !== null && 'document' in argument) {
+    return argument.document
+  }
+  return argument
+}
+
 interface FixtureApi {
   tasks?: TasksQuery['tasks']
   users?: UsersQuery['users']
@@ -108,7 +120,8 @@ export function mockApiResponses({
   users = makeFixtureUsers(),
   profile = makeFixtureProfile(),
 }: FixtureApi = {}) {
-  tasksRequestMock().mockImplementation((document: unknown) => {
+  tasksRequestMock().mockImplementation((request: unknown) => {
+    const document = documentOf(request)
     if (document === ProfileDocument) return Promise.resolve({ profile })
     if (document === UsersDocument) return Promise.resolve({ users })
     return Promise.resolve({ tasks })
