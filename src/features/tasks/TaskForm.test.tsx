@@ -318,6 +318,8 @@ describe('TaskForm', () => {
   })
 
   describe('assignee picker', () => {
+    const neverSettles = () => new Promise<never>(() => undefined)
+
     function mockUsers(answer: () => Promise<unknown>) {
       tasksRequestMock().mockImplementation((document: unknown) =>
         document === UsersDocument ? answer() : Promise.reject(new Error('unexpected request')),
@@ -347,7 +349,7 @@ describe('TaskForm', () => {
     })
 
     it('does not show an assigned task as unassigned while users load', () => {
-      mockUsers(() => new Promise(() => {}))
+      mockUsers(neverSettles)
       renderForm({ initialValues: { ...emptyValues, assigneeId: 'user-1' } })
 
       expect(screen.getByRole('button', { name: 'Loading assignee…' })).toBeInTheDocument()
@@ -388,7 +390,7 @@ describe('TaskForm', () => {
 
       await user.click(screen.getByRole('button', { name: 'Assignee' }))
       const retry = await screen.findByRole('button', { name: 'Retry' })
-      mockUsers(() => new Promise(() => {}))
+      mockUsers(neverSettles)
       await user.click(retry)
 
       const retrying = await screen.findByRole('button', { name: 'Retrying…' })
