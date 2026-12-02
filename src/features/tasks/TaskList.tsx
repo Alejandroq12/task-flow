@@ -55,7 +55,9 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
         role="rowheader"
         className={`${cellBase} ${nameWidth} gap-2 border-l-4 pr-4 pl-9 ${toneBorder[due.tone]}`}
       >
-        <span className="text-body-m text-neutral-1">{twoDigits(index + 1)}</span>
+        <span aria-hidden="true" className="text-body-m text-neutral-1">
+          {twoDigits(index + 1)}
+        </span>
         <span title={task.name} className="min-w-0 flex-1 truncate text-body-m text-neutral-1">
           {task.name}
         </span>
