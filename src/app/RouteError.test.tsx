@@ -76,6 +76,23 @@ describe('RouteError', () => {
     expect(document.title).toMatch(/^503 · /)
   })
 
+  it.each([
+    'Failed to fetch dynamically imported module: https://example.test/assets/Settings.js',
+    'error loading dynamically imported module: https://example.test/assets/Settings.js',
+    'Importing a module script failed.',
+    'Unable to preload CSS for /assets/Settings.css',
+  ])('explains a page whose code failed to download (%s)', (message) => {
+    function MissingChunk(): never {
+      throw new TypeError(message)
+    }
+    renderRouteThatThrows(<MissingChunk />)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'This page could not be downloaded.',
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent(/may have been updated/i)
+    expect(screen.getByRole('button', { name: /reload page/i })).toBeInTheDocument()
+  })
+
   it('flags the error in the tab title', () => {
     renderRouteThatThrows(<Boom />)
     expect(document.title).toMatch(/^Error · /)

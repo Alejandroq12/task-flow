@@ -3,19 +3,44 @@ import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
 import { useDocumentTitle } from '@/app/use-document-title'
 
 /**
+ * A lazily loaded page whose code could not be fetched: usually a deploy has
+ * replaced the files this tab was built against, or the connection dropped.
+ * Covers Chromium, Firefox and Safari's import errors and Vite's CSS preload.
+ */
+const CHUNK_LOAD_ERROR =
+  /dynamically imported module|importing a module script failed|unable to preload css/i
+
+function isChunkLoadError(error: unknown): boolean {
+  return error instanceof Error && CHUNK_LOAD_ERROR.test(error.message)
+}
+
+function describeError(error: unknown): { title: string; cause: string } {
+  if (isRouteErrorResponse(error)) {
+    return {
+      title: `${String(error.status)} ${error.statusText}`.trim(),
+      cause: 'This page could not be loaded.',
+    }
+  }
+  if (isChunkLoadError(error)) {
+    return {
+      title: 'This page could not be downloaded.',
+      cause: 'The app may have been updated since you opened it, or the connection dropped.',
+    }
+  }
+  return { title: 'Something went wrong.', cause: 'The page hit an unexpected error.' }
+}
+
+/**
  * Root `errorElement`. It replaces the whole layout (sidebar and header
  * included), so it provides its own `<main>` landmark and full-height frame.
  */
 export function RouteError() {
   const error = useRouteError()
   // Responses thrown by the router (e.g. a 404 from a loader) carry a status
-  // worth naming; anything else is an unexpected crash.
-  const isResponse = isRouteErrorResponse(error)
-  const title = isResponse
-    ? `${String(error.status)} ${error.statusText}`.trim()
-    : 'Something went wrong.'
-  useDocumentTitle(isResponse ? title : 'Error')
-  const cause = isResponse ? 'This page could not be loaded.' : 'The page hit an unexpected error.'
+  // worth naming; a failed page download has a known fix; anything else is an
+  // unexpected crash.
+  const { title, cause } = describeError(error)
+  useDocumentTitle(isRouteErrorResponse(error) ? title : 'Error')
 
   useEffect(() => {
     console.error('Route error:', error)
