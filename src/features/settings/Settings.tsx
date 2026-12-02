@@ -5,8 +5,21 @@ import { useProfile } from '@/lib/profile'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
 import type { ProfileQuery, UserType } from '@/graphql/generated/graphql'
 
-const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+const DATE_FORMAT = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+})
+
+/**
+ * A machine-readable `<time>` for an API timestamp. A malformed value would
+ * otherwise print "Invalid Date", so it renders a plain "Unknown" instead.
+ */
+function ProfileDate({ iso }: { iso: string }) {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return <>Unknown</>
+  return <time dateTime={iso}>{DATE_FORMAT.format(date)}</time>
+}
 
 /** Exhaustive, so a new `UserType` from codegen fails to compile until labelled. */
 const USER_TYPE_LABELS: Record<UserType, string> = {
@@ -74,8 +87,8 @@ function ProfileCard({ user }: { user: ProfileQuery['profile'] }) {
         <ProfileField label="Position" muted>
           Not provided by the API
         </ProfileField>
-        <ProfileField label="Created at">{formatDate(user.createdAt)}</ProfileField>
-        <ProfileField label="Updated at">{formatDate(user.updatedAt)}</ProfileField>
+        <ProfileField label="Created at"><ProfileDate iso={user.createdAt} /></ProfileField>
+        <ProfileField label="Updated at"><ProfileDate iso={user.updatedAt} /></ProfileField>
       </dl>
     </section>
   )
