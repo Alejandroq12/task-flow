@@ -202,3 +202,24 @@ describe('useThemePreference', () => {
     expect(result.current).toBe('system')
   })
 })
+
+describe('useAppliedTheme', () => {
+  it('follows the OS while the preference is system', async () => {
+    const scheme = mockColorScheme(true)
+    localStorage.setItem('task-flow:theme', 'system')
+    const { useAppliedTheme, watchTheme } = await loadTheme()
+    const stop = watchTheme()
+    const { result } = renderHook(() => useAppliedTheme())
+    expect(result.current).toBe('dark')
+    act(() => {
+      scheme.change(false)
+    })
+    expect(result.current).toBe('light')
+    stop()
+  })
+
+  it('reads an unthemed page as dark', async () => {
+    const { getAppliedTheme } = await loadTheme()
+    expect(getAppliedTheme()).toBe('dark')
+  })
+})

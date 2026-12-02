@@ -58,10 +58,14 @@ export function getThemePreference(): ThemePreference {
   return current
 }
 
+function notify() {
+  for (const listener of listeners) listener()
+}
+
 function update(preference: ThemePreference) {
   current = preference
   applyTheme(preference)
-  for (const listener of listeners) listener()
+  notify()
 }
 
 /**
@@ -85,7 +89,9 @@ export function setThemePreference(preference: ThemePreference) {
 export function watchTheme(): () => void {
   const media = darkSchemeQuery()
   const onSchemeChange = () => {
-    if (getThemePreference() === 'system') applyTheme('system')
+    if (getThemePreference() !== 'system') return
+    applyTheme('system')
+    notify()
   }
   const onStorage = (event: StorageEvent) => {
     // A null key means another tab cleared storage altogether.
@@ -112,4 +118,14 @@ function subscribe(listener: () => void) {
 /** The current preference, re-rendering when it changes here or in another tab. */
 export function useThemePreference(): ThemePreference {
   return useSyncExternalStore(subscribe, getThemePreference)
+}
+
+/** The palette the page is painted in right now; unthemed markup is dark (see index.css). */
+export function getAppliedTheme(): Theme {
+  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+}
+
+/** The applied palette, re-rendering when it changes, including OS flips under `system`. */
+export function useAppliedTheme(): Theme {
+  return useSyncExternalStore(subscribe, getAppliedTheme)
 }
