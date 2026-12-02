@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from 'react'
+import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent } from 'react'
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -41,13 +41,89 @@ function useMonthView(value: string) {
   const [viewYear, setViewYear] = useState(initial.getFullYear())
   const [viewMonth, setViewMonth] = useState(initial.getMonth())
 
-  const moveView = (deltaMonths: number) => {
-    const next = new Date(viewYear, viewMonth + deltaMonths, 1)
-    setViewYear(next.getFullYear())
-    setViewMonth(next.getMonth())
+  const showMonthOf = (date: Date) => {
+    setViewYear(date.getFullYear())
+    setViewMonth(date.getMonth())
   }
 
-  return { today, initial, viewYear, viewMonth, moveView }
+  const moveView = (deltaMonths: number) => {
+    showMonthOf(new Date(viewYear, viewMonth + deltaMonths, 1))
+  }
+
+  return { today, initial, viewYear, viewMonth, moveView, showMonthOf }
+}
+
+/** Same day `months` away, clamped to the end of shorter months (Jan 31 -> Feb 28). */
+function addMonths(date: Date, months: number): Date {
+  const first = new Date(date.getFullYear(), date.getMonth() + months, 1)
+  const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  return new Date(first.getFullYear(), first.getMonth(), Math.min(date.getDate(), lastDay))
+}
+
+/** Day reached from `date` with a calendar navigation key, or null for other keys. */
+function dateForKey(date: Date, event: KeyboardEvent): Date | null {
+  const addDays = (days: number) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
+  switch (event.key) {
+    case 'ArrowLeft':
+      return addDays(-1)
+    case 'ArrowRight':
+      return addDays(1)
+    case 'ArrowUp':
+      return addDays(-7)
+    case 'ArrowDown':
+      return addDays(7)
+    case 'Home':
+      return addDays(-date.getDay())
+    case 'End':
+      return addDays(6 - date.getDay())
+    case 'PageUp':
+      return addMonths(date, event.shiftKey ? -12 : -1)
+    case 'PageDown':
+      return addMonths(date, event.shiftKey ? 12 : 1)
+    default:
+      return null
+  }
+}
+
+/**
+ * Keyboard support for a grid of day buttons tagged with `data-iso`: arrows move
+ * by day/week, Home/End to the week's edges, PageUp/PageDown by month (with
+ * Shift, by year). Leaving the visible month pages the view, then focuses the
+ * target day once it has rendered.
+ */
+function useDayGridKeys(
+  viewYear: number,
+  viewMonth: number,
+  showMonthOf: (date: Date) => void,
+) {
+  const gridRef = useRef<HTMLDivElement>(null)
+  const pendingFocus = useRef<string | null>(null)
+
+  useEffect(() => {
+    const iso = pendingFocus.current
+    if (iso === null) return
+    pendingFocus.current = null
+    gridRef.current?.querySelector<HTMLElement>(`[data-iso="${iso}"]`)?.focus()
+  })
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof HTMLElement)) return
+    const from = fromIso(event.target.dataset.iso ?? '')
+    if (from === null) return
+    const to = dateForKey(from, event)
+    if (to === null) return
+    event.preventDefault()
+    const iso = toIso(to)
+    if (to.getFullYear() === viewYear && to.getMonth() === viewMonth) {
+      gridRef.current?.querySelector<HTMLElement>(`[data-iso="${iso}"]`)?.focus()
+      return
+    }
+    pendingFocus.current = iso
+    showMonthOf(to)
+  }
+
+  return { gridRef, onKeyDown }
 }
 
 const dayTone = (selected: boolean, isToday: boolean, inMonth: boolean) => {
@@ -87,7 +163,8 @@ function NavButton({
 }
 
 export function DatePicker({ value, onSelect }: DatePickerProps) {
-  const { today, viewYear, viewMonth, moveView } = useMonthView(value)
+  const { today, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
+  const dayGrid = useDayGridKeys(viewYear, viewMonth, showMonthOf)
 
   const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', {
     month: 'short',
@@ -119,7 +196,11 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
         </div>
       </div>
       <div className="h-px w-full bg-neutral-2" />
-      <div className="flex w-full flex-col px-3 py-2">
+      <div
+        ref={dayGrid.gridRef}
+        onKeyDown={dayGrid.onKeyDown}
+        className="flex w-full flex-col px-3 py-2"
+      >
         <div aria-hidden="true" className="flex w-full">
           {WEEKDAYS.map((weekday) => (
             <div key={weekday} className="flex flex-1 justify-center px-1.5 py-0.75">
@@ -136,6 +217,7 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
                   <button
                     type="button"
                     aria-label={dayLabel(day)}
+                    data-iso={iso}
                     aria-current={iso === todayIso ? 'date' : undefined}
                     aria-pressed={iso === value}
                     onClick={() => {
@@ -184,7 +266,8 @@ interface DatePickerDialogProps {
 }
 
 export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialogProps) {
-  const { today, initial, viewYear, viewMonth, moveView } = useMonthView(value)
+  const { today, initial, viewYear, viewMonth, moveView, showMonthOf } = useMonthView(value)
+  const dayGrid = useDayGridKeys(viewYear, viewMonth, showMonthOf)
   const [pending, setPending] = useState(toIso(initial))
 
   const pendingDate = fromIso(pending) ?? initial
@@ -210,7 +293,11 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
         </span>
         <span className="text-date-display font-bold text-neutral-1">{headline}</span>
       </div>
-      <div className="flex w-full flex-col items-center border-x border-b border-neutral-2 px-5 py-6">
+      <div
+        ref={dayGrid.gridRef}
+        onKeyDown={dayGrid.onKeyDown}
+        className="flex w-full flex-col items-center border-x border-b border-neutral-2 px-5 py-6"
+      >
         <div className="flex w-full items-center">
           <button
             type="button"
@@ -263,6 +350,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
                   key={column}
                   type="button"
                   aria-label={dayLabel(date)}
+                  data-iso={iso}
                   aria-current={iso === todayIso ? 'date' : undefined}
                   aria-pressed={iso === pending}
                   onClick={() => {
