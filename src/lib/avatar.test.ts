@@ -12,6 +12,12 @@ describe('avatarSrc', () => {
     )
   })
 
+  it('trims whitespace around the URL before rewriting it', () => {
+    expect(avatarSrc('  https://avatars.dicebear.com/api/initials/jq.svg\n')).toBe(
+      'https://api.dicebear.com/9.x/initials/svg?seed=jq',
+    )
+  })
+
   it('drops v4-only options from a legacy DiceBear URL', () => {
     expect(avatarSrc('https://avatars.dicebear.com/api/bottts/abc.svg?colorful=1')).toBe(
       'https://api.dicebear.com/9.x/bottts/svg?seed=abc',

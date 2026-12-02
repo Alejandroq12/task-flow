@@ -14,7 +14,9 @@ const LEGACY_DICEBEAR = /^https:\/\/avatars\.dicebear\.com\/api\/([^/]+)\/([^?#]
  */
 export const avatarSrc = (avatar: string | null | undefined): string | undefined => {
   // A blank URL is not nullish, so `avatarSrc(...) ?? fallback` would keep it
-  // and render a broken <img src="">. Treat it like a missing avatar.
-  if (!avatar?.trim()) return undefined
-  return avatar.replace(LEGACY_DICEBEAR, 'https://api.dicebear.com/9.x/$1/svg?seed=$2')
+  // and render a broken <img src="">. Treat it like a missing avatar. Stray
+  // whitespace around a URL would also stop the legacy pattern matching.
+  const url = avatar?.trim()
+  if (!url) return undefined
+  return url.replace(LEGACY_DICEBEAR, 'https://api.dicebear.com/9.x/$1/svg?seed=$2')
 }
