@@ -125,14 +125,17 @@ export function TasksView({
   // included. Keep keyboard focus on the results instead of <body>. Only on
   // that change: a board that loads empty must not grab focus.
   const isEmpty = tasks?.length === 0
-  const wasEmptyRef = useRef(isEmpty)
+  const hasTasks = tasks !== undefined && tasks.length > 0
+  // Whether the board showed tasks at the last check; a first load that
+  // comes back empty goes from no data to empty, not from tasks to empty.
+  const hadTasksRef = useRef(hasTasks)
   useEffect(() => {
-    const becameEmpty = isEmpty && !wasEmptyRef.current
-    wasEmptyRef.current = isEmpty
-    if (!becameEmpty) return
+    const lostLastTask = isEmpty && hadTasksRef.current
+    hadTasksRef.current = hasTasks
+    if (!lostLastTask) return
     const active = document.activeElement
     if (active === null || active === document.body) resultsRef.current?.focus()
-  }, [isEmpty])
+  }, [isEmpty, hasTasks])
 
   if (isPending) return <TasksSkeleton layout={layout} paused={fetchStatus === 'paused'} />
 
