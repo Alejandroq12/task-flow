@@ -113,10 +113,3 @@ export function clampDay(iso: string, { min, max }: DayRange): string {
   if (max !== undefined && iso > max) return max
   return iso
 }
-
-/** Whether any day of `month` of `year` (0-based) falls inside `range`. */
-export function monthOverlapsRange(year: number, month: number, { min, max }: DayRange): boolean {
-  const first = toIsoDay(new Date(year, month, 1))
-  const last = toIsoDay(new Date(year, month + 1, 0))
-  return (min === undefined || last >= min) && (max === undefined || first <= max)
-}

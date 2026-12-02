@@ -227,13 +227,27 @@ describe('DatePicker bounds', () => {
     expect(screen.getByRole('button', { name: 'Next week' })).toBeDisabled()
   })
 
-  it('stops paging at months with no selectable day', () => {
+  it('stops paging once no month further on has a selectable day', () => {
     render(<DatePicker value="" min="2026-08-06" max="2026-09-01" onSelect={vi.fn()} />)
     const nav = (name: string) => screen.getByRole('button', { name })
     expect(nav('Previous month')).toHaveAttribute('aria-disabled', 'true')
     expect(nav('Previous year')).toHaveAttribute('aria-disabled', 'true')
     expect(nav('Next month')).toHaveAttribute('aria-disabled', 'false')
-    expect(nav('Next year')).toHaveAttribute('aria-disabled', 'true')
+    expect(nav('Next year')).toHaveAttribute('aria-disabled', 'false')
+  })
+
+  it('lands a year arrow on the last allowed month', async () => {
+    const user = userEvent.setup()
+    render(<DatePicker value="" min="2026-08-06" max="2027-03-01" onSelect={vi.fn()} />)
+    const nextYear = screen.getByRole('button', { name: 'Next year' })
+
+    await user.click(nextYear)
+    expect(screen.getByText('Mar 2027')).toBeInTheDocument()
+    expect(nextYear).toHaveAttribute('aria-disabled', 'true')
+
+    // A year back from March 2027 is before min, so it stops on August 2026.
+    await user.click(screen.getByRole('button', { name: 'Previous year' }))
+    expect(screen.getByText('Aug 2026')).toBeInTheDocument()
   })
 
   it('keeps focus on a paging button once it reaches the last allowed month', async () => {

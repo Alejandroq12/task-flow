@@ -4,7 +4,6 @@ import {
   addMonths,
   clampDay,
   isDayInRange,
-  monthOverlapsRange,
   parseIsoDay,
   toIsoDay,
   type DayRange,
@@ -12,10 +11,11 @@ import {
 
 /**
  * The month on show, starting on the selectable day nearest to `value`, or to
- * today when there is none. A value outside `range` is pulled inside it, since
- * paging only reaches months with a selectable day and could never leave a
- * month outside the range. `canMoveView` says whether paging by `deltaMonths`
- * reaches such a month; `moveView` ignores pages that don't.
+ * today when there is none. A value outside `range` is pulled inside it, so
+ * the view always holds a selectable day. Paging by `deltaMonths` stops at the
+ * nearest month that still has one (a year arrow lands on the last allowed
+ * month rather than doing nothing); `canMoveView` says whether a page would
+ * change the month at all.
  */
 export function useMonthView(value: string, range: DayRange) {
   const today = new Date()
@@ -29,13 +29,19 @@ export function useMonthView(value: string, range: DayRange) {
     setViewMonth(date.getMonth())
   }
 
+  // Clamping the first of the target month into the range yields a day in the
+  // nearest month that has a selectable day.
+  const pageTarget = (deltaMonths: number) =>
+    parseIsoDay(clampDay(toIsoDay(new Date(viewYear, viewMonth + deltaMonths, 1)), range))
+
   const canMoveView = (deltaMonths: number) => {
-    const target = new Date(viewYear, viewMonth + deltaMonths, 1)
-    return monthOverlapsRange(target.getFullYear(), target.getMonth(), range)
+    const target = pageTarget(deltaMonths)
+    return target !== null && (target.getFullYear() !== viewYear || target.getMonth() !== viewMonth)
   }
 
   const moveView = (deltaMonths: number) => {
-    if (canMoveView(deltaMonths)) showMonthOf(new Date(viewYear, viewMonth + deltaMonths, 1))
+    const target = pageTarget(deltaMonths)
+    if (target !== null) showMonthOf(target)
   }
 
   return { today, initial, viewYear, viewMonth, moveView, canMoveView, showMonthOf }

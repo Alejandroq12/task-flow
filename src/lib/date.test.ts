@@ -9,7 +9,6 @@ import {
   formatMonthYear,
   formatShortDay,
   isDayInRange,
-  monthOverlapsRange,
   parseIsoDay,
   toIsoDay,
 } from '@/lib/date'
@@ -188,23 +187,5 @@ describe('clampDay', () => {
   it('keeps days inside the range', () => {
     expect(clampDay('2026-08-10', range)).toBe('2026-08-10')
     expect(clampDay('1999-01-01', {})).toBe('1999-01-01')
-  })
-})
-
-describe('monthOverlapsRange', () => {
-  const range = { min: '2026-08-31', max: '2026-10-01' }
-
-  it('accepts months that share a single day with the range', () => {
-    expect(monthOverlapsRange(2026, 7, range)).toBe(true)
-    expect(monthOverlapsRange(2026, 9, range)).toBe(true)
-  })
-
-  it('rejects months entirely outside the range', () => {
-    expect(monthOverlapsRange(2026, 6, range)).toBe(false)
-    expect(monthOverlapsRange(2026, 10, range)).toBe(false)
-  })
-
-  it('accepts every month of an open range', () => {
-    expect(monthOverlapsRange(1999, 0, {})).toBe(true)
   })
 })
