@@ -5,6 +5,9 @@ import { Sidebar } from '@/components/layout/Sidebar'
 import { Header } from '@/components/layout/Header'
 import type { BoardLayout, ViewLayoutContext } from '@/components/layout/view-layout'
 
+/** Tailwind's `lg` breakpoint, where the sidebar becomes a static column. */
+const DESKTOP_MEDIA_QUERY = '(min-width: 64rem)'
+
 export function Layout() {
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -20,6 +23,22 @@ export function Layout() {
     window.addEventListener('keydown', onKeyDown)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [sidebarOpen])
+
+  // The drawer only exists below lg. If the viewport grows past it while the
+  // drawer is open (rotation, window resize), drop the stale open state so the
+  // trigger's aria-expanded and the Escape listener don't linger.
+  useEffect(() => {
+    // jsdom (tests) has no matchMedia.
+    if (!sidebarOpen || !('matchMedia' in window)) return
+    const desktop = window.matchMedia(DESKTOP_MEDIA_QUERY)
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setSidebarOpen(false)
+    }
+    desktop.addEventListener('change', onChange)
+    return () => {
+      desktop.removeEventListener('change', onChange)
     }
   }, [sidebarOpen])
 
