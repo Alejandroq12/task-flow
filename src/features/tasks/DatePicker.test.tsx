@@ -461,6 +461,19 @@ describe('DatePickerDialog', () => {
     expect(headline.closest('[aria-live="polite"]')).toHaveAttribute('aria-atomic', 'true')
   })
 
+  it('reads the staged day out in full rather than as the abbreviated headline', async () => {
+    const user = userEvent.setup()
+    render(<DatePickerDialog value="2026-08-10" onCancel={vi.fn()} onConfirm={vi.fn()} />)
+    const region = screen.getByText('Mon, Aug 10').closest('[aria-live="polite"]')
+
+    await user.click(screen.getByRole('button', { name: 'Tomorrow' }))
+    const spoken = screen.getByText('Friday, August 7, 2026')
+    expect(region).toContainElement(spoken)
+    expect(spoken).toHaveClass('sr-only')
+    expect(screen.getByText('Fri, Aug 7')).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByText('2026')).toHaveAttribute('aria-hidden', 'true')
+  })
+
   it('starts on today when there is no value', async () => {
     const user = userEvent.setup()
     const onConfirm = vi.fn()
