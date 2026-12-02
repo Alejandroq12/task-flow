@@ -68,6 +68,9 @@ export default defineConfig(
       eqeqeq: ['error', 'smart'],
       // Deliberate error reporting stays; stray debug logging does not ship.
       'no-console': ['error', { allow: ['error', 'warn'] }],
+      // Native alert/confirm/prompt block the page, ignore the theme and skip
+      // the focus handling of the app's own dialogs; use those instead.
+      'no-alert': 'error',
       // A switch over a union (task status, estimate, tag) must handle every
       // member, so a value added by codegen fails lint instead of falling through.
       '@typescript-eslint/switch-exhaustiveness-check': [
