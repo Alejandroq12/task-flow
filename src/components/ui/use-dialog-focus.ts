@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 
 export function useDialogFocus(onEscape: () => void) {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [opener] = useState(() => document.activeElement)
+  // Captured once on the first render, before the dialog moves focus inside itself.
+  const openerRef = useRef(document.activeElement)
 
   useEffect(() => {
+    const opener = openerRef.current
     return () => {
       if (opener instanceof HTMLElement) opener.focus()
     }
-  }, [opener])
+  }, [])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
