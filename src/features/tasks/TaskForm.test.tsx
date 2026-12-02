@@ -293,6 +293,31 @@ describe('TaskForm', () => {
 
       expect(screen.getByRole('button', { name: 'Due Date' })).toHaveFocus()
     })
+
+    it('ends with the position, described by its message', async () => {
+      const { user } = renderForm({
+        showPosition: true,
+        submitLabel: 'Update',
+        initialValues: {
+          ...emptyValues,
+          name: 'Slack',
+          estimate: 'TWO',
+          dueDate: '2026-08-10',
+          position: '',
+        },
+      })
+      const submit = submitButton('Update')
+      if (submit === undefined) throw new Error('submit button missing')
+
+      await user.click(submit)
+
+      const position = screen.getByRole('spinbutton', { name: 'Position' })
+      expect(position).toHaveFocus()
+      expect(position).toHaveAttribute('aria-invalid', 'true')
+      expect(position).toHaveAccessibleDescription(
+        'Position must be a whole number from 0 to 2,147,483,647.',
+      )
+    })
   })
 
   it('describes each invalid field by its own message', async () => {
