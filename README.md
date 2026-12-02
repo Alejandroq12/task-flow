@@ -58,12 +58,14 @@ The static bundle holds no API URL or token, so the deployment carries its own N
 npm run dev           # start dev server (with the /graphql proxy)
 npm run build         # typecheck + production build
 npm run lint          # run ESLint
+npm run lint:fix      # apply ESLint's automatic fixes
 npm run typecheck     # run tsc -b (project references)
 npm test              # run unit tests once (vitest)
 npm run test:watch    # run tests in watch mode
 npm run test:coverage # run tests once with a V8 coverage report
 npm run format        # format with Prettier
 npm run format:check  # verify formatting (used in CI)
+npm run check         # format check, lint, typecheck and tests in one go
 npm run codegen       # generate typed GraphQL operations from the API schema
 npm run preview       # serve the production build locally (same proxy)
 ```
