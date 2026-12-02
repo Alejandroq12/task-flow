@@ -105,6 +105,16 @@
       transform: translateY(16px) scale(0.97);
     }
   }
+
+  /* Loading placeholders that only show up if the wait is noticeable, so a
+     fast load never flashes them (see RouteFallback). */
+  --animate-fade-in-late: fade-in 0.2s ease-out 0.3s both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
 }
 
 @layer base {

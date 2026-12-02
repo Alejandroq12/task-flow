@@ -41,9 +41,9 @@ describe('app routes', () => {
     expect(screen.getByRole('heading', { level: 1, name: /dashboard/i })).toBeInTheDocument()
   })
 
-  it('renders the settings page at /settings', () => {
+  it('renders the settings page at /settings once its code has loaded', async () => {
     renderAt('/settings')
-    expect(screen.getByRole('heading', { level: 1, name: /settings/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /settings/i })).toBeInTheDocument()
   })
 
   it('renders the not-found page for unknown paths', () => {
