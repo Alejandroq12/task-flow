@@ -3,6 +3,7 @@ import { GridIcon, ListIcon, type IconProps } from '@/components/ui/icons'
 import { PlusIcon } from '@/features/tasks/icons'
 import { CreateTaskModal } from '@/features/tasks/CreateTaskModal'
 import type { BoardLayout } from '@/components/layout/view-layout'
+import { shouldIgnoreShortcut } from '@/components/layout/keyboard-shortcuts'
 
 const MOBILE_TABS: { label: string; value: BoardLayout }[] = [
   { label: 'Dashboard', value: 'grid' },
@@ -17,11 +18,6 @@ const VIEW_TOGGLES: { label: string; value: BoardLayout; Icon: ComponentType<Ico
 /** Key that opens the create-task dialog from anywhere on the page. */
 const ADD_TASK_KEY = 'n'
 
-/** Whether a key press is text entry (a field, select or editable region). */
-const isTypingTarget = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable || target.closest('input, textarea, select') !== null)
-
 interface ToolbarProps {
   layout: BoardLayout
   onLayoutChange: (layout: BoardLayout) => void
@@ -35,19 +31,9 @@ export function Toolbar({ layout, onLayoutChange }: ToolbarProps) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key.toLowerCase() !== ADD_TASK_KEY ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.repeat ||
-        event.defaultPrevented ||
-        isTypingTarget(event.target) ||
-        // An open dialog (this one, edit task, delete confirmation) owns the keyboard.
-        document.querySelector('[aria-modal="true"]') !== null
-      ) {
-        return
-      }
+      // Stands down while typing, for modified or handled keys, and while a
+      // modal dialog (this one, edit task, delete confirmation) is open.
+      if (event.key.toLowerCase() !== ADD_TASK_KEY || shouldIgnoreShortcut(event)) return
       event.preventDefault()
       setCreateOpen(true)
     }
