@@ -154,6 +154,17 @@ describe('AssigneeField', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
   })
+
+  it('still says nobody can be assigned when a refetch of an empty list fails', async () => {
+    const { queryClient, wrapper } = createQueryWrapper()
+    queryClient.setQueryData(usersQueryOptions.queryKey, { users: [] })
+    tasksRequestMock().mockRejectedValue(new Error('offline'))
+    render(<AssigneeField {...menuProps()} value={null} onChange={vi.fn()} />, { wrapper })
+
+    await act(() => queryClient.refetchQueries({ queryKey: usersQueryOptions.queryKey }))
+
+    expect(screen.getByText('No users to assign yet.')).toBeInTheDocument()
+  })
 })
 
 /** The desktop calendar and the mobile dialog; jsdom renders both. */

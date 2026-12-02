@@ -280,7 +280,7 @@ export function AssigneeField({
             </button>
           </div>
         )}
-        {users.isSuccess && users.data.users.length === 0 && (
+        {users.data?.users.length === 0 && (
           <p className="px-4 py-2 text-body-m text-neutral-2">No users to assign yet.</p>
         )}
         {options.map((user) => (
