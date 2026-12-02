@@ -74,6 +74,22 @@ describe('NotificationsProvider toasts', () => {
     expect(screen.getByTestId('history')).toHaveTextContent('Saved.')
   })
 
+  it('holds toasts while hovered and resumes on leave', () => {
+    renderProvider()
+    fireEvent.click(screen.getByRole('button', { name: 'succeed' }))
+    const toast = screen.getByText('Saved.', { selector: '[aria-live] p' })
+    fireEvent.mouseEnter(toast)
+    act(() => {
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(liveRegion()).toHaveTextContent('Saved.')
+    fireEvent.mouseLeave(toast)
+    act(() => {
+      vi.advanceTimersByTime(4000)
+    })
+    expect(liveRegion()).toBeEmptyDOMElement()
+  })
+
   it('dismisses a toast from its close button', () => {
     renderProvider()
     fireEvent.click(screen.getByRole('button', { name: 'succeed' }))
