@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import avatarUrl from '@/assets/avatar.png'
 import { SearchIcon } from '@/components/ui/icons'
@@ -13,20 +13,20 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
   const [searchParams, setSearchParams] = useSearchParams()
   const urlQuery = searchParams.get('q') ?? ''
   const [query, setQuery] = useState(urlQuery)
-  const lastPushed = useRef(urlQuery)
+  const [syncedUrlQuery, setSyncedUrlQuery] = useState(urlQuery)
 
-  useEffect(() => {
-    if (urlQuery !== lastPushed.current) {
-      lastPushed.current = urlQuery
-      setQuery(urlQuery)
-    }
-  }, [urlQuery])
+  // Adopt external URL changes (back/forward, links, cleared filters) during
+  // render instead of in an effect. Our own debounced push already matches the
+  // trimmed draft, so it is left alone and the user's typing is never clobbered.
+  if (urlQuery !== syncedUrlQuery) {
+    setSyncedUrlQuery(urlQuery)
+    if (urlQuery !== query.trim()) setQuery(urlQuery)
+  }
 
   useEffect(() => {
     const trimmed = query.trim()
     if (trimmed === urlQuery) return
     const handle = setTimeout(() => {
-      lastPushed.current = trimmed
       setSearchParams(
         (current) => {
           const next = new URLSearchParams(current)
