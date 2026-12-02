@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { DotsIcon, EditIcon, TrashIcon } from '@/features/tasks/icons'
 import { EditTaskModal } from '@/features/tasks/EditTaskModal'
 import { DeleteTaskDialog } from '@/features/tasks/DeleteTaskDialog'
@@ -9,6 +9,8 @@ export function TaskActions({ task }: { task: ApiTask }) {
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const triggerId = useId()
+  const menuId = useId()
 
   // WAI-ARIA menu button pattern: opening the menu moves focus to its first item.
   useEffect(() => {
@@ -63,10 +65,12 @@ export function TaskActions({ task }: { task: ApiTask }) {
     >
       <button
         ref={triggerRef}
+        id={triggerId}
         type="button"
         aria-label={`Task options for ${task.name}`}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
+        aria-controls={menuOpen ? menuId : undefined}
         onClick={() => {
           setMenuOpen((current) => !current)
         }}
@@ -87,7 +91,9 @@ export function TaskActions({ task }: { task: ApiTask }) {
           />
           <div
             ref={menuRef}
+            id={menuId}
             role="menu"
+            aria-labelledby={triggerId}
             onKeyDown={moveFocus}
             className="absolute top-full right-0 z-20 mt-1 flex w-max flex-col rounded-lg border border-neutral-2 bg-neutral-3 py-2 shadow-drop-large"
           >
