@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/graphql.ts": { "maxDuration": 10 }
+  },
   "rewrites": [
     { "source": "/graphql", "destination": "/api/graphql" },
     { "source": "/((?!assets/|api/).*)", "destination": "/index.html" }
