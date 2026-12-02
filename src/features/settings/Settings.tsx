@@ -118,7 +118,9 @@ export function Settings() {
     <div className="flex flex-col gap-6">
       <h1 className="text-body-xl font-semibold text-neutral-1">Settings</h1>
       {profile.isPending && <ProfileSkeleton />}
-      {profile.isError && (
+      {/* A failed background refetch keeps the cached card; only a failed first
+          load has nothing to show and needs the alert. */}
+      {profile.isLoadingError && (
         <QueryErrorAlert
           message="Something went wrong while loading your profile."
           retrying={profile.isFetching}
