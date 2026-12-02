@@ -56,7 +56,9 @@ function TaskRow({ task, index }: { task: ApiTask; index: number }) {
         className={`${cellBase} ${nameWidth} gap-2 border-l-4 pr-4 pl-9 ${toneBorder[due.tone]}`}
       >
         <span className="text-body-m text-neutral-1">{twoDigits(index + 1)}</span>
-        <span className="min-w-0 flex-1 truncate text-body-m text-neutral-1">{task.name}</span>
+        <span title={task.name} className="min-w-0 flex-1 truncate text-body-m text-neutral-1">
+          {task.name}
+        </span>
       </div>
       <div role="cell" className={`${cellBase} ${tagsWidth} gap-2 pr-4 pl-2`}>
         {firstTag !== undefined && (
