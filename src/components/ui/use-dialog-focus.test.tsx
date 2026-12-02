@@ -222,6 +222,23 @@ describe('useDialogFocus Tab cycle', () => {
     expect(screen.getByRole('button', { name: 'first' })).toHaveFocus()
   })
 
+  it('keeps Tab inside when no control can take focus', () => {
+    render(
+      <TrapDialog>
+        <h2 tabIndex={-1}>heading</h2>
+        <button type="button" disabled>
+          saving
+        </button>
+      </TrapDialog>,
+    )
+    const heading = screen.getByRole('heading', { name: 'heading' })
+    heading.focus()
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    heading.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(true)
+    expect(heading).toHaveFocus()
+  })
+
   it('focuses the first control when the dialog sets no initial focus', () => {
     render(
       <TrapDialog>

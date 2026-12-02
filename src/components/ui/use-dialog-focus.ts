@@ -114,7 +114,12 @@ export function useDialogFocus(onEscape: () => void) {
     const focusables = tabbables(containerRef.current)
     const first = focusables.at(0)
     const last = focusables.at(-1)
-    if (first === undefined || last === undefined) return
+    if (first === undefined || last === undefined) {
+      // Nothing to cycle through (every control disabled while saving, say):
+      // Tab would otherwise carry focus out to the page behind.
+      event.preventDefault()
+      return
+    }
     const active = document.activeElement
     if (!(active instanceof HTMLElement) || !focusables.includes(active)) {
       // Focus is inside the dialog but on a node outside the Tab cycle (e.g. a
