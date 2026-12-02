@@ -125,6 +125,24 @@ describe('dueInfo', () => {
     expect(dueInfo(at(9))).toEqual({ label: '9 AUGUST, 2026', overdue: false, tone: 'secondary' })
   })
 
+  it('shows tomorrow as a dated warning rather than a relative label', () => {
+    expect(dueInfo(at(7))).toEqual({ label: '7 AUGUST, 2026', overdue: false, tone: 'tertiary' })
+  })
+
+  it('ignores the time of day when comparing days', () => {
+    expect(dueInfo(new Date(2026, 7, 6, 0, 0).toISOString()).label).toBe('TODAY')
+    expect(dueInfo(new Date(2026, 7, 6, 23, 59).toISOString()).label).toBe('TODAY')
+    expect(dueInfo(new Date(2026, 7, 5, 23, 59).toISOString()).label).toBe('YESTERDAY')
+  })
+
+  it('includes the year for dates in another year', () => {
+    expect(dueInfo(new Date(2027, 0, 1, 12, 0).toISOString())).toEqual({
+      label: '1 JANUARY, 2027',
+      overdue: false,
+      tone: 'secondary',
+    })
+  })
+
   it('marks older dates as overdue', () => {
     expect(dueInfo(at(1))).toEqual({ label: '1 AUGUST, 2026', overdue: true, tone: 'primary' })
   })
