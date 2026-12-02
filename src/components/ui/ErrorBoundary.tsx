@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from 'react'
+import { Component, createRef, type ReactNode } from 'react'
 
 /**
  * Catches render errors below it and shows a fallback instead of a blank
@@ -12,6 +12,22 @@ export class ErrorBoundary extends Component<
   state = { hasError: false }
   static getDerivedStateFromError() {
     return { hasError: true }
+  }
+  private retryRef = createRef<HTMLButtonElement>()
+  componentDidMount() {
+    this.recoverFocus()
+  }
+  componentDidUpdate(_prevProps: unknown, prevState: { hasError: boolean }) {
+    if (!prevState.hasError) this.recoverFocus()
+  }
+  /**
+   * The crash unmounts whatever had focus inside, leaving keyboard users on
+   * <body>; hand it to Try again. Focus still somewhere on the page stays put.
+   */
+  private recoverFocus() {
+    if (!this.state.hasError) return
+    const active = document.activeElement
+    if (active === null || active === document.body) this.retryRef.current?.focus()
   }
   /** Renders the children again, for errors that a second attempt may not hit. */
   private reset = () => {
@@ -28,6 +44,7 @@ export class ErrorBoundary extends Component<
             <p>Something went wrong.</p>
             <div className="flex flex-wrap gap-2">
               <button
+                ref={this.retryRef}
                 type="button"
                 onClick={this.reset}
                 className="rounded bg-primary-4 px-4 py-1 font-semibold text-neutral-1"

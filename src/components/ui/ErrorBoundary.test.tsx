@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -64,6 +65,58 @@ describe('ErrorBoundary', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong.')
+  })
+
+  it('moves focus lost in the crash to Try again', async () => {
+    const user = userEvent.setup()
+    function CrashOnClick() {
+      const [crashed, setCrashed] = useState(false)
+      if (crashed) throw new Error('crashed')
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            setCrashed(true)
+          }}
+        >
+          crash
+        </button>
+      )
+    }
+    render(
+      <ErrorBoundary>
+        <CrashOnClick />
+      </ErrorBoundary>,
+    )
+    await user.click(screen.getByRole('button', { name: 'crash' }))
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus()
+  })
+
+  it('leaves focus alone when it is still on the page', () => {
+    function MaybeBoom({ crash }: { crash: boolean }) {
+      if (crash) throw new Error('boom')
+      return <p>content</p>
+    }
+    const { rerender } = render(
+      <>
+        <button type="button">outside</button>
+        <ErrorBoundary>
+          <MaybeBoom crash={false} />
+        </ErrorBoundary>
+      </>,
+    )
+    const outside = screen.getByRole('button', { name: 'outside' })
+    outside.focus()
+    rerender(
+      <>
+        <button type="button">outside</button>
+        <ErrorBoundary>
+          <MaybeBoom crash />
+        </ErrorBoundary>
+      </>,
+    )
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(outside).toHaveFocus()
   })
 
   it('renders a custom fallback when given', () => {
