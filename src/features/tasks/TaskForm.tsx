@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import { CloseIcon } from '@/features/tasks/icons'
+import { TaskFormAlert } from '@/features/tasks/task-form-alert'
 import { DiscardPrompt } from '@/features/tasks/task-form-discard-prompt'
 import { useUnloadGuard } from '@/features/tasks/task-form-unload-guard'
 import {
@@ -311,22 +312,11 @@ export function TaskForm({
             )}
           </div>
           {(isError || showMissing) && (
-            <div
-              role="alert"
-              className="w-full rounded bg-primary-4/10 px-4 py-2 text-body-m text-primary-4"
-            >
-              {showMissing ? (
-                <ul className="space-y-1">
-                  {issues.map((issue) => (
-                    <li key={issue.field} id={messageId(issue.field)}>
-                      {issue.message}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                errorMessage
-              )}
-            </div>
+            <TaskFormAlert
+              issues={showMissing ? issues : []}
+              errorMessage={errorMessage}
+              messageId={messageId}
+            />
           )}
           {confirmingDiscard ? (
             <DiscardPrompt onKeepEditing={keepEditing} onDiscard={onClose} />
