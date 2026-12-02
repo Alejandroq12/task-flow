@@ -139,6 +139,8 @@
      this theme the primary scale runs from dark (1) to light (4). */
   :root[data-theme='light'] {
     color-scheme: light;
+    /* neutral-3 is nearly the page colour here, which would hide the thumb. */
+    scrollbar-color: #b3b8be transparent;
 
     --color-neutral-1: #1f2226;
     --color-neutral-2: #5f6469;
