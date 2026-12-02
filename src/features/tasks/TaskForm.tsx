@@ -297,6 +297,8 @@ export function TaskForm({
                 <input
                   id={fieldId('position')}
                   type="number"
+                  // Whole, non-negative numbers only: a digits-only keypad on phones.
+                  inputMode="numeric"
                   min="0"
                   max={MAX_POSITION}
                   step="1"
