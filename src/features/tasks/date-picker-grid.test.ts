@@ -4,13 +4,13 @@ import { toIsoDay } from '@/lib/date'
 
 const press = (
   key: string,
-  modifiers: { shift?: boolean; alt?: boolean; ctrl?: boolean } = {},
+  modifiers: { shift?: boolean; alt?: boolean; ctrl?: boolean; meta?: boolean } = {},
 ) => ({
   key,
   shiftKey: modifiers.shift ?? false,
   altKey: modifiers.alt ?? false,
   ctrlKey: modifiers.ctrl ?? false,
-  metaKey: false,
+  metaKey: modifiers.meta ?? false,
 })
 
 // Wednesday, August 12, 2026.
@@ -49,8 +49,18 @@ describe('dateForKey', () => {
     expect(reached('a')).toBeNull()
   })
 
-  it('ignores chords with Alt or Ctrl', () => {
+  it('ignores chords with Alt, Ctrl or Meta', () => {
     expect(reached('ArrowLeft', { alt: true })).toBeNull()
     expect(reached('Home', { ctrl: true })).toBeNull()
+    expect(reached('ArrowRight', { meta: true })).toBeNull()
+  })
+
+  it('crosses year boundaries', () => {
+    expect(toIsoDay(dateForKey(new Date(2026, 0, 1), press('ArrowLeft')) ?? from)).toBe(
+      '2025-12-31',
+    )
+    expect(toIsoDay(dateForKey(new Date(2026, 11, 31), press('PageDown')) ?? from)).toBe(
+      '2027-01-31',
+    )
   })
 })
