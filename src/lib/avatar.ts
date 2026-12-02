@@ -18,5 +18,19 @@ export const avatarSrc = (avatar: string | null | undefined): string | undefined
   // whitespace around a URL would also stop the legacy pattern matching.
   const url = avatar?.trim()
   if (!url) return undefined
-  return url.replace(LEGACY_DICEBEAR, 'https://api.dicebear.com/9.x/$1/svg?seed=$2')
+  // The seed moves from a path segment into a query value, where `+` and `&`
+  // mean something else, so it is decoded and re-encoded for its new place.
+  return url.replace(LEGACY_DICEBEAR, (_legacy, style: string, seed: string) => {
+    const encodedSeed = encodeURIComponent(decodePathSegment(seed))
+    return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodedSeed}`
+  })
+}
+
+function decodePathSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    // A stray `%` that is not an escape: take the segment literally.
+    return segment
+  }
 }

@@ -30,6 +30,19 @@ describe('avatarSrc', () => {
     )
   })
 
+  it('re-encodes seed characters that mean something else in a query string', () => {
+    // A literal `+` would read as a space and `&` would end the seed.
+    expect(avatarSrc('https://avatars.dicebear.com/api/initials/a+b&c.svg')).toBe(
+      'https://api.dicebear.com/9.x/initials/svg?seed=a%2Bb%26c',
+    )
+  })
+
+  it('takes a seed with a stray percent sign literally', () => {
+    expect(avatarSrc('https://avatars.dicebear.com/api/initials/100%.svg')).toBe(
+      'https://api.dicebear.com/9.x/initials/svg?seed=100%25',
+    )
+  })
+
   it('keeps everything after the style as the seed', () => {
     expect(avatarSrc('https://avatars.dicebear.com/api/bottts/jane-doe.42.svg')).toBe(
       'https://api.dicebear.com/9.x/bottts/svg?seed=jane-doe.42',
