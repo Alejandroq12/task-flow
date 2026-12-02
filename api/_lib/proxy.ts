@@ -46,6 +46,11 @@ export interface GraphqlProxyConfig {
   mutationRateLimiter?: RateLimiter
 }
 
+/** The bare, lower-cased media type of a Content-Type header, without parameters. */
+function mediaTypeOf(contentType: string | null): string {
+  return (contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
+}
+
 /**
  * Fields every log line about `request` carries. Vercel stamps each request
  * with an `x-vercel-id`, also returned to the browser and shown in the
@@ -128,7 +133,11 @@ async function forwardToUpstream(
     // A bodiless status is just as unusable, whatever its content type says.
     const { status } = upstream
     const upstreamType = upstream.headers.get('content-type') ?? ''
-    if (!upstreamType.includes('json') || NULL_BODY_STATUSES.has(status)) {
+    // Plain JSON or a JSON-based type (`application/graphql-response+json`);
+    // a substring match would also take look-alikes such as `text/jsonp`.
+    const upstreamMediaType = mediaTypeOf(upstreamType)
+    const isJson = upstreamMediaType === 'application/json' || upstreamMediaType.endsWith('+json')
+    if (!isJson || NULL_BODY_STATUSES.has(status)) {
       logEvent('error', 'upstream_unexpected_response', {
         ...requestFields(request),
         operation: operation.name,
@@ -262,8 +271,7 @@ export async function proxyGraphqlRequest(
   // without a CORS preflight, which this endpoint never grants.
   // Compare the bare media type: parameters such as `charset=utf-8` are fine,
   // but look-alikes such as `application/json-seq` are not JSON.
-  const mediaType = (request.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase()
-  if (mediaType !== 'application/json') {
+  if (mediaTypeOf(request.headers.get('content-type')) !== 'application/json') {
     return reject(request, 415, 'unsupported_media_type', 'Content-Type must be application/json.')
   }
   const declaredLength = Number(request.headers.get('content-length') ?? 0)

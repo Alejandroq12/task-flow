@@ -314,6 +314,32 @@ describe('proxyGraphqlRequest', () => {
     expect(await errorMessage(response)).toMatch(/HTTP 503/)
   })
 
+  it.each(['application/jsonp', 'text/json-ish', 'application/json-seq'])(
+    'answers 502 for an upstream %s reply, which merely mentions json',
+    async (contentType) => {
+      fetchMock.mockResolvedValue(
+        new Response('{"data":{"users":[]}}', { headers: { 'content-type': contentType } }),
+      )
+      const response = await proxyGraphqlRequest(appRequest(), config)
+      expect(response.status).toBe(502)
+      expect(loggedEvents()[0]).toMatchObject({
+        event: 'upstream_unexpected_response',
+        contentType,
+      })
+    },
+  )
+
+  it('accepts an upstream JSON content type in any letter case', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('{"data":{"users":[]}}', {
+        headers: { 'content-type': 'Application/JSON; charset=utf-8' },
+      }),
+    )
+    const response = await proxyGraphqlRequest(appRequest(), config)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ data: { users: [] } })
+  })
+
   it.each([204, 205, 304])(
     'answers 502 for a bodiless upstream %i even when it claims JSON',
     async (status) => {
