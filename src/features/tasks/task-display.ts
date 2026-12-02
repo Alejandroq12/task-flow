@@ -33,7 +33,8 @@ export const POINTS: Record<PointEstimate, number> = {
 export const POINT_ESTIMATES = Object.keys(POINTS) as PointEstimate[]
 
 export function pointsLabel(estimate: PointEstimate): string {
-  return `${String(POINTS[estimate])} Points`
+  const points = POINTS[estimate]
+  return `${String(points)} ${points === 1 ? 'Point' : 'Points'}`
 }
 
 export const TAG_META: Record<TaskTag, { label: string; tone: TagTone }> = {
