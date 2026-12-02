@@ -146,6 +146,22 @@ describe('TasksView', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('shows a retry made offline as pending until the connection returns', async () => {
+    tasksRequestMock().mockRejectedValue(new Error('network down'))
+    renderView({})
+    expect(await screen.findByRole('alert')).toHaveTextContent(/something went wrong/i)
+
+    onlineManager.setOnline(false)
+    tasksRequestMock().mockResolvedValue({ tasks: makeFixtureTasks() })
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('button', { name: 'Retrying…' })).toBeInTheDocument()
+    act(() => {
+      onlineManager.setOnline(true)
+    })
+    expect(await screen.findByText('Slack')).toBeInTheDocument()
+  })
+
   describe('sort order', () => {
     function renderSorted(sort: TaskSort | null) {
       const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })

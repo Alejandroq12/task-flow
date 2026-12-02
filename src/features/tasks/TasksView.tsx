@@ -88,7 +88,6 @@ export function TasksView({
     data: tasks,
     isPending,
     isError,
-    isFetching,
     isPlaceholderData,
     fetchStatus,
     refetch,
@@ -119,6 +118,9 @@ export function TasksView({
   const retry = () => {
     void refetch()
   }
+  // A retry made offline pauses rather than fetching; it still counts as in
+  // flight, so the button does not look like the click was ignored.
+  const retrying = fetchStatus !== 'idle'
 
   // Not pending and no data means the first load failed. A failed background
   // refetch keeps its last data, which stays on screen below a smaller alert.
@@ -127,7 +129,7 @@ export function TasksView({
       <QueryErrorAlert
         message="Something went wrong while loading tasks."
         onRetry={retry}
-        retrying={isFetching}
+        retrying={retrying}
       />
     )
   }
@@ -148,7 +150,7 @@ export function TasksView({
         <QueryErrorAlert
           message="The tasks could not be refreshed. Showing the last loaded results."
           onRetry={retry}
-          retrying={isFetching}
+          retrying={retrying}
         />
       )}
       {tasks.length === 0 ? (

@@ -34,7 +34,8 @@ export function MyTask() {
           onRetry={() => {
             void profile.refetch()
           }}
-          retrying={profile.isFetching}
+          // Paused counts too: a retry made offline waits for the connection.
+          retrying={profile.fetchStatus !== 'idle'}
         />
       )}
       {profile.data !== undefined && (
