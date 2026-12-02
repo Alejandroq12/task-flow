@@ -101,7 +101,7 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
 
   return (
     <div
-      role="group"
+      role="dialog"
       aria-label="Choose due date"
       className="flex w-70 flex-col rounded border border-neutral-2 bg-neutral-5 shadow-depth-4"
     >
@@ -201,7 +201,7 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
   const todayIso = toIso(today)
 
   return (
-    <div role="group" aria-label="Choose due date" className="flex w-80 flex-col bg-neutral-5">
+    <div role="dialog" aria-label="Choose due date" className="flex w-80 flex-col bg-neutral-5">
       <div className="flex w-full flex-col bg-primary-4 px-8 py-4">
         <span className="text-body-s leading-6 font-bold text-primary-1">
           {pendingDate.getFullYear()}
