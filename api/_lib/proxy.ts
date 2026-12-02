@@ -136,6 +136,7 @@ export async function proxyGraphqlRequest(
     const upstreamType = upstream.headers.get('content-type') ?? ''
     if (!upstreamType.includes('json')) {
       logEvent('error', 'upstream_unexpected_response', {
+        operation: operation.name,
         status: upstream.status,
         contentType: upstreamType,
         durationMs: Date.now() - startedAt,
@@ -156,7 +157,12 @@ export async function proxyGraphqlRequest(
     // relay, so answer in GraphQL shape for the client to surface the message.
     const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
     // The client only sees a generic message; keep the cause in the server logs.
-    logEvent('error', 'upstream_failed', { timedOut, durationMs: Date.now() - startedAt, error })
+    logEvent('error', 'upstream_failed', {
+      operation: operation.name,
+      timedOut,
+      durationMs: Date.now() - startedAt,
+      error,
+    })
     return graphqlError(
       timedOut
         ? 'The task API did not respond in time. Please try again.'

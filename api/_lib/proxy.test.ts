@@ -200,6 +200,7 @@ describe('proxyGraphqlRequest', () => {
     expect(loggedEvents()[0]).toMatchObject({
       level: 'error',
       event: 'upstream_failed',
+      operation: 'Users',
       timedOut: false,
       durationMs: expect.any(Number) as unknown,
       error: { name: 'TypeError', message: 'fetch failed' },
@@ -209,7 +210,11 @@ describe('proxyGraphqlRequest', () => {
   it('logs a non-JSON upstream response with its status', async () => {
     fetchMock.mockResolvedValue(new Response('<html></html>', { status: 503 }))
     await proxyGraphqlRequest(appRequest(), config)
-    expect(loggedEvents()[0]).toMatchObject({ event: 'upstream_unexpected_response', status: 503 })
+    expect(loggedEvents()[0]).toMatchObject({
+      event: 'upstream_unexpected_response',
+      operation: 'Users',
+      status: 503,
+    })
   })
 
   it('never writes the API token to the logs', async () => {
