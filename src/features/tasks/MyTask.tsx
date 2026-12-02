@@ -1,22 +1,17 @@
 import { useProfile } from '@/lib/profile'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
-import { Toolbar } from '@/features/tasks/Toolbar'
-import { FilterBar } from '@/features/tasks/FilterBar'
+import { TasksPage } from '@/features/tasks/TasksPage'
 import { TasksView } from '@/features/tasks/TasksView'
 import { useTaskFilters } from '@/features/tasks/use-task-filters'
 import { useViewLayout } from '@/components/layout/view-layout'
 
 export function MyTask() {
-  const { layout, setLayout } = useViewLayout()
+  const { layout } = useViewLayout()
   const { input, filtered } = useTaskFilters()
   const profile = useProfile()
 
   return (
-    <div className="flex h-full flex-col gap-5 lg:gap-4">
-      <title>My Task · Task Flow</title>
-      <h1 className="sr-only">My Task</h1>
-      <Toolbar layout={layout} onLayoutChange={setLayout} />
-      <FilterBar />
+    <TasksPage title="My Task">
       {profile.isPending && (
         <p role="status" className="p-4 text-body-m text-neutral-2">
           Loading your profile…
@@ -37,6 +32,6 @@ export function MyTask() {
           filtered={filtered}
         />
       )}
-    </div>
+    </TasksPage>
   )
 }
