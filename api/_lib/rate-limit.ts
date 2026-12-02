@@ -75,12 +75,39 @@ export function createFixedWindowLimiter({
 }
 
 /**
- * Best guess at the caller's IP, for rate-limit keys only — never for
+ * Collapses an IPv6 address to its /64 network, the block a single
+ * subscriber is usually handed: counting each /128 separately would let one
+ * client rotate through 2^64 addresses and never hit the limit. IPv4-mapped
+ * addresses (`::ffff:203.0.113.7`) count as their IPv4 address. Anything that
+ * does not parse as IPv6 is returned unchanged.
+ */
+function rateLimitKey(address: string): string {
+  const ip = address.replace(/^\[|\]$/g, '').replace(/%.*$/, '').toLowerCase()
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ip)
+  if (mapped?.[1]) return mapped[1]
+  if (!/^[0-9a-f:]+$/.test(ip) || !ip.includes(':')) return address
+  const halves = ip.split('::')
+  if (halves.length > 2) return address
+  const [head = '', tail] = halves
+  const headGroups = head ? head.split(':') : []
+  const tailGroups = tail ? tail.split(':') : []
+  // `::` stands for one or more zero groups; without it there must be eight.
+  const zeros = 8 - headGroups.length - tailGroups.length
+  if (tail === undefined ? zeros !== 0 : zeros < 1) return address
+  const groups = [...headGroups, ...Array<string>(zeros).fill('0'), ...tailGroups]
+  if (groups.some((group) => group.length === 0 || group.length > 4)) return address
+  const network = groups.slice(0, 4).map((group) => parseInt(group, 16).toString(16))
+  return `${network.join(':')}::/64`
+}
+
+/**
+ * Best guess at the caller's network, for rate-limit keys only — never for
  * authorization. Vercel overwrites `x-forwarded-for` with the real client
  * address, so it cannot be spoofed there; elsewhere (the dev server) it is
  * whatever the client sent, which is fine for a local limit.
  */
 export function clientIp(request: Request): string {
   const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-  return forwarded || request.headers.get('x-real-ip')?.trim() || 'unknown'
+  const address = forwarded || request.headers.get('x-real-ip')?.trim()
+  return address ? rateLimitKey(address) : 'unknown'
 }

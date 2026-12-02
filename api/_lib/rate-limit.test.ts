@@ -120,6 +120,48 @@ describe('clientIp', () => {
     )
   })
 
+  it('leaves an IPv4 address as it is', () => {
+    expect(clientIp(request({ 'x-forwarded-for': '203.0.113.7' }))).toBe('203.0.113.7')
+  })
+
+  it('keys an IPv6 address by its /64 network', () => {
+    expect(clientIp(request({ 'x-forwarded-for': '2001:db8:1:2:3:4:5:6' }))).toBe(
+      '2001:db8:1:2::/64',
+    )
+  })
+
+  it('gives every address in one /64 the same key, however it is written', () => {
+    const keys = ['2001:db8:a:b::1', '2001:0DB8:000a:000b:ffff::', '[2001:db8:a:b:1:2:3:4]'].map(
+      (address) => clientIp(request({ 'x-forwarded-for': address })),
+    )
+    expect(new Set(keys)).toEqual(new Set(['2001:db8:a:b::/64']))
+  })
+
+  it('keeps neighbouring /64 networks apart', () => {
+    const a = clientIp(request({ 'x-forwarded-for': '2001:db8:a:b::1' }))
+    const b = clientIp(request({ 'x-forwarded-for': '2001:db8:a:c::1' }))
+    expect(a).not.toBe(b)
+  })
+
+  it('expands a leading :: before taking the network', () => {
+    expect(clientIp(request({ 'x-real-ip': '::1' }))).toBe('0:0:0:0::/64')
+  })
+
+  it('drops a zone index', () => {
+    expect(clientIp(request({ 'x-real-ip': 'fe80::1%eth0' }))).toBe('fe80:0:0:0::/64')
+  })
+
+  it('keys an IPv4-mapped IPv6 address by its IPv4 address', () => {
+    expect(clientIp(request({ 'x-forwarded-for': '::ffff:203.0.113.7' }))).toBe('203.0.113.7')
+  })
+
+  it.each(['1::2::3', '1:2:3:4:5:6:7', '12345::1', 'not-an-ip'])(
+    'uses a value that is not valid IPv6 as it is (%s)',
+    (value) => {
+      expect(clientIp(request({ 'x-forwarded-for': value }))).toBe(value)
+    },
+  )
+
   it('groups requests without any address under one key', () => {
     expect(clientIp(request({}))).toBe('unknown')
   })
