@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { graphqlClient } from '@/lib/graphql-client'
 import { useFragment as readFragment } from '@/graphql/generated'
@@ -10,6 +11,7 @@ import { dueDateToIso } from '@/features/tasks/task-display'
 import { TaskForm } from '@/features/tasks/TaskForm'
 import { useTaskMutation } from '@/features/tasks/use-task-mutation'
 import type { ApiTask } from '@/features/tasks/types'
+import type { TaskFormSubmitValues } from '@/features/tasks/task-form-values'
 import type { UpdateTaskInput } from '@/graphql/generated/graphql'
 
 /**
@@ -23,7 +25,39 @@ function calendarDayOf(iso: string): string {
   return Number.isNaN(time) ? '' : new Date(time).toISOString().slice(0, 10)
 }
 
+type TaskChanges = Omit<UpdateTaskInput, 'id'>
+
+/** Whether two tag lists hold the same tags, in any order. */
+function sameTags(a: readonly string[], b: readonly string[]): boolean {
+  const tags = new Set(b)
+  return a.length === b.length && a.every((tag) => tags.has(tag))
+}
+
+/**
+ * The fields the user changed, compared with the task as the dialog opened.
+ * Untouched fields are left out of the update, so a change someone else made
+ * to them meanwhile is not overwritten with the values the form started from.
+ */
+function changedFields(task: ApiTask, values: TaskFormSubmitValues): TaskChanges {
+  const changes: TaskChanges = {}
+  const name = values.name.trim()
+  if (name !== task.name) changes.name = name
+  if (values.estimate !== task.pointEstimate) changes.pointEstimate = values.estimate
+  if (values.assigneeId !== (task.assignee?.id ?? null)) changes.assigneeId = values.assigneeId
+  if (values.dueDate !== calendarDayOf(task.dueDate)) {
+    changes.dueDate = dueDateToIso(values.dueDate)
+  }
+  if (values.status !== task.status) changes.status = values.status
+  const position = Number(values.position)
+  if (position !== task.position) changes.position = position
+  if (!sameTags(values.tags, task.tags)) changes.tags = values.tags
+  return changes
+}
+
 export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () => void }) {
+  // TaskForm keeps the values it opened with even if a refetch changes the
+  // task behind it, so changes are worked out against the same snapshot.
+  const [openedTask] = useState(task)
   const queryClient = useQueryClient()
   const updateTask = useTaskMutation({
     mutationFn: (input: UpdateTaskInput) => graphqlClient.request(UpdateTaskDocument, { input }),
@@ -42,8 +76,6 @@ export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () =>
     },
   })
 
-  const initialDueDate = calendarDayOf(task.dueDate)
-
   return (
     <TaskForm
       ariaLabel="Edit task"
@@ -54,43 +86,24 @@ export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () =>
       showStatus
       showPosition
       initialValues={{
-        name: task.name,
-        estimate: task.pointEstimate,
-        assigneeId: task.assignee?.id ?? null,
-        tags: [...task.tags],
-        dueDate: initialDueDate,
-        status: task.status,
-        position: String(task.position),
+        name: openedTask.name,
+        estimate: openedTask.pointEstimate,
+        assigneeId: openedTask.assignee?.id ?? null,
+        tags: [...openedTask.tags],
+        dueDate: calendarDayOf(openedTask.dueDate),
+        status: openedTask.status,
+        position: String(openedTask.position),
       }}
       isPending={updateTask.isPending}
       isError={updateTask.isError}
       onSubmit={(values) => {
-        const name = values.name.trim()
-        const position = Number(values.position)
-        const unchanged =
-          name === task.name &&
-          values.estimate === task.pointEstimate &&
-          values.assigneeId === (task.assignee?.id ?? null) &&
-          values.dueDate === initialDueDate &&
-          values.status === task.status &&
-          position === task.position &&
-          values.tags.length === task.tags.length &&
-          values.tags.every((tag) => task.tags.includes(tag))
+        const changes = changedFields(openedTask, values)
         // Nothing to save: close without a request or a misleading "updated" toast.
-        if (unchanged) {
+        if (Object.keys(changes).length === 0) {
           onClose()
           return
         }
-        updateTask.mutate({
-          id: task.id,
-          name,
-          pointEstimate: values.estimate,
-          dueDate: dueDateToIso(values.dueDate),
-          status: values.status,
-          tags: values.tags,
-          assigneeId: values.assigneeId,
-          position,
-        })
+        updateTask.mutate({ id: openedTask.id, ...changes })
       }}
       onClose={onClose}
     />

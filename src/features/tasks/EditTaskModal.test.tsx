@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ReactElement } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NotificationsContext } from '@/components/ui/notifications-context'
@@ -63,16 +64,25 @@ function renderModal(task = fixtureTask()) {
   queryClient.setQueryData<TasksQuery>(taskKeys.list({}), { tasks: makeFixtureTasks() })
   const notify = vi.fn()
   const onClose = vi.fn()
-  render(
+  const providers = (ui: ReactElement) => (
     <NotificationsContext.Provider
       value={{ notify, notifications: [], markAllRead: vi.fn(), clearAll: vi.fn() }}
     >
-      <EditTaskModal task={task} onClose={onClose} />
-    </NotificationsContext.Provider>,
-    { wrapper },
+      {ui}
+    </NotificationsContext.Provider>
   )
+  const result = render(providers(<EditTaskModal task={task} onClose={onClose} />), { wrapper })
   const title = screen.getByRole('textbox', { name: 'Task name' })
-  return { queryClient, notify, onClose, title, user: userEvent.setup() }
+  return {
+    queryClient,
+    notify,
+    onClose,
+    title,
+    user: userEvent.setup(),
+    rerender: (ui: ReactElement) => {
+      result.rerender(providers(ui))
+    },
+  }
 }
 
 const updateCalls = () =>
@@ -117,29 +127,38 @@ describe('EditTaskModal', () => {
     expect(updateCalls()).toHaveLength(0)
   })
 
-  it('sends every field of the edited task', async () => {
-    const task = fixtureTask()
-    const { title, user } = renderModal(task)
+  it('sends only the fields that changed', async () => {
+    const { title, user } = renderModal()
     await user.clear(title)
     await user.type(title, ' Slack v2 {Enter}')
 
     expect(updateCalls()).toEqual([
-      [
-        UpdateTaskDocument,
-        {
-          input: {
-            id: 'task-1',
-            name: 'Slack v2',
-            pointEstimate: 'FOUR',
-            dueDate: `${task.dueDate.slice(0, 10)}T12:00:00.000Z`,
-            status: 'BACKLOG',
-            tags: ['IOS', 'ANDROID'],
-            assigneeId: 'user-1',
-            position: 1,
-          },
-        },
-      ],
+      [UpdateTaskDocument, { input: { id: 'task-1', name: 'Slack v2' } }],
     ])
+  })
+
+  it('sends a changed due date as noon UTC of the chosen day', async () => {
+    const { title, user } = renderModal({ ...fixtureTask(), dueDate: '2026-08-06T12:00:00.000Z' })
+    await user.click(screen.getByRole('button', { name: /^due date:/i }))
+    const [day] = screen.getAllByRole('button', { name: 'Wednesday, August 12, 2026' })
+    if (day === undefined) throw new Error('day button missing')
+    await user.click(day)
+    await user.type(title, '{Enter}')
+
+    expect(updateCalls()[0]?.[1]).toEqual({
+      input: { id: 'task-1', dueDate: '2026-08-12T12:00:00.000Z' },
+    })
+  })
+
+  it('keeps a change made behind the open form that the user did not touch', async () => {
+    const task = fixtureTask()
+    const { rerender, title, user } = renderModal(task)
+    // A refetch moves the task while the dialog is open.
+    rerender(<EditTaskModal task={{ ...task, status: 'TODO', position: 4 }} onClose={vi.fn()} />)
+    await user.clear(title)
+    await user.type(title, 'Slack v2{Enter}')
+
+    expect(updateCalls()[0]?.[1]).toEqual({ input: { id: 'task-1', name: 'Slack v2' } })
   })
 
   it('moves the task to another status', async () => {
