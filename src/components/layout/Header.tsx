@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useSearchParams } from 'react-router'
 import avatarUrl from '@/assets/avatar.png'
 import { SearchIcon } from '@/components/ui/icons'
@@ -14,6 +15,25 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
   const urlQuery = searchParams.get('q') ?? ''
   const [query, setQuery] = useState(urlQuery)
   const [syncedUrlQuery, setSyncedUrlQuery] = useState(urlQuery)
+  // Below lg the field is collapsed behind a toggle; start expanded when a
+  // search is already active so the filter applied to the board stays visible.
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(urlQuery !== '')
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const searchToggleRef = useRef<HTMLButtonElement>(null)
+
+  const openMobileSearch = () => {
+    // Commit the visible field before focusing it — focus() is a no-op on a
+    // display:none element.
+    flushSync(() => {
+      setMobileSearchOpen(true)
+    })
+    searchInputRef.current?.focus()
+  }
+
+  const closeMobileSearch = () => {
+    setMobileSearchOpen(false)
+    searchToggleRef.current?.focus()
+  }
 
   // Adopt external URL changes (back/forward, links, cleared filters) during
   // render instead of in an effect. Our own debounced push already matches the
@@ -55,6 +75,8 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
       </button>
       <SearchIcon className="hidden size-6 shrink-0 text-neutral-2 lg:block" />
       <input
+        ref={searchInputRef}
+        id="header-search"
         type="text"
         aria-label="Search"
         placeholder="Search"
@@ -62,10 +84,23 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
         onChange={(event) => {
           setQuery(event.target.value)
         }}
-        className="hidden min-w-0 flex-1 bg-transparent text-body-m text-neutral-1 placeholder:text-neutral-2 lg:block"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && mobileSearchOpen) closeMobileSearch()
+        }}
+        className={`${mobileSearchOpen ? 'block' : 'hidden'} min-w-0 flex-1 bg-transparent text-body-m text-neutral-1 placeholder:text-neutral-2 lg:block`}
       />
-      <div className="ml-auto flex items-center gap-3 lg:hidden">
-        <SearchIcon className="size-6 text-neutral-2" />
+      <div className="ml-auto flex shrink-0 items-center gap-3 lg:hidden">
+        <button
+          ref={searchToggleRef}
+          type="button"
+          aria-label={mobileSearchOpen ? 'Close search' : 'Open search'}
+          aria-expanded={mobileSearchOpen}
+          aria-controls="header-search"
+          onClick={mobileSearchOpen ? closeMobileSearch : openMobileSearch}
+          className="flex size-8 items-center justify-center text-neutral-2"
+        >
+          <SearchIcon className="size-6" />
+        </button>
         <NotificationsBell />
       </div>
       <div className="hidden shrink-0 items-center gap-6 lg:flex">
