@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { readBodyWithLimit } from './read-body.js'
 
 const encoder = new TextEncoder()
@@ -67,5 +67,25 @@ describe('readBodyWithLimit', () => {
   it('treats a request without a body as empty', async () => {
     const request = new Request('https://taskflow.example/graphql', { method: 'POST' })
     expect(await readBodyWithLimit(request, 16)).toBe('')
+  })
+
+  it('cancels the stream instead of reading past the limit', async () => {
+    const cancel = vi.fn()
+    let pulls = 0
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          pulls += 1
+          controller.enqueue(encoder.encode('abc'))
+        },
+        cancel,
+      },
+      // No read-ahead, so `pulls` counts exactly the chunks the reader asked for.
+      { highWaterMark: 0 },
+    )
+
+    expect(await readBodyWithLimit({ body }, 5)).toBeNull()
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(pulls).toBe(2)
   })
 })
