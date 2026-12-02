@@ -131,7 +131,10 @@ describe('TasksView', () => {
   it('suggests creating a task when there are none', async () => {
     tasksRequestMock().mockResolvedValue({ tasks: [] })
     renderView({})
-    expect(await screen.findByRole('status')).toHaveTextContent(/no tasks found/i)
+    // The skeleton's own status says "Loading tasks…" until the load settles.
+    await vi.waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(/no tasks found/i)
+    })
     expect(screen.getByRole('status')).toHaveTextContent(/create a task/i)
   })
 
@@ -143,7 +146,10 @@ describe('TasksView', () => {
         <TasksView input={{ name: 'nothing' }} filtered />
       </QueryClientProvider>,
     )
-    expect(await screen.findByRole('status')).toHaveTextContent(/no tasks match your filters/i)
+    // The skeleton's own status says "Loading tasks…" until the load settles.
+    await vi.waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(/no tasks match your filters/i)
+    })
   })
 
   it('offers a retry when the first load fails and recovers on success', async () => {
@@ -231,9 +237,11 @@ describe('TasksView', () => {
       </QueryClientProvider>
     )
     const { container, rerender } = render(view({ status: 'TODO' }))
-    const announcer = container.querySelector('[aria-live="polite"]')
-    await vi.waitFor(() => {
-      expect(announcer).toHaveTextContent('4 tasks match your filters.')
+    // The announcer is part of the loaded results, not the skeleton.
+    const announcer = await vi.waitFor(() => {
+      const found = container.querySelector('[aria-live="polite"]')
+      expect(found).toHaveTextContent('4 tasks match your filters.')
+      return found
     })
     rerender(view({ status: 'DONE' }))
     await vi.waitFor(() => {

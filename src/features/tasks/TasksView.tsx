@@ -106,6 +106,7 @@ export function TasksView({
     isError,
     isPlaceholderData,
     fetchStatus,
+    errorUpdateCount,
     refetch,
   } = useQuery({
     ...options,
@@ -146,7 +147,16 @@ export function TasksView({
     if (active === null || active === document.body) resultsRef.current?.focus()
   }, [isEmpty, hasTasks])
 
-  if (isPending) return <TasksSkeleton layout={layout} paused={fetchStatus === 'paused'} />
+  // A retry of a failed first load puts the query back in pending and clears
+  // its error, so remember the last error to keep the alert (and its focused
+  // button) up while the retry runs instead of flashing the skeleton.
+  const [lastError, setLastError] = useState(error)
+  if (error !== null && error !== lastError) setLastError(error)
+  const retryingFirstLoad = isPending && errorUpdateCount > 0 && lastError !== null
+
+  if (isPending && !retryingFirstLoad) {
+    return <TasksSkeleton layout={layout} paused={fetchStatus === 'paused'} />
+  }
 
   const retry = () => {
     void refetch()
@@ -160,7 +170,7 @@ export function TasksView({
   if (tasks === undefined) {
     return (
       <QueryErrorAlert
-        message={`Something went wrong while loading tasks. ${loadErrorHint(error)}`}
+        message={`Something went wrong while loading tasks. ${loadErrorHint(error ?? lastError)}`}
         onRetry={retry}
         retrying={retrying}
       />
