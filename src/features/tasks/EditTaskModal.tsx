@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { graphqlClient } from '@/lib/graphql-client'
-import { UpdateTaskDocument } from '@/features/tasks/queries'
+import { UpdateTaskDocument, taskKeys } from '@/features/tasks/queries'
 import { dueDateToIso } from '@/features/tasks/task-display'
 import { TaskForm } from '@/features/tasks/TaskForm'
 import { useNotify } from '@/components/ui/notifications-context'
@@ -14,7 +14,7 @@ export function EditTaskModal({ task, onClose }: { task: ApiTask; onClose: () =>
   const updateTask = useMutation({
     mutationFn: (input: UpdateTaskInput) => graphqlClient.request(UpdateTaskDocument, { input }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['tasks'] })
+      void queryClient.invalidateQueries({ queryKey: taskKeys.all })
       notify('Task updated.', 'success')
       onClose()
     },

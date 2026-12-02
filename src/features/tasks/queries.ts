@@ -1,4 +1,14 @@
 import { graphql } from '@/graphql/generated'
+import type { FilterTaskInput } from '@/graphql/generated/graphql'
+
+/**
+ * Query keys for task lists. Invalidate `taskKeys.all` after any task mutation
+ * so every filtered list refetches.
+ */
+export const taskKeys = {
+  all: ['tasks'] as const,
+  list: (input: FilterTaskInput) => [...taskKeys.all, input] as const,
+}
 
 export const TasksDocument = graphql(`
   query Tasks($input: FilterTaskInput!) {

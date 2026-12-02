@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { graphqlClient } from '@/lib/graphql-client'
-import { DeleteTaskDocument } from '@/features/tasks/queries'
+import { DeleteTaskDocument, taskKeys } from '@/features/tasks/queries'
 import { useNotify } from '@/components/ui/notifications-context'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import type { ApiTask } from '@/features/tasks/types'
@@ -12,7 +12,7 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
   const deleteTask = useMutation({
     mutationFn: (input: { id: string }) => graphqlClient.request(DeleteTaskDocument, { input }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['tasks'] })
+      void queryClient.invalidateQueries({ queryKey: taskKeys.all })
       notify('Task deleted.', 'success')
       onClose()
     },

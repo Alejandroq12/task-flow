@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { graphqlClient } from '@/lib/graphql-client'
-import { CreateTaskDocument } from '@/features/tasks/queries'
+import { CreateTaskDocument, taskKeys } from '@/features/tasks/queries'
 import { dueDateToIso } from '@/features/tasks/task-display'
 import { TaskForm } from '@/features/tasks/TaskForm'
 import { useNotify } from '@/components/ui/notifications-context'
@@ -28,7 +28,7 @@ export function CreateTaskModal({ onClose }: { onClose: () => void }) {
     onSuccess: (data) => {
       notify('Task created.', 'success')
       onClose()
-      void queryClient.invalidateQueries({ queryKey: ['tasks'] }).then(() => {
+      void queryClient.invalidateQueries({ queryKey: taskKeys.all }).then(() => {
         scrollToTask(data.createTask.id)
       })
     },
