@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { RouteError } from '@/app/RouteError'
@@ -17,7 +17,7 @@ function renderBrokenRoute() {
   return render(<RouterProvider router={router} />)
 }
 
-let consoleError: ReturnType<typeof vi.spyOn>
+let consoleError: MockInstance<typeof console.error>
 
 beforeEach(() => {
   // React Router and RouteError both log the error; keep test output readable.
