@@ -217,6 +217,22 @@ describe('TaskActions when its task moves', () => {
     expect(elsewhere).toHaveFocus()
   })
 
+  it('moves focus to the next task when its task is removed', async () => {
+    const [, other] = makeFixtureTasks()
+    if (other === undefined) throw new Error('Missing fixture task')
+    const { rerender } = render(
+      <>
+        <TaskActions key={task.id} task={task} />
+        <TaskActions key={other.id} task={other} />
+      </>,
+    )
+    screen.getByRole('button', { name: 'Task options for Slack' }).focus()
+
+    rerender(<TaskActions key={other.id} task={other} />)
+    await Promise.resolve()
+    expect(screen.getByRole('button', { name: 'Task options for Twitter' })).toHaveFocus()
+  })
+
   it('does not steal focus when the task comes back later', async () => {
     const { rerender } = render(<Columns column="first" />)
     optionsIn('First').focus()

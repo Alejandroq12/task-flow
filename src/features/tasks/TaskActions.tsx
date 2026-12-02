@@ -78,14 +78,26 @@ export function TaskActions({ task }: { task: ApiTask }) {
       triggerRef.current?.focus()
     }
     const wrapper = wrapperRef.current
+    const trigger = triggerRef.current
     return () => {
       if (!dialogOpenRef.current && !wrapper?.contains(document.activeElement)) return
       const id = task.id
       focusHandoff = id
-      // Unclaimed by the end of this commit (the task was deleted or filtered
-      // out): drop it so a later mount of the task does not steal focus.
+      // Still in the document here: note the next task's options button (the
+      // previous one for the last task) in case this task does not come back.
+      const triggers = [...document.querySelectorAll<HTMLElement>('[data-task-options]')]
+      const index = trigger === null ? -1 : triggers.indexOf(trigger)
+      const neighbour = index === -1 ? undefined : (triggers[index + 1] ?? triggers[index - 1])
       queueMicrotask(() => {
-        if (focusHandoff === id) focusHandoff = null
+        if (focusHandoff !== id) return
+        // Unclaimed by the end of this commit: the task was deleted or filtered
+        // out. Drop the handoff so a later mount of the task cannot steal focus,
+        // and continue from the neighbouring task instead of <body>.
+        focusHandoff = null
+        const active = document.activeElement
+        if ((active === null || active === document.body) && neighbour?.isConnected) {
+          neighbour.focus()
+        }
       })
     }
   }, [task.id])
@@ -149,6 +161,7 @@ export function TaskActions({ task }: { task: ApiTask }) {
       <button
         ref={triggerRef}
         id={triggerId}
+        data-task-options=""
         type="button"
         aria-label={`Task options for ${task.name}`}
         aria-haspopup="menu"
