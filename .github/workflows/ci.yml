@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   check:
-    name: Lint, typecheck, build
+    name: Format, lint, typecheck, test, build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
