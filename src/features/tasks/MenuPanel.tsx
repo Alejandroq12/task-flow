@@ -29,6 +29,12 @@ function navigateOptions(event: KeyboardEvent<HTMLDivElement>) {
   options[target]?.focus()
 }
 
+/**
+ * Dropdown panel of option buttons, titled and labelled by `title`.
+ * It is absolutely positioned below its trigger, so render it inside a
+ * `relative` wrapper. Arrow, Home and End keys move focus between options;
+ * opening, closing and Escape handling stay with the caller.
+ */
 export function MenuPanel({
   title,
   className,
