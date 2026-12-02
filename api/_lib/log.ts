@@ -1,4 +1,6 @@
-type LogLevel = 'info' | 'warn' | 'error'
+// Only the console methods `no-console` allows: anything worth logging from
+// the proxy is either a refused request or a failure.
+type LogLevel = 'warn' | 'error'
 
 /** Error fields worth keeping; `JSON.stringify(error)` would print `{}`. */
 function serializeError(error: unknown): unknown {
@@ -22,8 +24,10 @@ export function logEvent(
   event: string,
   fields: Record<string, unknown> = {},
 ): void {
-  const entries = Object.entries(fields).map(([key, value]) => [key, serializeError(value)])
-  console[level](
-    JSON.stringify({ level, event, source: 'graphql-proxy', ...Object.fromEntries(entries) }),
+  const loggable = Object.fromEntries(
+    Object.entries(fields).map(([key, value]) => [key, serializeError(value)] as const),
   )
+  const line = JSON.stringify({ level, event, source: 'graphql-proxy', ...loggable })
+  if (level === 'error') console.error(line)
+  else console.warn(line)
 }

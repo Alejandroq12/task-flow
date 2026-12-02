@@ -7,7 +7,7 @@ afterEach(() => {
 })
 
 /** Silences `console[method]` and returns a reader for the last line it got. */
-function captureConsole(method: 'info' | 'warn' | 'error') {
+function captureConsole(method: 'warn' | 'error') {
   const spy = vi.spyOn(console, method).mockImplementation(() => undefined)
   return {
     spy,
@@ -30,9 +30,9 @@ describe('logEvent', () => {
   })
 
   it('works without extra fields', () => {
-    const { lastLine } = captureConsole('info')
-    logEvent('info', 'started')
-    expect(lastLine()).toEqual({ level: 'info', event: 'started', source: 'graphql-proxy' })
+    const { lastLine } = captureConsole('error')
+    logEvent('error', 'started')
+    expect(lastLine()).toEqual({ level: 'error', event: 'started', source: 'graphql-proxy' })
   })
 
   it('keeps the name, message and cause of errors', () => {
