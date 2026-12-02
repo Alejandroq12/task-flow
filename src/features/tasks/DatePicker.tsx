@@ -1,4 +1,4 @@
-import { useId, useState, type ComponentType } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -6,7 +6,6 @@ import {
   ChevronsRightIcon,
   ChevronThinRightIcon,
 } from '@/features/tasks/icons'
-import type { IconProps } from '@/components/ui/icons'
 import {
   addDays,
   calendarWeeks,
@@ -43,18 +42,21 @@ interface DatePickerProps extends DayRange {
   onSelect: (iso: string) => void
 }
 
+/** Month or year arrow; `className` sizes it and `children` is its icon. */
 function NavButton({
   label,
   delta,
-  Icon,
   onNav,
   canNav,
+  className,
+  children,
 }: {
   label: string
   delta: number
-  Icon: ComponentType<IconProps>
   onNav: (delta: number) => void
   canNav: (delta: number) => boolean
+  className: string
+  children: ReactNode
 }) {
   return (
     <button
@@ -66,9 +68,9 @@ function NavButton({
       onClick={() => {
         onNav(delta)
       }}
-      className="flex size-6 items-center justify-center text-neutral-1 aria-disabled:opacity-40"
+      className={`flex items-center justify-center text-neutral-1 aria-disabled:opacity-40 ${className}`}
     >
-      <Icon className="size-4" />
+      {children}
     </button>
   )
 }
@@ -139,17 +141,21 @@ export function DatePicker({ value, onSelect, min, max }: DatePickerProps) {
           <NavButton
             label="Previous year"
             delta={-12}
-            Icon={ChevronsLeftIcon}
             onNav={moveView}
             canNav={canMoveView}
-          />
+            className="size-6"
+          >
+            <ChevronsLeftIcon className="size-4" />
+          </NavButton>
           <NavButton
             label="Previous month"
             delta={-1}
-            Icon={ChevronLeftIcon}
             onNav={moveView}
             canNav={canMoveView}
-          />
+            className="size-6"
+          >
+            <ChevronLeftIcon className="size-4" />
+          </NavButton>
         </div>
         <span
           id={monthLabelId}
@@ -162,17 +168,21 @@ export function DatePicker({ value, onSelect, min, max }: DatePickerProps) {
           <NavButton
             label="Next month"
             delta={1}
-            Icon={ChevronRightIcon}
             onNav={moveView}
             canNav={canMoveView}
-          />
+            className="size-6"
+          >
+            <ChevronRightIcon className="size-4" />
+          </NavButton>
           <NavButton
             label="Next year"
             delta={12}
-            Icon={ChevronsRightIcon}
             onNav={moveView}
             canNav={canMoveView}
-          />
+            className="size-6"
+          >
+            <ChevronsRightIcon className="size-4" />
+          </NavButton>
         </div>
       </div>
       <div className="h-px w-full bg-neutral-2" />
@@ -300,17 +310,15 @@ export function DatePickerDialog({ value, onCancel, onConfirm, min, max }: DateP
       </div>
       <div className="flex w-full flex-col items-center border-x border-b border-neutral-2 px-5 py-6">
         <div className="flex w-full items-center">
-          <button
-            type="button"
-            aria-label="Previous month"
-            aria-disabled={!canMoveView(-1)}
-            onClick={() => {
-              moveView(-1)
-            }}
-            className="flex size-10 items-center justify-center text-neutral-1 aria-disabled:opacity-40"
+          <NavButton
+            label="Previous month"
+            delta={-1}
+            onNav={moveView}
+            canNav={canMoveView}
+            className="size-10"
           >
             <ChevronThinRightIcon className="size-6 rotate-180" />
-          </button>
+          </NavButton>
           <span
             id={monthLabelId}
             aria-live="polite"
@@ -318,17 +326,15 @@ export function DatePickerDialog({ value, onCancel, onConfirm, min, max }: DateP
           >
             {monthLabel}
           </span>
-          <button
-            type="button"
-            aria-label="Next month"
-            aria-disabled={!canMoveView(1)}
-            onClick={() => {
-              moveView(1)
-            }}
-            className="flex size-10 items-center justify-center text-neutral-1 aria-disabled:opacity-40"
+          <NavButton
+            label="Next month"
+            delta={1}
+            onNav={moveView}
+            canNav={canMoveView}
+            className="size-10"
           >
             <ChevronThinRightIcon className="size-6" />
-          </button>
+          </NavButton>
         </div>
         <div
           ref={gridRef}
