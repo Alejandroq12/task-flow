@@ -72,7 +72,7 @@ export function TasksView({ input = {}, layout = 'grid', filtered = false }: Tas
       className={`flex min-h-0 flex-1 flex-col transition-opacity ${isPlaceholderData ? 'opacity-60' : ''}`}
     >
       {tasks.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 p-4">
+        <div role="status" className="flex flex-col items-start gap-2 p-4">
           <p className="text-body-l font-semibold text-neutral-1">
             {filtered ? 'No tasks match your filters' : 'No tasks found'}
           </p>
