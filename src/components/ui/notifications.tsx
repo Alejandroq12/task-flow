@@ -1,19 +1,53 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   NotificationsContext,
   type AppNotification,
   type Notify,
   type NotificationsContextValue,
 } from '@/components/ui/notifications-context'
+import { Toaster } from '@/components/ui/Toaster'
+
+const TOAST_DURATION_MS = 4000
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [toasts, setToasts] = useState<AppNotification[]>([])
   const nextId = useRef(0)
+  const toastTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>())
 
-  const notify = useCallback<Notify>((message, tone) => {
-    const id = nextId.current
-    nextId.current += 1
-    setNotifications((current) => [{ id, message, tone, read: false }, ...current].slice(0, 10))
+  const dismissToast = useCallback((id: number) => {
+    clearTimeout(toastTimers.current.get(id))
+    toastTimers.current.delete(id)
+    setToasts((current) => current.filter((toast) => toast.id !== id))
+  }, [])
+
+  const notify = useCallback<Notify>(
+    (message, tone) => {
+      const id = nextId.current
+      nextId.current += 1
+      const notification: AppNotification = { id, message, tone, read: false }
+      setNotifications((current) => [notification, ...current].slice(0, 10))
+      if (tone === 'success') {
+        setToasts((current) => [...current, notification])
+        toastTimers.current.set(
+          id,
+          setTimeout(() => {
+            dismissToast(id)
+          }, TOAST_DURATION_MS),
+        )
+      }
+    },
+    [dismissToast],
+  )
+
+  useEffect(() => {
+    const timers = toastTimers.current
+    return () => {
+      timers.forEach((timer) => {
+        clearTimeout(timer)
+      })
+      timers.clear()
+    }
   }, [])
 
   const markAllRead = useCallback(() => {
@@ -29,5 +63,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     [notify, notifications, markAllRead],
   )
 
-  return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>
+  return (
+    <NotificationsContext.Provider value={value}>
+      {children}
+      <Toaster toasts={toasts} onDismiss={dismissToast} />
+    </NotificationsContext.Provider>
+  )
 }
