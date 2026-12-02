@@ -6,6 +6,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # The same week-long wait as for npm: a hijacked action release is usually
+    # caught and pulled within days, and these run with repository secrets.
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: ci
     # One PR for all action bumps: the workflows share checkout/setup-node pins.
