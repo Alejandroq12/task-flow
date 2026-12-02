@@ -25,6 +25,18 @@ export function parseDueParam(params: URLSearchParams): string | null {
   return date.toISOString().slice(0, 10) === due ? due : null
 }
 
+/** Reads the `status` param, or null when it is missing or not a known status. */
+export function parseStatusParam(params: URLSearchParams): Status | null {
+  const status = params.get('status')
+  return status !== null && isStatus(status) ? status : null
+}
+
+/** Reads the `estimate` param, or null when it is missing or not a known estimate. */
+export function parseEstimateParam(params: URLSearchParams): PointEstimate | null {
+  const estimate = params.get('estimate')
+  return estimate !== null && isPointEstimate(estimate) ? estimate : null
+}
+
 /**
  * Reads the comma-separated `tags` param, dropping unknown, padded-out or
  * repeated entries so a hand-edited URL never sends duplicates to the API.
@@ -43,10 +55,10 @@ export function filterInputFromParams(params: URLSearchParams): FilterTaskInput 
   const input: FilterTaskInput = {}
   const q = params.get('q')
   if (q !== null && q.trim() !== '') input.name = q.trim()
-  const status = params.get('status')
-  if (status !== null && isStatus(status)) input.status = status
-  const estimate = params.get('estimate')
-  if (estimate !== null && isPointEstimate(estimate)) input.pointEstimate = estimate
+  const status = parseStatusParam(params)
+  if (status !== null) input.status = status
+  const estimate = parseEstimateParam(params)
+  if (estimate !== null) input.pointEstimate = estimate
   const tags = parseTagsParam(params)
   if (tags.length > 0) input.tags = tags
   const due = parseDueParam(params)
