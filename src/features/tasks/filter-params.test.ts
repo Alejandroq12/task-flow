@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest'
+import {
+  filterInputFromParams,
+  hasActiveFilters,
+  parseDueParam,
+  parseEstimateParam,
+  parseOwnerParam,
+  parseStatusParam,
+  parseTagsParam,
+} from '@/features/tasks/filter-params'
+
+const params = (query: string) => new URLSearchParams(query)
+
+describe('parseStatusParam', () => {
+  it('accepts a known status', () => {
+    expect(parseStatusParam(params('status=IN_PROGRESS'))).toBe('IN_PROGRESS')
+  })
+
+  it('rejects unknown or missing values', () => {
+    expect(parseStatusParam(params('status=in_progress'))).toBeNull()
+    expect(parseStatusParam(params(''))).toBeNull()
+  })
+})
+
+describe('parseEstimateParam', () => {
+  it('accepts a known estimate', () => {
+    expect(parseEstimateParam(params('estimate=EIGHT'))).toBe('EIGHT')
+  })
+
+  it('rejects unknown values', () => {
+    expect(parseEstimateParam(params('estimate=8'))).toBeNull()
+  })
+})
+
+describe('parseTagsParam', () => {
+  it('returns an empty list when the param is missing', () => {
+    expect(parseTagsParam(params(''))).toEqual([])
+  })
+
+  it('drops unknown, padded-out and duplicated tags', () => {
+    expect(parseTagsParam(params('tags=REACT,%20IOS,NOPE,REACT,'))).toEqual(['REACT', 'IOS'])
+  })
+})
+
+describe('parseOwnerParam', () => {
+  it('trims the id', () => {
+    expect(parseOwnerParam(params('owner=%20abc%20'))).toBe('abc')
+  })
+
+  it('treats a blank owner as absent', () => {
+    expect(parseOwnerParam(params('owner='))).toBeNull()
+    expect(parseOwnerParam(params('owner=%20'))).toBeNull()
+  })
+})
+
+describe('parseDueParam', () => {
+  it('accepts a real calendar day', () => {
+    expect(parseDueParam(params('due=2026-02-28'))).toBe('2026-02-28')
+  })
+
+  it('rejects impossible days and other formats', () => {
+    expect(parseDueParam(params('due=2026-02-30'))).toBeNull()
+    expect(parseDueParam(params('due=2026-2-3'))).toBeNull()
+    expect(parseDueParam(params('due=tomorrow'))).toBeNull()
+  })
+})
+
+describe('filterInputFromParams', () => {
+  it('returns an empty input without filters', () => {
+    expect(filterInputFromParams(params(''))).toEqual({})
+  })
+
+  it('maps every supported param to the API input', () => {
+    expect(
+      filterInputFromParams(
+        params('q=%20slack%20&status=TODO&estimate=TWO&tags=IOS&due=2026-08-06&owner=u1'),
+      ),
+    ).toEqual({
+      name: 'slack',
+      status: 'TODO',
+      pointEstimate: 'TWO',
+      tags: ['IOS'],
+      dueDate: '2026-08-06T12:00:00.000Z',
+      ownerId: 'u1',
+    })
+  })
+
+  it('skips values the API would reject', () => {
+    expect(filterInputFromParams(params('q=%20&status=NOPE&tags=NOPE&due=soon'))).toEqual({})
+  })
+})
+
+describe('hasActiveFilters', () => {
+  it('is false without params', () => {
+    expect(hasActiveFilters(params(''))).toBe(false)
+  })
+
+  it('ignores params that do not narrow the query', () => {
+    expect(hasActiveFilters(params('q=%20%20&status=NOPE&layout=grid'))).toBe(false)
+  })
+
+  it('is true when any valid filter is set', () => {
+    expect(hasActiveFilters(params('estimate=ONE'))).toBe(true)
+  })
+})
