@@ -11,13 +11,13 @@ The app is deployed on Vercel: **[Task Flow](https://task-flow-iota-lime.vercel.
 ## Tech Stack
 
 - **Framework:** React 19 + TypeScript (strict)
-- **Build tool:** Vite
-- **Routing:** React Router (`createBrowserRouter`)
+- **Build tool:** Vite 8
+- **Routing:** React Router 8 (`createBrowserRouter`)
 - **Styling:** Tailwind CSS v4 with design tokens that mirror the Figma design system
 - **Data:** TanStack Query + graphql-request, with GraphQL Code Generator for end-to-end typed operations
 - **Testing:** Vitest + React Testing Library
 - **Linting/Formatting:** ESLint (flat config, typescript-eslint type-checked) + Prettier
-- **CI/CD:** GitHub Actions for CI (format check, lint, typecheck, tests, and build on every PR) + Vercel Git integration for CD (auto-deploy on merge, preview deployment per PR)
+- **CI/CD:** GitHub Actions for CI (format check, lint, typecheck, tests, and build on every PR and every push to `main`/`dev`) + Vercel Git integration for CD (auto-deploy on merge, preview deployment per PR)
 
 ## Setup & Running Locally
 
@@ -133,7 +133,7 @@ I'd also add optimistic updates: today every mutation waits for the server befor
 ## Additional Notes
 
 - **Generated GraphQL code is committed on purpose.** `src/graphql/generated/` (the output of `npm run codegen`) is checked into git so CI can typecheck and build without holding the API token. Regenerate after changing any query or mutation, or when the API schema changes; never edit it by hand.
-- **Quality gates are CI-enforced, not hook-enforced.** The repo deliberately has no git hooks (husky/lint-staged). CI runs format check, lint, typecheck, tests, and build on every PR, and the same scripts run locally on demand. Hooks can be added later if commit-time enforcement proves necessary.
+- **Quality gates are CI-enforced, not hook-enforced.** The repo deliberately has no git hooks (husky/lint-staged). CI runs format check, lint, typecheck, tests, and build on every PR and every push to `main`/`dev`, and the same scripts run locally on demand. Hooks can be added later if commit-time enforcement proves necessary.
 - **The settings Position row says "Not provided by the API."** The requirement lists Position among the user fields, but the User type has no such field (introspection: fullName, email, type, avatar, createdAt, updatedAt). The row still renders so the requirement's shape is visible, with an honest value instead of an invented one.
 - **Filter state lives in the URL.** Search and filters are search params (`q`, `status`, `estimate`, comma-separated `tags`, `due` as `YYYY-MM-DD`, `owner`), not component state, so filtered views are shareable, bookmarkable, and survive reloads. Unknown or malformed values in a hand-edited URL are ignored rather than sent to the API. Search-param changes don't remount the page (the error boundary keys on pathname only). Three observed API behaviors are documented here instead of papered over. Name matching is a **case-sensitive** substring (verified: `icket` matches `Ticket5`, `ticket` does not). `dueDate` filters by **exact timestamp** equality; this app writes all due dates at noon UTC, so day-level filtering works for tasks it created. `ownerId` is accepted but **ignored by the server** (a nonexistent id returns the full task list); the param is still sent as required, and the owner filter also applies client-side against the task's `creator.id`, so the control does what it says.
 - **Tag labels derive from the API enum.** The mockups show sample tag texts that contradict each other across surfaces: the same tag renders "IOS APP" on cards but "IOS" in the tag menu, "ANDROID" on cards but "Android App" in the menu. Since the API's TaskTag enum is the real domain, labels derive from the enum values (IOS, ANDROID, REACT, NODE JS, RAILS) and are identical everywhere.
