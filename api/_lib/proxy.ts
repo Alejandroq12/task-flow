@@ -82,7 +82,9 @@ export async function proxyGraphqlRequest(
     })
     return new Response(await upstream.text(), {
       status: upstream.status,
-      headers: { 'content-type': 'application/json' },
+      // Task data is per-account and changes constantly: never let a CDN or
+      // the browser cache serve a stale or someone else's response.
+      headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
     })
   } catch (error) {
     // Network, DNS, TLS, or timeout failure: there is no upstream response to

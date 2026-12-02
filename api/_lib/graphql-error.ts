@@ -3,5 +3,7 @@
  * graphql-request surfaces `message` to the UI instead of a parse failure.
  */
 export function graphqlError(message: string, status: number, headers?: HeadersInit): Response {
-  return Response.json({ errors: [{ message }] }, { status, headers })
+  const responseHeaders = new Headers(headers)
+  responseHeaders.set('cache-control', 'no-store')
+  return Response.json({ errors: [{ message }] }, { status, headers: responseHeaders })
 }
