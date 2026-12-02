@@ -74,28 +74,43 @@ export function createFixedWindowLimiter({
   }
 }
 
+// A port changes with every connection and says nothing about the caller.
+const BRACKETED_WITH_PORT = /^\[([^\]]+)\](?::\d+)?$/
+const IPV4_WITH_PORT = /^(\d{1,3}(?:\.\d{1,3}){3}):\d+$/
+// IPv6 may spell its last two groups as a dotted quad (`::ffff:203.0.113.7`).
+const EMBEDDED_IPV4 = /^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/
+
 /**
  * Collapses an IPv6 address to its /64 network, the block a single
  * subscriber is usually handed: counting each /128 separately would let one
  * client rotate through 2^64 addresses and never hit the limit. IPv4-mapped
- * addresses (`::ffff:203.0.113.7`) count as their IPv4 address. Anything that
- * does not parse as IPv6 is returned unchanged.
+ * addresses (`::ffff:203.0.113.7`, however spelled) count as their IPv4
+ * address. A port (`203.0.113.7:51234`, `[2001:db8::1]:443`) is dropped.
+ * Anything else that does not parse as IPv6 is returned as it is.
  */
 function rateLimitKey(address: string): string {
-  const ip = address.replace(/^\[|\]$/g, '').replace(/%.*$/, '').toLowerCase()
-  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ip)
-  if (mapped?.[1]) return mapped[1]
-  if (!/^[0-9a-f:]+$/.test(ip) || !ip.includes(':')) return address
+  const host = BRACKETED_WITH_PORT.exec(address)?.[1] ?? address.replace(IPV4_WITH_PORT, '$1')
+  let ip = host.replace(/%.*$/, '').toLowerCase()
+  const embedded = EMBEDDED_IPV4.exec(ip)
+  if (embedded) {
+    const [, prefix = '', ...octetText] = embedded
+    const octets = octetText.map(Number)
+    if (octets.some((octet) => octet > 255)) return host
+    const [a = 0, b = 0, c = 0, d = 0] = octets
+    // Rewritten as two hex groups, so the checks below see one spelling.
+    ip = `${prefix}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`
+  }
+  if (!/^[0-9a-f:]+$/.test(ip) || !ip.includes(':')) return host
   const halves = ip.split('::')
-  if (halves.length > 2) return address
+  if (halves.length > 2) return host
   const [head = '', tail] = halves
   const headGroups = head ? head.split(':') : []
   const tailGroups = tail ? tail.split(':') : []
   // `::` stands for one or more zero groups; without it there must be eight.
   const zeros = 8 - headGroups.length - tailGroups.length
-  if (tail === undefined ? zeros !== 0 : zeros < 1) return address
+  if (tail === undefined ? zeros !== 0 : zeros < 1) return host
   const groups = [...headGroups, ...Array<string>(zeros).fill('0'), ...tailGroups]
-  if (groups.some((group) => group.length === 0 || group.length > 4)) return address
+  if (groups.some((group) => group.length === 0 || group.length > 4)) return host
   const values = groups.map((group) => parseInt(group, 16))
   // An IPv4-mapped address spelled in hex (`::ffff:cb00:7107`) has an all-zero
   // /64, which would put every IPv4 client in one bucket: key it by its IPv4.

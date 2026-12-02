@@ -162,6 +162,26 @@ describe('clientIp', () => {
     )
   })
 
+  it('keys the long dotted spelling of an IPv4-mapped address by its IPv4 address', () => {
+    expect(clientIp(request({ 'x-forwarded-for': '0:0:0:0:0:ffff:203.0.113.7' }))).toBe(
+      '203.0.113.7',
+    )
+  })
+
+  it('drops the port from an IPv4 address', () => {
+    expect(clientIp(request({ 'x-forwarded-for': '203.0.113.7:51234' }))).toBe('203.0.113.7')
+  })
+
+  it('drops the port from a bracketed IPv6 address', () => {
+    expect(clientIp(request({ 'x-forwarded-for': '[2001:db8:a:b::1]:443' }))).toBe(
+      '2001:db8:a:b::/64',
+    )
+  })
+
+  it('uses an embedded IPv4 with an octet over 255 as it is', () => {
+    expect(clientIp(request({ 'x-forwarded-for': '::ffff:256.0.0.1' }))).toBe('::ffff:256.0.0.1')
+  })
+
   it.each(['1::2::3', '1:2:3:4:5:6:7', '12345::1', 'not-an-ip'])(
     'uses a value that is not valid IPv6 as it is (%s)',
     (value) => {
