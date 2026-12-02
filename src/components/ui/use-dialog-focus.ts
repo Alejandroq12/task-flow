@@ -2,6 +2,17 @@ import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'rea
 
 const FOCUSABLE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]'
 
+/**
+ * Modal keyboard behaviour for a dialog rendered while mounted.
+ *
+ * - Calls `onEscape` when Escape is pressed anywhere in the window.
+ * - `trapFocus` (attach as the container's `onKeyDown`) cycles Tab within
+ *   `containerRef`.
+ * - Returns focus to the element that was focused before the dialog opened
+ *   when the dialog unmounts.
+ *
+ * Initial focus is left to the dialog (e.g. `autoFocus` on its first control).
+ */
 export function useDialogFocus(onEscape: () => void) {
   const containerRef = useRef<HTMLDivElement>(null)
   // Captured once on the first render, before the dialog moves focus inside itself.
