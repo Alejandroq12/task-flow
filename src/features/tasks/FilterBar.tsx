@@ -5,7 +5,7 @@ import { usersQueryOptions } from '@/features/tasks/queries'
 import { MenuPanel } from '@/features/tasks/MenuPanel'
 import { FilterChip, FilterOption } from '@/features/tasks/filter-chip'
 import { FilterOwnerOptions } from '@/features/tasks/filter-owner-options'
-import { dueChipLabel } from '@/features/tasks/filter-labels'
+import { dueChipLabel, ownerChipLabel } from '@/features/tasks/filter-labels'
 import { DatePicker, DatePickerDialog } from '@/features/tasks/DatePicker'
 import {
   POINT_ESTIMATES,
@@ -103,15 +103,7 @@ export function FilterBar() {
     ...usersQueryOptions,
     enabled: owner !== null || openMenu === 'owner',
   })
-  const ownerName = users.data?.users.find((user) => user.id === owner)?.fullName
-  let ownerLabel = 'Owner'
-  if (owner !== null) {
-    if (ownerName !== undefined) ownerLabel = ownerName
-    // An owner id from an old link may belong to a user who no longer exists.
-    else if (users.isSuccess) ownerLabel = 'Unknown owner'
-    // Until users arrive the chip would otherwise read "Owner: Owner".
-    else if (users.isPending) ownerLabel = 'Loading…'
-  }
+  const ownerLabel = ownerChipLabel(owner, users.data?.users, users.isError)
 
   const toggleTag = (tag: TaskTag) => {
     // Read the tags from the params being written so the toggle is applied to

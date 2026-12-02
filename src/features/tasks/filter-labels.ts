@@ -10,3 +10,20 @@ export function dueChipLabel(day: string): string {
   const month = short === long ? short : `${short}.`
   return `${month} ${String(date.getDate())} ${String(date.getFullYear())}`
 }
+
+/**
+ * Owner chip label for the filtered user id: "Owner" when unset, otherwise the
+ * user's name. Until users arrive it reads "Loading…" (not "Owner: Owner"), and
+ * an id that matches nobody, or that cannot be checked because users failed
+ * to load, reads "Unknown owner".
+ */
+export function ownerChipLabel(
+  owner: string | null,
+  users: readonly { id: string; fullName: string }[] | undefined,
+  failed: boolean,
+): string {
+  if (owner === null) return 'Owner'
+  const name = users?.find((user) => user.id === owner)?.fullName
+  if (name !== undefined) return name
+  return users === undefined && !failed ? 'Loading…' : 'Unknown owner'
+}

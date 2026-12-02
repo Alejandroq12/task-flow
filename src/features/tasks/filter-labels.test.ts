@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dueChipLabel } from '@/features/tasks/filter-labels'
+import { dueChipLabel, ownerChipLabel } from '@/features/tasks/filter-labels'
 
 describe('dueChipLabel', () => {
   it('abbreviates long month names with a dot', () => {
@@ -18,5 +18,37 @@ describe('dueChipLabel', () => {
   it('keeps the calendar day at the edges of the year', () => {
     expect(dueChipLabel('2026-12-31')).toBe('Dec. 31 2026')
     expect(dueChipLabel('2027-01-01')).toBe('Jan. 1 2027')
+  })
+})
+
+describe('ownerChipLabel', () => {
+  const users = [
+    { id: 'user-1', fullName: 'Jane Doe' },
+    { id: 'user-2', fullName: 'Sam Lee' },
+  ]
+
+  it('names the filter when no owner is picked', () => {
+    expect(ownerChipLabel(null, undefined, false)).toBe('Owner')
+    expect(ownerChipLabel(null, users, false)).toBe('Owner')
+  })
+
+  it('shows the picked user name', () => {
+    expect(ownerChipLabel('user-2', users, false)).toBe('Sam Lee')
+  })
+
+  it('keeps the name from earlier data when a refetch fails', () => {
+    expect(ownerChipLabel('user-1', users, true)).toBe('Jane Doe')
+  })
+
+  it('reads as loading until users arrive', () => {
+    expect(ownerChipLabel('user-1', undefined, false)).toBe('Loading…')
+  })
+
+  it('flags an id that matches no user', () => {
+    expect(ownerChipLabel('ghost', users, false)).toBe('Unknown owner')
+  })
+
+  it('flags the owner as unknown when users fail to load', () => {
+    expect(ownerChipLabel('user-1', undefined, true)).toBe('Unknown owner')
   })
 })

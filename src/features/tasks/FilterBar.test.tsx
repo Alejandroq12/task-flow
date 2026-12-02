@@ -244,6 +244,12 @@ describe('FilterBar owner', () => {
     expect(await screen.findByRole('button', { name: 'Owner: Unknown owner' })).toBeInTheDocument()
   })
 
+  it('does not read "Owner: Owner" when users fail to load', async () => {
+    tasksRequestMock().mockRejectedValue(new Error('network down'))
+    renderBar('/?owner=user-1')
+    expect(await screen.findByRole('button', { name: 'Owner: Unknown owner' })).toBeInTheDocument()
+  })
+
   it('says so when there are no users', async () => {
     tasksRequestMock().mockResolvedValue({ users: [] })
     const user = renderBar()
