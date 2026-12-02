@@ -158,6 +158,22 @@ describe('tasks query states', () => {
   })
 })
 
+describe('url filters', () => {
+  it('sends the parsed search params as the tasks query input', async () => {
+    renderAt('/?q=%20sam%20&status=IN_PROGRESS&tags=NOPE')
+    await screen.findByRole('heading', { level: 3, name: /samsung/i })
+    expect(tasksRequestMock()).toHaveBeenCalledWith(
+      expect.objectContaining({ variables: { input: { name: 'sam', status: 'IN_PROGRESS' } } }),
+    )
+  })
+
+  it('narrows the board to the owner client-side', async () => {
+    renderAt('/?owner=user-2')
+    expect(await screen.findByRole('heading', { level: 3, name: /twitter/i })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 3, name: /slack/i })).not.toBeInTheDocument()
+  })
+})
+
 describe('header', () => {
   it('renders a controlled search input', async () => {
     const user = userEvent.setup()
