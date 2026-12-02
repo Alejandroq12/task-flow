@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import { CloseIcon } from '@/features/tasks/icons'
 import { TaskFormAlert } from '@/features/tasks/task-form-alert'
 import { DiscardPrompt } from '@/features/tasks/task-form-discard-prompt'
 import { PositionField } from '@/features/tasks/task-form-position'
+import { useSaveFocusReturn } from '@/features/tasks/task-form-save-focus'
 import { useUnloadGuard } from '@/features/tasks/task-form-unload-guard'
 import {
   AssigneeField,
@@ -75,8 +76,6 @@ export function TaskForm({
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
   /** The control focused when the discard prompt opened. */
   const promptOpenerRef = useRef<HTMLElement | null>(null)
-  /** The control a save was started from, until that save settles. */
-  const saveOriginRef = useRef<HTMLElement | null>(null)
   const fieldIdPrefix = useId()
   const fieldId = (field: TaskFormField) => `${fieldIdPrefix}-${field}`
   const titleId = fieldId('name')
@@ -155,18 +154,7 @@ export function TaskForm({
     }
   })
 
-  // The submit buttons are disabled while saving, which drops the focus of the
-  // one that was clicked onto <body>, outside the dialog's focus trap. If the
-  // form is still open once the save settles (it failed), put focus back.
-  useEffect(() => {
-    if (isPending) return
-    const origin = saveOriginRef.current
-    saveOriginRef.current = null
-    const active = document.activeElement
-    if (origin === null || (active !== null && active !== document.body)) return
-    const canReturn = origin.isConnected && containerRef.current?.contains(origin) === true
-    ;(canReturn ? origin : document.getElementById(titleId))?.focus()
-  }, [isPending, titleId, containerRef])
+  const rememberSaveOrigin = useSaveFocusReturn(isPending, containerRef, titleId)
 
   const submit = () => {
     if (isPending) return
@@ -181,8 +169,7 @@ export function TaskForm({
       if (firstIssue !== undefined) focusField(firstIssue.field)
       return
     }
-    const active = document.activeElement
-    saveOriginRef.current = active instanceof HTMLElement ? active : null
+    rememberSaveOrigin()
     // Ctrl+Enter can save from inside an open menu, whose options are now
     // locked along with the rest of the draft.
     setOpenMenu(null)
