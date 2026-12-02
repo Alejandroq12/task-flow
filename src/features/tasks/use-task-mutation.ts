@@ -25,6 +25,12 @@ export interface TaskMutationOptions<TData, TInput> {
   onClose: () => void
   /** Runs after a success, before the form closes. */
   onSuccess?: (data: TData) => void
+  /**
+   * Shows the change in the cached task lists before the server confirms it,
+   * and returns how to undo it, which runs if the save fails. Offline, the
+   * change shows while the save waits for the connection.
+   */
+  optimisticUpdate?: (input: TInput) => () => void
 }
 
 /**
@@ -46,8 +52,9 @@ const messageFor = <TInput>(message: TaskMutationMessage<TInput>, input: TInput)
 
 /**
  * Shared success/error handling for the create, update and delete task
- * mutations: notify the user, close the form on success, and refetch every
- * task list once the mutation settles either way.
+ * mutations: optionally show the change at once, notify the user, close the
+ * form on success, undo the early change on failure, and refetch every task
+ * list once the mutation settles either way.
  */
 export function useTaskMutation<TData, TInput>({
   mutationFn,
@@ -55,6 +62,7 @@ export function useTaskMutation<TData, TInput>({
   errorMessage,
   onClose,
   onSuccess,
+  optimisticUpdate,
 }: TaskMutationOptions<TData, TInput>) {
   const queryClient = useQueryClient()
   const notify = useNotify()
@@ -70,12 +78,20 @@ export function useTaskMutation<TData, TInput>({
 
   return useMutation({
     mutationFn,
+    onMutate: async (input) => {
+      if (optimisticUpdate === undefined) return undefined
+      // A refetch already in flight would land with the old values and wipe
+      // the change out; the refetch after the save brings the lists up to date.
+      await queryClient.cancelQueries({ queryKey: taskKeys.all })
+      return { rollback: optimisticUpdate(input) }
+    },
     onSuccess: (data, input) => {
       onSuccess?.(data)
       notify(messageFor(successMessage, input), 'success')
       if (mountedRef.current) onClose()
     },
-    onError: (_error, input) => {
+    onError: (_error, input, context) => {
+      context?.rollback()
       notify(messageFor(errorMessage, input), 'error')
     },
     // Refetch after a failure too: a request that timed out or lost its

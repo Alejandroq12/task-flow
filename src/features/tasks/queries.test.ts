@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ClientError } from 'graphql-request'
 import {
   loadErrorHint,
+  patchCachedTask,
   taskKeys,
   tasksQueryOptions,
   updateCachedTasks,
@@ -72,6 +73,55 @@ describe('updateCachedTasks', () => {
 
     expect(queryClient.getQueryData(taskKeys.list({ name: 'pending' }))).toBeUndefined()
     expect(queryClient.getQueryData(['users'])).toEqual({ users: [] })
+  })
+})
+
+describe('patchCachedTask', () => {
+  const cachedTask = (queryClient: ReturnType<typeof createTestQueryClient>, id: string) =>
+    queryClient.getQueryData<TasksQuery>(taskKeys.list({}))?.tasks.find((task) => task.id === id)
+
+  it('merges the fields into the task in every cached list', () => {
+    const queryClient = createTestQueryClient()
+    queryClient.setQueryData<TasksQuery>(taskKeys.list({}), { tasks: makeFixtureTasks() })
+    queryClient.setQueryData<TasksQuery>(taskKeys.list({ status: 'BACKLOG' }), {
+      tasks: makeFixtureTasks().filter((task) => task.status === 'BACKLOG'),
+    })
+
+    patchCachedTask(queryClient, 'task-1', { name: 'Slack v2', status: 'DONE' })
+
+    expect(cachedTask(queryClient, 'task-1')).toMatchObject({
+      name: 'Slack v2',
+      status: 'DONE',
+      pointEstimate: 'FOUR',
+    })
+    expect(
+      queryClient.getQueryData<TasksQuery>(taskKeys.list({ status: 'BACKLOG' }))?.tasks[0]?.name,
+    ).toBe('Slack v2')
+    expect(cachedTask(queryClient, 'task-2')?.name).toBe('Twitter')
+  })
+
+  it('returns the replaced values, which undo the change when patched back', () => {
+    const queryClient = createTestQueryClient()
+    const tasks = makeFixtureTasks()
+    queryClient.setQueryData<TasksQuery>(taskKeys.list({}), { tasks })
+
+    const replaced = patchCachedTask(queryClient, 'task-1', { name: 'Slack v2', assignee: null })
+    expect(replaced).toEqual({
+      name: 'Slack',
+      assignee: { id: 'user-1', fullName: 'Jane Doe', avatar: null },
+    })
+
+    patchCachedTask(queryClient, 'task-1', replaced)
+    expect(cachedTask(queryClient, 'task-1')).toEqual(tasks[0])
+  })
+
+  it('returns nothing to undo when no cached list holds the task', () => {
+    const queryClient = createTestQueryClient()
+    const tasks = makeFixtureTasks()
+    queryClient.setQueryData<TasksQuery>(taskKeys.list({}), { tasks })
+
+    expect(patchCachedTask(queryClient, 'task-9', { name: 'Ghost' })).toEqual({})
+    expect(queryClient.getQueryData<TasksQuery>(taskKeys.list({}))?.tasks).toEqual(tasks)
   })
 })
 

@@ -77,6 +77,31 @@ export function updateCachedTasks(
   )
 }
 
+type CachedTask = TasksQuery['tasks'][number]
+
+/**
+ * Merges `fields` into task `id` in every cached list and returns the values
+ * they replaced, so passing the result back in undoes the change. Returns an
+ * empty object when no loaded list holds the task.
+ */
+export function patchCachedTask(
+  queryClient: QueryClient,
+  id: string,
+  fields: Partial<CachedTask>,
+): Partial<CachedTask> {
+  let replaced: Partial<CachedTask> | undefined
+  updateCachedTasks(queryClient, (tasks) =>
+    tasks.map((task) => {
+      if (task.id !== id) return task
+      replaced ??= Object.fromEntries(
+        Object.keys(fields).map((key) => [key, task[key as keyof CachedTask]]),
+      ) as Partial<CachedTask>
+      return { ...task, ...fields }
+    }),
+  )
+  return replaced ?? {}
+}
+
 /**
  * Task fields returned by the create and update mutations. Selected through a
  * fragment so both mutations stay in sync when a field is added.

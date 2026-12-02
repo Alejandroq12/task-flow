@@ -7,7 +7,10 @@ import { NotificationsContext } from '@/components/ui/notifications-context'
 import { taskKeys } from '@/features/tasks/queries'
 import { saveErrorHint, useTaskMutation } from '@/features/tasks/use-task-mutation'
 
-function setup(mutationFn: (input: string) => Promise<string>) {
+function setup(
+  mutationFn: (input: string) => Promise<string>,
+  optimisticUpdate?: (input: string) => () => void,
+) {
   const queryClient = new QueryClient()
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
   const notify = vi.fn()
@@ -30,6 +33,7 @@ function setup(mutationFn: (input: string) => Promise<string>) {
         errorMessage: 'Failed.',
         onClose,
         onSuccess,
+        optimisticUpdate,
       }),
     { wrapper },
   )
@@ -137,6 +141,83 @@ describe('useTaskMutation', () => {
     expect(onSuccess).toHaveBeenCalledWith('saved task')
     expect(onClose).not.toHaveBeenCalled()
     queryClient.unmount()
+  })
+
+  it('applies the optimistic update before sending and keeps it on success', async () => {
+    const rollback = vi.fn()
+    const optimisticUpdate = vi.fn(() => rollback)
+    const mutationFn = vi.fn((input: string) => {
+      expect(optimisticUpdate).toHaveBeenCalledWith(input)
+      return Promise.resolve(`saved ${input}`)
+    })
+    const { result } = setup(mutationFn, optimisticUpdate)
+    act(() => {
+      result.current.mutate('task')
+    })
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true)
+    })
+    expect(mutationFn).toHaveBeenCalledOnce()
+    expect(rollback).not.toHaveBeenCalled()
+  })
+
+  it('undoes the optimistic update when the save fails', async () => {
+    const rollback = vi.fn()
+    const { result, notify } = setup(
+      () => Promise.reject(new Error('network down')),
+      () => rollback,
+    )
+    act(() => {
+      result.current.mutate('task')
+    })
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true)
+    })
+    expect(rollback).toHaveBeenCalledOnce()
+    expect(notify).toHaveBeenCalledWith('Failed.', 'error')
+  })
+
+  it('cancels a task refetch in flight so it cannot overwrite the optimistic update', async () => {
+    const optimisticUpdate = vi.fn(() => vi.fn())
+    const { result, queryClient } = setup(() => Promise.resolve('ok'), optimisticUpdate)
+    const cancel = vi.spyOn(queryClient, 'cancelQueries')
+    act(() => {
+      result.current.mutate('task')
+    })
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true)
+    })
+    expect(cancel).toHaveBeenCalledWith({ queryKey: taskKeys.all })
+    const [cancelOrder] = cancel.mock.invocationCallOrder
+    const [updateOrder] = optimisticUpdate.mock.invocationCallOrder
+    expect(cancelOrder).toBeLessThan(updateOrder ?? 0)
+  })
+
+  it('leaves the cached lists alone without an optimistic update', async () => {
+    const { result, queryClient } = setup(() => Promise.resolve('ok'))
+    const cancel = vi.spyOn(queryClient, 'cancelQueries')
+    act(() => {
+      result.current.mutate('task')
+    })
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true)
+    })
+    expect(cancel).not.toHaveBeenCalled()
+  })
+
+  it('shows the optimistic update while the save waits offline', async () => {
+    const optimisticUpdate = vi.fn(() => vi.fn())
+    onlineManager.setOnline(false)
+    const mutationFn = vi.fn(() => Promise.resolve('ok'))
+    const { result } = setup(mutationFn, optimisticUpdate)
+    act(() => {
+      result.current.mutate('task')
+    })
+    await waitFor(() => {
+      expect(optimisticUpdate).toHaveBeenCalledWith('task')
+    })
+    expect(result.current.isPaused).toBe(true)
+    expect(mutationFn).not.toHaveBeenCalled()
   })
 
   it('builds the messages from the input when given functions', async () => {
