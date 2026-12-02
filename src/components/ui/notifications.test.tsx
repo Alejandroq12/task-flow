@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { NotificationsProvider } from '@/components/ui/notifications'
@@ -272,5 +272,41 @@ describe('notification hooks', () => {
     }
     expect(() => render(<Orphan />)).toThrow(/NotificationsProvider/)
     vi.restoreAllMocks()
+  })
+
+  it('hand out the same functions as notifications come in', () => {
+    // Callers list them as effect and callback dependencies.
+    const seen: unknown[][] = []
+    function Probe() {
+      const notify = useNotify()
+      const { markAllRead, clearAll } = useNotifications()
+      useEffect(() => {
+        seen.push([notify, markAllRead, clearAll])
+      })
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            notify('Saved.', 'success')
+          }}
+        >
+          send
+        </button>
+      )
+    }
+    render(
+      <NotificationsProvider>
+        <Probe />
+      </NotificationsProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'send' }))
+    fireEvent.click(screen.getByRole('button', { name: 'send' }))
+    expect(seen.length).toBeGreaterThan(1)
+    const [first] = seen
+    for (const functions of seen) {
+      functions.forEach((fn, index) => {
+        expect(fn).toBe(first?.[index])
+      })
+    }
   })
 })
