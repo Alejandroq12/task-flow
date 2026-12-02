@@ -22,10 +22,15 @@ function loggedEvents(): Record<string, unknown>[] {
 
 function appRequest(
   body: unknown = { query: usersQuery },
-  { headers = {}, method = 'POST' }: { headers?: Record<string, string>; method?: string } = {},
+  {
+    headers = {},
+    method = 'POST',
+    signal,
+  }: { headers?: Record<string, string>; method?: string; signal?: AbortSignal } = {},
 ) {
   return new Request('https://taskflow.example/graphql', {
     method,
+    signal,
     headers: {
       origin: 'https://taskflow.example',
       host: 'taskflow.example',
@@ -158,6 +163,29 @@ describe('proxyGraphqlRequest', () => {
     const response = await proxyGraphqlRequest(appRequest(), config)
     expect(response.status).toBe(502)
     expect(await errorMessage(response)).toMatch(/did not respond in time/i)
+  })
+
+  it('passes a signal that aborts when the browser disconnects', async () => {
+    const controller = new AbortController()
+    await proxyGraphqlRequest(appRequest(undefined, { signal: controller.signal }), config)
+    const signal = fetchMock.mock.lastCall?.[1]?.signal
+    expect(signal?.aborted).toBe(false)
+    controller.abort()
+    expect(signal?.aborted).toBe(true)
+  })
+
+  it('does not report a client disconnect as an upstream failure', async () => {
+    const controller = new AbortController()
+    fetchMock.mockImplementation(() => {
+      controller.abort()
+      return Promise.reject(new DOMException('aborted', 'AbortError'))
+    })
+    const response = await proxyGraphqlRequest(
+      appRequest(undefined, { signal: controller.signal }),
+      config,
+    )
+    expect(response.status).toBe(499)
+    expect(loggedEvents()).toEqual([])
   })
 
   it('answers 502 when the upstream returns something other than JSON', async () => {

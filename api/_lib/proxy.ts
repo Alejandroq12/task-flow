@@ -144,7 +144,9 @@ export async function proxyGraphqlRequest(
       // Re-serialize instead of relaying the raw text, so only the validated
       // fields (no `extensions`, no extra keys) ever reach the upstream API.
       body: JSON.stringify(graphqlRequest),
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      // Also stop when the browser goes away (tab closed, query cancelled):
+      // nobody is left to read the answer, so don't keep the function busy.
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)]),
     })
     // A gateway or CDN in front of the API can answer with an HTML error page;
     // relaying it would surface as a cryptic JSON parse error in the client.
@@ -182,6 +184,10 @@ export async function proxyGraphqlRequest(
   } catch (error) {
     // Network, DNS, TLS, or timeout failure: there is no upstream response to
     // relay, so answer in GraphQL shape for the client to surface the message.
+    if (request.signal.aborted) {
+      // The client disconnected; that is not an upstream failure worth an alert.
+      return graphqlError('The request was cancelled.', 499)
+    }
     const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
     // The client only sees a generic message; keep the cause in the server logs.
     logEvent('error', 'upstream_failed', {
