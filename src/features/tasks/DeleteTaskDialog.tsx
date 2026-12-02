@@ -74,8 +74,8 @@ export function DeleteTaskDialog({ task, onClose }: { task: ApiTask; onClose: ()
             role="status"
             className="w-full rounded bg-tertiary-4/10 px-4 py-2 text-body-m text-tertiary-4"
           >
-            You are offline. The task will be deleted once the connection returns, even if you
-            close this dialog.
+            You are offline. The task will be deleted once the connection returns, even if you close
+            this dialog.
           </p>
         )}
         {deleteTask.isError && (

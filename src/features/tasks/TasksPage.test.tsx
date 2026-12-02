@@ -97,7 +97,10 @@ describe('TasksPage', () => {
     act(() => {
       onlineManager.setOnline(false)
       // A save made offline, as a dialog would, then left queued.
-      void queryClient.getMutationCache().build(queryClient, { mutationFn: save }).execute(undefined)
+      void queryClient
+        .getMutationCache()
+        .build(queryClient, { mutationFn: save })
+        .execute(undefined)
     })
     await vi.waitFor(() => {
       expect(blocksUnload()).toBe(true)

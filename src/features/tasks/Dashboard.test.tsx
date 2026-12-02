@@ -215,16 +215,13 @@ describe('Dashboard', () => {
 
       await user.click(await screen.findByRole('button', { name: 'Task options for Slack' }))
       await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
-      const title = within(screen.getByRole('dialog', { name: 'Edit task' })).getByRole(
-        'textbox',
-        { name: 'Task name' },
-      )
+      const title = within(screen.getByRole('dialog', { name: 'Edit task' })).getByRole('textbox', {
+        name: 'Task name',
+      })
       await user.clear(title)
       await user.type(title, 'Slack v2{Enter}')
 
-      expect(
-        await screen.findByRole('heading', { level: 3, name: 'Slack v2' }),
-      ).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { level: 3, name: 'Slack v2' })).toBeInTheDocument()
       expect(screen.queryByRole('dialog', { name: 'Edit task' })).not.toBeInTheDocument()
       expect(screen.getByText('Task “Slack v2” updated.')).toBeInTheDocument()
       // Back on the options button of the same card, not on <body>.
