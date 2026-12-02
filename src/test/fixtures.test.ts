@@ -33,6 +33,8 @@ describe('makeFixtureTasks', () => {
   })
 
   it('applies changes to the tasks they name and leaves the rest alone', () => {
+    // Due dates are read from the clock; freeze it so two calls agree.
+    vi.useFakeTimers({ toFake: ['Date'] })
     const tasks = makeFixtureTasks({ Twitter: { status: 'CANCELLED' }, Tesla: { tags: [] } })
     const byName = new Map(tasks.map((task) => [task.name, task]))
     expect(byName.get('Twitter')?.status).toBe('CANCELLED')
