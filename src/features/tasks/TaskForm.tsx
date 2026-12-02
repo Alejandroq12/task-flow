@@ -36,7 +36,12 @@ interface TaskFormProps {
   isPending: boolean
   /** The last save failed. */
   isError: boolean
+  /** Called with valid values; a blocked submit lists the problems instead. */
   onSubmit: (values: TaskFormSubmitValues) => void
+  /**
+   * Called when the user leaves the form. With unsaved edits the form first
+   * asks to discard them, and it never calls this while `isPending`.
+   */
   onClose: () => void
 }
 
