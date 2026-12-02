@@ -323,7 +323,9 @@ export async function proxyGraphqlRequest(
       request,
       403,
       'operation_not_allowed',
-      'This operation is not allowed through the proxy.',
+      // From the app itself this means its bundle is older than the server's
+      // allowlist, which a reload fixes; say so, since the UI shows this text.
+      'This request is not one the app supports. If the app was just updated, reload the page.',
       // The name the caller claims, unverified: after a deploy, a tab still
       // running the old bundle sends documents the new allowlist lacks, and
       // the name tells that apart from a probe.

@@ -260,6 +260,11 @@ describe('proxyGraphqlRequest', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('tells a user on an outdated tab to reload', async () => {
+    const response = await proxyGraphqlRequest(appRequest({ query: '{ users { email } }' }), config)
+    expect(await errorMessage(response)).toMatch(/reload the page/i)
+  })
+
   it('logs the operation name a refused document claimed', async () => {
     // Asks for a field the app's own Users query does not.
     const request = appRequest({
