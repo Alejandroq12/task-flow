@@ -3,7 +3,7 @@ import { tasksQueryOptions } from '@/features/tasks/queries'
 import { TaskBoard } from '@/features/tasks/TaskBoard'
 import { TaskList } from '@/features/tasks/TaskList'
 import { QueryErrorAlert } from '@/components/ui/QueryErrorAlert'
-import { groupTasksByStatus } from '@/features/tasks/task-display'
+import { groupTasksByStatus, STATUS_COLUMNS } from '@/features/tasks/task-display'
 import type { BoardLayout } from '@/components/layout/view-layout'
 import type { FilterTaskInput } from '@/graphql/generated/graphql'
 
@@ -15,8 +15,8 @@ function TasksSkeleton({ layout }: { layout: BoardLayout }) {
       </p>
       {layout === 'grid' ? (
         <div aria-hidden="true" className="flex min-h-0 flex-1 gap-4 overflow-x-auto lg:gap-8">
-          {Array.from({ length: 5 }, (_, column) => (
-            <div key={column} className="flex w-85 shrink-0 flex-col gap-4 lg:w-87">
+          {STATUS_COLUMNS.map(({ status }) => (
+            <div key={status} className="flex w-85 shrink-0 flex-col gap-4 lg:w-87">
               <div className="h-8 w-40 animate-pulse rounded bg-neutral-4" />
               <div className="h-44 animate-pulse rounded-lg bg-neutral-4" />
               <div className="h-44 animate-pulse rounded-lg bg-neutral-4" />
