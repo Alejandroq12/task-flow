@@ -125,6 +125,8 @@ export function FilterBar() {
   const due = parseDueParam(searchParams)
   const owner = parseOwnerParam(searchParams)
   const ownerName = users.data?.users.find((user) => user.id === owner)?.fullName
+  // An owner id from an old link may belong to a user who no longer exists.
+  const ownerLabel = ownerName ?? (owner !== null && users.isSuccess ? 'Unknown owner' : 'Owner')
 
   const toggleTag = (tag: TaskTag) => {
     const next = selectedTags.includes(tag)
@@ -274,7 +276,7 @@ export function FilterBar() {
       </FilterChip>
       <FilterChip
         name="Owner"
-        label={ownerName ?? 'Owner'}
+        label={ownerLabel}
         active={owner !== null}
         expanded={openMenu === 'owner'}
         onToggle={() => {
