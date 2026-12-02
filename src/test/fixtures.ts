@@ -89,6 +89,11 @@ interface MockedClient {
   request: ReturnType<typeof vi.fn<GraphqlRequest>>
 }
 
+/**
+ * The mocked `graphqlClient.request`, typed as a `vi.fn` so tests can stub
+ * and inspect it. Despite the name it receives every operation (profile,
+ * users, mutations), not only the tasks query.
+ */
 export function tasksRequestMock() {
   return (graphqlClient as unknown as MockedClient).request
 }
