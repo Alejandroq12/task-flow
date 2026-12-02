@@ -12,7 +12,8 @@ if (!URL.canParse(process.env.API_URL)) {
 }
 
 const { protocol, hostname } = new URL(process.env.API_URL)
-if (protocol !== 'https:' && hostname !== 'localhost' && hostname !== '127.0.0.1') {
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
+if (protocol !== 'https:' && !LOOPBACK_HOSTS.has(hostname)) {
   throw new Error('API_URL must use https — codegen sends the Bearer token with introspection.')
 }
 
