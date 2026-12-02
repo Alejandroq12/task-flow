@@ -36,6 +36,26 @@ import type { TaskTag } from '@/graphql/generated/graphql'
  */
 type MenuName = Exclude<FilterParamKey, 'q'> | 'sort'
 
+/** Each chip's visible name, also used to word what its × button did. */
+const MENU_NAMES: Record<MenuName, string> = {
+  status: 'Status',
+  estimate: 'Estimate',
+  tags: 'Tags',
+  due: 'Due date',
+  owner: 'Owner',
+  sort: 'Sort',
+}
+
+/**
+ * A spoken confirmation for a button that vanishes as it acts ("Clear
+ * filters", a chip's ×), so focus alone would not tell what happened.
+ */
+interface Announcement {
+  text: string
+  /** The filter count it describes; once the count differs it is stale. */
+  filters: number
+}
+
 /** Status filter choices, in board column order. */
 const STATUSES = STATUS_COLUMNS.map((column) => column.status)
 
@@ -48,16 +68,30 @@ const writeParam = (params: URLSearchParams, key: MenuName, value: string | null
 export function FilterBar() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [openMenu, setOpenMenu] = useState<MenuName | null>(null)
-  // Spoken confirmation of "Clear filters", whose button vanishes as it acts.
-  const [announcement, setAnnouncement] = useState('')
+  const [announcement, setAnnouncement] = useState<Announcement | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const clearFilters = useClearTaskFilters()
+
+  const status = parseStatusParam(searchParams)
+  const estimate = parseEstimateParam(searchParams)
+  const selectedTags = parseTagsParam(searchParams)
+  const due = parseDueParam(searchParams)
+  const owner = parseOwnerParam(searchParams)
+  const sort = parseSortParam(searchParams)
+  const activeFilters = countActiveFilters(searchParams)
+  // Users are only needed to name the selected owner or to fill the owner
+  // panel, so most page loads skip the request entirely.
+  const users = useQuery({
+    ...usersQueryOptions,
+    enabled: owner !== null || openMenu === 'owner',
+  })
+  const ownerLabel = ownerChipLabel(owner, users.data?.users, users.isError)
 
   // Filters replace the current history entry so Back leaves the page instead
   // of stepping through every chip click.
   const updateParams = (mutate: (params: URLSearchParams) => void) => {
     // Any later change makes the last confirmation stale.
-    setAnnouncement('')
+    setAnnouncement(null)
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current)
@@ -89,10 +123,17 @@ export function FilterBar() {
       params.delete(key)
     })
     setOpenMenu(null)
+    // Focus stays on the chip, whose new label is not re-read on its own.
+    setAnnouncement(
+      key === 'sort'
+        ? { text: 'Sort order reset', filters: activeFilters }
+        : { text: `${MENU_NAMES[key]} filter removed`, filters: activeFilters - 1 },
+    )
   }
 
   /** The open/close and remove wiring every chip shares, keyed by its param. */
   const menuProps = (menu: MenuName) => ({
+    name: MENU_NAMES[menu],
     expanded: openMenu === menu,
     onToggle: () => {
       setOpenMenu((current) => (current === menu ? null : menu))
@@ -104,21 +145,6 @@ export function FilterBar() {
       clearFilter(menu)
     },
   })
-
-  const status = parseStatusParam(searchParams)
-  const estimate = parseEstimateParam(searchParams)
-  const selectedTags = parseTagsParam(searchParams)
-  const due = parseDueParam(searchParams)
-  const owner = parseOwnerParam(searchParams)
-  const sort = parseSortParam(searchParams)
-  const activeFilters = countActiveFilters(searchParams)
-  // Users are only needed to name the selected owner or to fill the owner
-  // panel, so most page loads skip the request entirely.
-  const users = useQuery({
-    ...usersQueryOptions,
-    enabled: owner !== null || openMenu === 'owner',
-  })
-  const ownerLabel = ownerChipLabel(owner, users.data?.users, users.isError)
 
   const toggleTag = (tag: TaskTag) => {
     // Read the tags from the params being written so the toggle is applied to
@@ -136,7 +162,7 @@ export function FilterBar() {
   const clearAll = () => {
     clearFilters()
     setOpenMenu(null)
-    setAnnouncement('Filters cleared')
+    setAnnouncement({ text: 'Filters cleared', filters: 0 })
     // The button removes itself once nothing is filtered; keep keyboard focus
     // in the filter bar instead of letting it fall back to the page.
     rootRef.current?.querySelector<HTMLElement>('button[aria-expanded]')?.focus()
@@ -179,7 +205,6 @@ export function FilterBar() {
         />
       )}
       <FilterChip
-        name="Status"
         label={status !== null ? statusTitle(status) : 'Status'}
         active={status !== null}
         {...menuProps('status')}
@@ -196,7 +221,6 @@ export function FilterBar() {
         </MenuPanel>
       </FilterChip>
       <FilterChip
-        name="Estimate"
         label={estimate !== null ? pointsLabel(estimate) : 'Estimate'}
         active={estimate !== null}
         {...menuProps('estimate')}
@@ -213,7 +237,6 @@ export function FilterBar() {
         </MenuPanel>
       </FilterChip>
       <FilterChip
-        name="Tags"
         label={tagsChipLabel(selectedTags)}
         active={selectedTags.length > 0}
         {...menuProps('tags')}
@@ -233,7 +256,6 @@ export function FilterBar() {
         </MenuPanel>
       </FilterChip>
       <FilterChip
-        name="Due date"
         label={due !== null ? dueChipLabel(due) : 'Due date'}
         active={due !== null}
         popup="dialog"
@@ -248,7 +270,6 @@ export function FilterBar() {
         />
       </FilterChip>
       <FilterChip
-        name="Owner"
         label={ownerLabel}
         active={owner !== null}
         {...menuProps('owner')}
@@ -264,7 +285,6 @@ export function FilterBar() {
         </MenuPanel>
       </FilterChip>
       <FilterChip
-        name="Sort"
         label={sort !== null ? TASK_SORT_LABELS[sort] : 'Sort'}
         active={sort !== null}
         {...menuProps('sort')}
@@ -291,11 +311,10 @@ export function FilterBar() {
           Clear filters ({activeFilters})
         </button>
       )}
-      {/* Focus lands on the Status chip, which says nothing about the other
-          filters. Emptied while a filter is back (say from the header search)
-          so the next clear is announced again. */}
+      {/* Emptied once the filters change again, including from the header
+          search, which bypasses updateParams, so a repeat is announced anew. */}
       <p aria-live="polite" className="sr-only">
-        {activeFilters === 0 ? announcement : ''}
+        {announcement?.filters === activeFilters ? announcement.text : ''}
       </p>
     </div>
   )

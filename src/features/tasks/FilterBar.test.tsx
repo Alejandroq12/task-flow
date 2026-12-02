@@ -365,6 +365,26 @@ describe('FilterBar removing filters', () => {
     expect(screen.queryByText('Filters cleared')).not.toBeInTheDocument()
   })
 
+  it('confirms each single removal to screen readers', async () => {
+    const user = renderBar('/?status=DONE&estimate=ONE')
+    await user.click(screen.getByRole('button', { name: 'Remove status filter' }))
+    expect(screen.getByText('Status filter removed')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Remove estimate filter' }))
+    expect(screen.getByText('Estimate filter removed')).toBeInTheDocument()
+    expect(screen.queryByText('Status filter removed')).not.toBeInTheDocument()
+  })
+
+  it('confirms a sort reset, and drops the confirmation once a filter changes', async () => {
+    const user = renderBar('/?sort=due')
+    await user.click(screen.getByRole('button', { name: 'Reset sort order' }))
+    expect(screen.getByText('Sort order reset')).toBeInTheDocument()
+
+    await user.click(chip('Status'))
+    await user.click(within(panel('Status')).getByRole('button', { name: 'Done' }))
+    expect(screen.queryByText('Sort order reset')).not.toBeInTheDocument()
+  })
+
   it('offers Clear filters for a search alone', () => {
     renderBar('/?q=slack')
     expect(screen.getByRole('button', { name: 'Clear filters (1)' })).toBeInTheDocument()
