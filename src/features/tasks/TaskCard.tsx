@@ -56,16 +56,18 @@ export function TaskCard({ task }: { task: ApiTask }) {
           <time dateTime={task.dueDate}>{due.label}</time>
         </span>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {task.tags.map((tag) => (
-          <span
-            key={tag}
-            className={`rounded px-4 py-1 text-body-m font-semibold whitespace-nowrap ${tagToneClasses[TAG_META[tag].tone]}`}
-          >
-            {TAG_META[tag].label}
-          </span>
-        ))}
-      </div>
+      {task.tags.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {task.tags.map((tag) => (
+            <span
+              key={tag}
+              className={`rounded px-4 py-1 text-body-m font-semibold whitespace-nowrap ${tagToneClasses[TAG_META[tag].tone]}`}
+            >
+              {TAG_META[tag].label}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="flex items-center">
         <img
           className="size-8 rounded-full"
