@@ -4,6 +4,7 @@ import { NavLink, useSearchParams } from 'react-router'
 import avatarUrl from '@/assets/avatar.png'
 import { SearchIcon } from '@/components/ui/icons'
 import { NotificationsBell } from '@/components/layout/NotificationsBell'
+import { isDesktopViewport } from '@/components/layout/breakpoints'
 import { avatarSrc } from '@/lib/avatar'
 import { useProfile } from '@/lib/profile'
 
@@ -128,7 +129,11 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
             setQuery(event.target.value)
           }}
           onKeyDown={(event) => {
-            if (event.key === 'Escape' && mobileSearchOpen) closeMobileSearch()
+            // From lg up the field is always shown and the toggle is hidden, so
+            // there is nothing to collapse and nowhere to send focus.
+            if (event.key === 'Escape' && mobileSearchOpen && !isDesktopViewport()) {
+              closeMobileSearch()
+            }
           }}
           className={`${mobileSearchOpen ? 'block' : 'hidden'} min-w-0 flex-1 bg-transparent text-body-m text-neutral-1 placeholder:text-neutral-2 lg:block`}
         />

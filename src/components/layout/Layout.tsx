@@ -3,10 +3,8 @@ import { Outlet, useLocation } from 'react-router'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Header } from '@/components/layout/Header'
+import { DESKTOP_MEDIA_QUERY } from '@/components/layout/breakpoints'
 import type { BoardLayout, ViewLayoutContext } from '@/components/layout/view-layout'
-
-/** Tailwind's `lg` breakpoint, where the sidebar becomes a static column. */
-const DESKTOP_MEDIA_QUERY = '(min-width: 64rem)'
 
 export function Layout() {
   const location = useLocation()

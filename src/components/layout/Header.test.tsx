@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
@@ -15,6 +15,18 @@ beforeEach(() => {
   tasksRequestMock().mockReset()
   tasksRequestMock().mockResolvedValue({ profile: makeFixtureProfile() })
 })
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+/** Makes every media query match, as on a desktop-width viewport. */
+function stubDesktopViewport() {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({ matches: true })),
+  )
+}
 
 function LocationProbe() {
   return <output data-testid="search">{useLocation().search}</output>
@@ -73,6 +85,17 @@ describe('Header search', () => {
     const toggle = screen.getByRole('button', { name: /open search/i })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(toggle).toHaveFocus()
+  })
+
+  it('leaves focus in the always-visible field on Escape at desktop width', async () => {
+    const user = userEvent.setup()
+    stubDesktopViewport()
+    renderHeader('/?q=slack')
+    searchField().focus()
+    await user.keyboard('{Escape}')
+
+    expect(searchField()).toHaveFocus()
+    expect(searchField()).toHaveValue('slack')
   })
 
   it('starts expanded with the current query when ?q= is set', () => {
