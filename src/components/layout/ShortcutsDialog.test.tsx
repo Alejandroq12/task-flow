@@ -14,11 +14,21 @@ function renderDialog(onClose = vi.fn()) {
 }
 
 describe('ShortcutsDialog', () => {
-  it('lists every shortcut with its key', () => {
+  it('lists every shortcut as a key paired with what it does', () => {
     const { dialog } = renderDialog()
     const keys = [...dialog.querySelectorAll('kbd')].map((key) => key.textContent)
     expect(keys).toEqual(['/', 'N', '?', 'Esc'])
-    expect(within(dialog).getByText('Focus search')).toBeInTheDocument()
+
+    // A description list, so each key is read out with its description.
+    const terms = within(dialog).getAllByRole('term')
+    const definitions = within(dialog).getAllByRole('definition')
+    expect(terms.map((term) => term.textContent)).toEqual(keys)
+    expect(definitions.map((definition) => definition.textContent)).toEqual([
+      'Focus search',
+      'Add a task (Dashboard and My Task)',
+      'Show keyboard shortcuts',
+      'Close a dialog, menu or panel',
+    ])
   })
 
   it('is modal and starts on the Close button', () => {
@@ -37,5 +47,4 @@ describe('ShortcutsDialog', () => {
 
     expect(onClose).toHaveBeenCalledTimes(3)
   })
-
 })
