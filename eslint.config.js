@@ -96,6 +96,25 @@ export default defineConfig(
     },
   })),
   {
+    // Test helpers and test libraries pull vitest and jsdom-only code into the
+    // bundle. A separate rule name, so the boundary options above stay intact.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(@/test(/|$)|vitest$|@testing-library/)',
+              message: 'App code must not import test helpers or test libraries.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Plain JS (this config file) is not type-aware; keep the core rules.
     extends: [js.configs.recommended],
     files: ['**/*.js'],
