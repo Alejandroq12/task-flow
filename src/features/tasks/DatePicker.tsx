@@ -110,7 +110,9 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
           <NavButton label="Previous year" delta={-12} Icon={ChevronsLeftIcon} onNav={moveView} />
           <NavButton label="Previous month" delta={-1} Icon={ChevronLeftIcon} onNav={moveView} />
         </div>
-        <span className="text-picker font-semibold text-neutral-1">{monthLabel}</span>
+        <span aria-live="polite" className="text-picker font-semibold text-neutral-1">
+          {monthLabel}
+        </span>
         <div className="flex items-center gap-1">
           <NavButton label="Next month" delta={1} Icon={ChevronRightIcon} onNav={moveView} />
           <NavButton label="Next year" delta={12} Icon={ChevronsRightIcon} onNav={moveView} />
@@ -220,7 +222,10 @@ export function DatePickerDialog({ value, onCancel, onConfirm }: DatePickerDialo
           >
             <ChevronThinRightIcon className="size-6 rotate-180" />
           </button>
-          <span className="flex-1 px-3 py-2 text-center text-body-s leading-6 font-bold text-neutral-2">
+          <span
+            aria-live="polite"
+            className="flex-1 px-3 py-2 text-center text-body-s leading-6 font-bold text-neutral-2"
+          >
             {monthLabel}
           </span>
           <button
