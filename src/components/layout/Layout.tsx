@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { Sidebar } from '@/components/layout/Sidebar'
@@ -16,6 +16,9 @@ export function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [layout, setLayout] = useState<BoardLayout>('grid')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  // Stable unless the layout changes, so opening the drawer or the shortcuts
+  // dialog does not re-render every page that reads the outlet context.
+  const outletContext = useMemo<ViewLayoutContext>(() => ({ layout, setLayout }), [layout])
   const mainRef = useRef<HTMLElement>(null)
   const routeAnnouncerRef = useRef<HTMLParagraphElement>(null)
   const announcedPathRef = useRef(location.pathname)
@@ -115,7 +118,7 @@ export function Layout() {
           className="flex-1 overflow-y-auto p-4 focus:outline-none lg:p-0 lg:pt-8"
         >
           <ErrorBoundary key={location.pathname}>
-            <Outlet context={{ layout, setLayout } satisfies ViewLayoutContext} />
+            <Outlet context={outletContext} />
           </ErrorBoundary>
         </main>
       </div>
