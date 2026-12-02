@@ -89,6 +89,14 @@ describe('TaskForm', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
+  it('names the title after the text it shows', () => {
+    renderForm()
+    // Speech-input users say the visible words; they must be in the name.
+    expect(screen.getByRole('textbox', { name: 'Task name' })).toBe(
+      screen.getByPlaceholderText('Task Name'),
+    )
+  })
+
   it('submits the filled-in values', async () => {
     const { onSubmit, user } = renderForm()
 
