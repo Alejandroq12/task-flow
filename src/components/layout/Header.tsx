@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { NavLink, useLocation, useSearchParams } from 'react-router'
+import {
+  NavLink,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+  type NavigateFunction,
+  type SetURLSearchParams,
+} from 'react-router'
 import avatarUrl from '@/assets/avatar.png'
 import { SearchIcon } from '@/components/ui/icons'
 import { NotificationsBell } from '@/components/layout/NotificationsBell'
@@ -15,12 +22,34 @@ const SEARCH_DEBOUNCE_MS = 300
 /** Key that jumps to the search field from anywhere on the page. */
 const SEARCH_SHORTCUT_KEY = '/'
 
+/** Pages whose task board filters by `?q=`. */
+const SEARCHABLE_PATHS: ReadonlySet<string> = new Set(['/', '/my-task'])
+
 /** Returns a copy of `params` with `q` set to `query`, or removed when empty. */
 function withSearchQuery(params: URLSearchParams, query: string): URLSearchParams {
   const next = new URLSearchParams(params)
   if (query === '') next.delete('q')
   else next.set('q', query)
   return next
+}
+
+/**
+ * Writes `query` to the current page's `?q=`. A page with no board to filter
+ * (Settings, Page not found) would swallow the search, so from there it opens
+ * the Dashboard's results instead, as a new history entry Back can undo.
+ */
+function commitSearch(
+  query: string,
+  pathname: string,
+  setSearchParams: SetURLSearchParams,
+  navigate: NavigateFunction,
+): void {
+  if (query === '' || SEARCHABLE_PATHS.has(pathname)) {
+    setSearchParams((current) => withSearchQuery(current, query), { replace: true })
+  } else {
+    const search = withSearchQuery(new URLSearchParams(), query).toString()
+    void navigate({ pathname: '/', search: `?${search}` })
+  }
 }
 
 /** Avatar image that falls back to the bundled placeholder if `src` fails to load. */
@@ -49,6 +78,7 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
   // profile loads, or when the user has no avatar.
   const userAvatarUrl = avatarSrc(profile.data?.profile.avatar) ?? avatarUrl
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const urlQuery = searchParams.get('q') ?? ''
   const [query, setQuery] = useState(urlQuery)
@@ -61,9 +91,7 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
 
   /** Writes `value` to `?q=` right away, skipping the debounce. */
   const applySearchNow = (value: string) => {
-    if (value !== urlQuery) {
-      setSearchParams((current) => withSearchQuery(current, value), { replace: true })
-    }
+    if (value !== urlQuery) commitSearch(value, pathname, setSearchParams, navigate)
   }
 
   const openMobileSearch = () => {
@@ -94,12 +122,12 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
     const trimmed = query.trim()
     if (trimmed === urlQuery) return
     const handle = setTimeout(() => {
-      setSearchParams((current) => withSearchQuery(current, trimmed), { replace: true })
+      commitSearch(trimmed, pathname, setSearchParams, navigate)
     }, SEARCH_DEBOUNCE_MS)
     return () => {
       clearTimeout(handle)
     }
-  }, [query, urlQuery, setSearchParams])
+  }, [query, urlQuery, pathname, setSearchParams, navigate])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

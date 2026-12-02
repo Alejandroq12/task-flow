@@ -156,6 +156,38 @@ describe('Header search', () => {
     expect(urlSearch()).toBe('')
   })
 
+  it('opens the Dashboard with the search from a page without a board', async () => {
+    const user = userEvent.setup()
+    const router = renderHeader('/settings')
+    await user.type(searchField(), 'slack')
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/')
+    })
+    expect(urlSearch()).toBe('?q=slack')
+    expect(searchField()).toHaveValue('slack')
+    expect(searchField()).toHaveFocus()
+
+    // A new entry, so Back returns to the page the search started from.
+    await act(async () => {
+      await router.navigate(-1)
+    })
+    expect(router.state.location.pathname).toBe('/settings')
+  })
+
+  it('opens the Dashboard at once on Enter from a page without a board', async () => {
+    const user = userEvent.setup()
+    const router = renderHeader('/settings')
+    await user.type(searchField(), ' slack {Enter}')
+    // A timeout inside the debounce, so only Enter can have navigated.
+    await waitFor(
+      () => {
+        expect(router.state.location.pathname).toBe('/')
+      },
+      { timeout: 200 },
+    )
+    expect(urlSearch()).toBe('?q=slack')
+  })
+
   it('flags an active filter on the collapsed toggle', async () => {
     const user = userEvent.setup()
     renderHeader('/?q=slack')
