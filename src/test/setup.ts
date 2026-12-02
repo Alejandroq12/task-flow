@@ -40,5 +40,9 @@ afterEach(() => {
     // Pages title the tab and the layout announces that title after a
     // navigation; a title left by one test would read as the next one's.
     document.title = ''
+    // The in-memory routers leave the page URL alone, but a followed link, a
+    // hash change or a pushState in one test would otherwise be the address
+    // the next test starts from.
+    window.history.replaceState(null, '', '/')
   }
 })
