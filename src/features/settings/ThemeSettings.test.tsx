@@ -1,8 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ThemeSettings } from '@/features/settings/ThemeSettings'
-import { setThemePreference } from '@/lib/theme'
+import { setThemePreference, watchTheme } from '@/lib/theme'
 
 beforeEach(() => {
   // The preference lives in module state; start every test from the default.
@@ -11,8 +11,31 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.unstubAllGlobals()
   delete document.documentElement.dataset.theme
 })
+
+/** Stands in for `matchMedia('(prefers-color-scheme: dark)')`; flip it with the returned function. */
+function mockColorScheme(prefersDark: boolean) {
+  const listeners = new Set<() => void>()
+  const media = {
+    matches: prefersDark,
+    addEventListener: (_type: string, listener: () => void) => {
+      listeners.add(listener)
+    },
+    removeEventListener: (_type: string, listener: () => void) => {
+      listeners.delete(listener)
+    },
+  }
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => media),
+  )
+  return (nextPrefersDark: boolean) => {
+    media.matches = nextPrefersDark
+    for (const listener of listeners) listener()
+  }
+}
 
 describe('ThemeSettings', () => {
   it('offers the three themes with the saved one selected', () => {
@@ -55,6 +78,24 @@ describe('ThemeSettings', () => {
     await user.click(screen.getByRole('radio', { name: 'System' }))
     // jsdom has no matchMedia, so system falls back to dark.
     expect(group).toHaveAccessibleDescription(/\(dark right now\)/)
+  })
+
+  it('updates the system hint when the device switches scheme', async () => {
+    const user = userEvent.setup()
+    const setSystemScheme = mockColorScheme(true)
+    const stopWatching = watchTheme()
+    render(<ThemeSettings />)
+    await user.click(screen.getByRole('radio', { name: 'System' }))
+    const group = screen.getByRole('group', { name: 'Theme' })
+    expect(group).toHaveAccessibleDescription(/\(dark right now\)/)
+
+    act(() => {
+      setSystemScheme(false)
+    })
+
+    expect(group).toHaveAccessibleDescription(/\(light right now\)/)
+    expect(document.documentElement.dataset.theme).toBe('light')
+    stopWatching()
   })
 
   it('reflects a preference changed elsewhere', () => {
