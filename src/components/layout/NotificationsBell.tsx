@@ -69,6 +69,7 @@ export function NotificationsBell() {
                       item.tone === 'error' ? 'border-primary-4' : 'border-secondary-4'
                     }`}
                   >
+                    <span className="sr-only">{item.tone === 'error' ? 'Error: ' : 'Success: '}</span>
                     {item.message}
                   </li>
                 ))}
