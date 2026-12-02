@@ -11,8 +11,8 @@ export interface TaskMutationOptions<TData, TInput> {
   errorMessage: string
   /** Closes the modal or dialog that triggered the mutation. */
   onClose: () => void
-  /** Runs once every task list has refetched after a success. */
-  onRefetched?: (data: TData) => void
+  /** Runs after a success, before the form closes. */
+  onSuccess?: (data: TData) => void
 }
 
 /**
@@ -24,7 +24,7 @@ export function useTaskMutation<TData, TInput>({
   successMessage,
   errorMessage,
   onClose,
-  onRefetched,
+  onSuccess,
 }: TaskMutationOptions<TData, TInput>) {
   const queryClient = useQueryClient()
   const notify = useNotify()
@@ -32,11 +32,10 @@ export function useTaskMutation<TData, TInput>({
   return useMutation({
     mutationFn,
     onSuccess: (data) => {
+      onSuccess?.(data)
       notify(successMessage, 'success')
       onClose()
-      void queryClient.invalidateQueries({ queryKey: taskKeys.all }).then(() => {
-        onRefetched?.(data)
-      })
+      void queryClient.invalidateQueries({ queryKey: taskKeys.all })
     },
     onError: () => {
       notify(errorMessage, 'error')

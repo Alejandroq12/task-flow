@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import avatarUrl from '@/assets/avatar.png'
 import { avatarSrc } from '@/lib/avatar'
 import { AlarmIcon } from '@/features/tasks/icons'
@@ -9,6 +10,7 @@ import {
   type DueTone,
 } from '@/features/tasks/task-display'
 import { TaskActions } from '@/features/tasks/TaskActions'
+import { consumeScrollRequest } from '@/features/tasks/scroll-request'
 import type { ApiTask } from '@/features/tasks/types'
 
 const toneChip: Record<DueTone, string> = {
@@ -19,10 +21,18 @@ const toneChip: Record<DueTone, string> = {
 
 export function TaskCard({ task }: { task: ApiTask }) {
   const due = dueInfo(task.dueDate)
+  const cardRef = useRef<HTMLElement>(null)
+
+  // Bring a just-created task into view once its card renders.
+  useEffect(() => {
+    if (consumeScrollRequest(task.id)) {
+      cardRef.current?.scrollIntoView({ block: 'center' })
+    }
+  }, [task.id])
 
   return (
     <article
-      data-task-id={task.id}
+      ref={cardRef}
       className="flex animate-card-in flex-col gap-4 rounded-lg bg-neutral-4 p-4"
     >
       <div className="flex h-8 items-center gap-2">

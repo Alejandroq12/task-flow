@@ -2,21 +2,9 @@ import { graphqlClient } from '@/lib/graphql-client'
 import { CreateTaskDocument } from '@/features/tasks/queries'
 import { dueDateToIso } from '@/features/tasks/task-display'
 import { TaskForm } from '@/features/tasks/TaskForm'
+import { requestScrollToTask } from '@/features/tasks/scroll-request'
 import { useTaskMutation } from '@/features/tasks/use-task-mutation'
 import type { CreateTaskInput } from '@/graphql/generated/graphql'
-
-function scrollToTask(id: string, attempts = 10) {
-  const card = document.querySelector(`[data-task-id="${id}"]`)
-  if (card !== null) {
-    card.scrollIntoView({ block: 'center' })
-    return
-  }
-  if (attempts > 0) {
-    setTimeout(() => {
-      scrollToTask(id, attempts - 1)
-    }, 100)
-  }
-}
 
 export function CreateTaskModal({ onClose }: { onClose: () => void }) {
   const createTask = useTaskMutation({
@@ -24,8 +12,8 @@ export function CreateTaskModal({ onClose }: { onClose: () => void }) {
     successMessage: 'Task created.',
     errorMessage: 'The task could not be created.',
     onClose,
-    onRefetched: (data) => {
-      scrollToTask(data.createTask.id)
+    onSuccess: (data) => {
+      requestScrollToTask(data.createTask.id)
     },
   })
 
