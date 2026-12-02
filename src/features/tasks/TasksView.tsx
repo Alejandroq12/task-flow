@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { tasksQueryOptions } from '@/features/tasks/queries'
 import { TaskBoard } from '@/features/tasks/TaskBoard'
@@ -60,6 +61,11 @@ export function TasksView({ input = {}, layout = 'grid', filtered = false }: Tas
     placeholderData: keepPreviousData,
   })
 
+  // Structural sharing keeps `tasks` referentially stable across refetches
+  // that change nothing, so the columns are regrouped and re-sorted only when
+  // the tasks really change, not on every fetch-status re-render.
+  const columns = useMemo(() => (tasks === undefined ? [] : groupTasksByStatus(tasks)), [tasks])
+
   if (isPending) return <TasksSkeleton layout={layout} />
 
   const retry = () => {
@@ -77,8 +83,6 @@ export function TasksView({ input = {}, layout = 'grid', filtered = false }: Tas
       />
     )
   }
-
-  const columns = groupTasksByStatus(tasks)
 
   return (
     // While a new filter loads, the previous results stay visible but dimmed
