@@ -257,7 +257,7 @@ export function DatePicker({ value, onSelect }: DatePickerProps) {
             showMonthOf(today)
             onSelect(todayIso)
           }}
-          className="text-picker text-primary-4"
+          className="text-picker text-primary-3"
         >
           Today
         </button>
