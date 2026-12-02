@@ -377,13 +377,16 @@ export function DatePickerDialog({ value, onCancel, onConfirm, min, max }: DateP
           </div>
           {weeks.map((week, row) => (
             <div key={row} role="row" className="flex w-full">
-              {week.map((date, column) => {
-                if (date.getMonth() !== viewMonth) {
-                  return <span key={column} role="gridcell" className="h-10 flex-1" />
-                }
+              {week.map((date) => {
+                // Keyed by day, not column: a reused button would keep focus
+                // while turning into another day, so paging from February 1 to
+                // March 1 (same cell) would fire no focus event to announce it.
                 const iso = toIsoDay(date)
+                if (date.getMonth() !== viewMonth) {
+                  return <span key={iso} role="gridcell" className="h-10 flex-1" />
+                }
                 return (
-                  <span key={column} role="gridcell" className="flex h-10 flex-1">
+                  <span key={iso} role="gridcell" className="flex h-10 flex-1">
                     <button
                       type="button"
                       aria-label={formatDayLabel(date)}

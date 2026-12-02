@@ -548,6 +548,19 @@ describe('DatePickerDialog navigation', () => {
     expect(screen.getByText('Tue, Aug 10')).toBeInTheDocument()
   })
 
+  it('focuses a fresh day button when paging lands on the same cell', async () => {
+    const user = userEvent.setup()
+    render(<DatePickerDialog value="2026-02-01" onCancel={vi.fn()} onConfirm={vi.fn()} />)
+    const february = day('Sunday, February 1, 2026')
+    february.focus()
+
+    // February 1 and March 1, 2026 both open their month on a Sunday.
+    await user.keyboard('{PageDown}')
+    const march = day('Sunday, March 1, 2026')
+    expect(march).toHaveFocus()
+    expect(march).not.toBe(february)
+  })
+
   it('moves the tab stop to the day picked last', async () => {
     const user = userEvent.setup()
     const { container } = render(
