@@ -47,14 +47,22 @@ function renderPage() {
     ],
     { initialEntries: ['/'] },
   )
+  const queryClient = createTestQueryClient()
   render(
-    <QueryClientProvider client={createTestQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <NotificationsProvider>
         <RouterProvider router={router} />
       </NotificationsProvider>
     </QueryClientProvider>,
   )
-  return { setLayout }
+  return { setLayout, queryClient }
+}
+
+/** Whether the page asks the browser to confirm before it unloads. */
+function blocksUnload(): boolean {
+  const event = new Event('beforeunload', { cancelable: true })
+  window.dispatchEvent(event)
+  return event.defaultPrevented
 }
 
 describe('TasksPage', () => {
@@ -79,5 +87,28 @@ describe('TasksPage', () => {
       onlineManager.setOnline(false)
     })
     expect(screen.getByText('You are offline.')).toBeInTheDocument()
+  })
+
+  it('asks before unloading while a save is queued offline', async () => {
+    const { queryClient } = renderPage()
+    expect(blocksUnload()).toBe(false)
+
+    const save = vi.fn(() => Promise.resolve('saved'))
+    act(() => {
+      onlineManager.setOnline(false)
+      // A save made offline, as a dialog would, then left queued.
+      void queryClient.getMutationCache().build(queryClient, { mutationFn: save }).execute(undefined)
+    })
+    await vi.waitFor(() => {
+      expect(blocksUnload()).toBe(true)
+    })
+
+    act(() => {
+      onlineManager.setOnline(true)
+    })
+    await vi.waitFor(() => {
+      expect(blocksUnload()).toBe(false)
+    })
+    expect(save).toHaveBeenCalledOnce()
   })
 })
