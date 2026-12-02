@@ -17,6 +17,7 @@ import {
 import {
   FILTER_PARAM_KEYS,
   hasActiveFilters,
+  type FilterParamKey,
   parseDueParam,
   parseEstimateParam,
   parseOwnerParam,
@@ -38,6 +39,12 @@ const formatDay = (day: string) => {
   return `${month}. ${String(date.getDate())} ${String(date.getFullYear())}`
 }
 
+/** Sets a filter param, removing it entirely when the value is empty. */
+const writeParam = (params: URLSearchParams, key: FilterParamKey, value: string | null) => {
+  if (value === null || value === '') params.delete(key)
+  else params.set(key, value)
+}
+
 export function FilterBar() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [openMenu, setOpenMenu] = useState<MenuName>(null)
@@ -47,16 +54,23 @@ export function FilterBar() {
     queryFn: () => graphqlClient.request(UsersDocument),
   })
 
-  const setParam = (key: string, value: string | null) => {
+  // Filters replace the current history entry so Back leaves the page instead
+  // of stepping through every chip click.
+  const updateParams = (mutate: (params: URLSearchParams) => void) => {
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current)
-        if (value === null || value === '') next.delete(key)
-        else next.set(key, value)
+        mutate(next)
         return next
       },
       { replace: true },
     )
+  }
+
+  const setParam = (key: FilterParamKey, value: string | null) => {
+    updateParams((params) => {
+      writeParam(params, key, value)
+    })
     setOpenMenu(null)
   }
 
@@ -75,26 +89,15 @@ export function FilterBar() {
     const next = selectedTags.includes(tag)
       ? selectedTags.filter((item) => item !== tag)
       : [...selectedTags, tag]
-    setSearchParams(
-      (current) => {
-        const params = new URLSearchParams(current)
-        if (next.length === 0) params.delete('tags')
-        else params.set('tags', next.join(','))
-        return params
-      },
-      { replace: true },
-    )
+    updateParams((params) => {
+      writeParam(params, 'tags', next.join(','))
+    })
   }
 
   const clearAll = () => {
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-        for (const key of FILTER_PARAM_KEYS) next.delete(key)
-        return next
-      },
-      { replace: true },
-    )
+    updateParams((params) => {
+      for (const key of FILTER_PARAM_KEYS) params.delete(key)
+    })
     setOpenMenu(null)
   }
 

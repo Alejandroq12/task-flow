@@ -8,6 +8,8 @@ import type { FilterTaskInput, PointEstimate, Status, TaskTag } from '@/graphql/
 
 export const FILTER_PARAM_KEYS = ['q', 'status', 'estimate', 'tags', 'due', 'owner'] as const
 
+export type FilterParamKey = (typeof FILTER_PARAM_KEYS)[number]
+
 const STATUSES = new Set<string>(STATUS_COLUMNS.map((column) => column.status))
 const ESTIMATES = new Set<string>(POINT_ESTIMATES)
 const TAGS = new Set<string>(TASK_TAGS)
