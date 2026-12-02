@@ -3,6 +3,7 @@ import { CaretDownIcon } from '@/features/tasks/icons'
 import { TaskActions } from '@/features/tasks/TaskActions'
 import { consumeScrollRequest, pendingScrollTarget } from '@/features/tasks/scroll-request'
 import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
+import { useToday } from '@/features/tasks/use-today'
 import {
   dueHint,
   pointsLabel,
@@ -173,8 +174,9 @@ function TaskGroup({ column, now }: { column: BoardColumn; now: Date }) {
 }
 
 export function TaskList({ columns }: { columns: BoardColumn[] }) {
-  // One reference time per render keeps every row's "today" consistent.
-  const now = new Date()
+  // One reference day for every row, refreshed when the date changes so a
+  // list left open past midnight does not keep yesterday's labels.
+  const now = new Date(useToday())
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <div role="table" aria-label="Tasks" className="flex min-w-239 flex-col gap-4">

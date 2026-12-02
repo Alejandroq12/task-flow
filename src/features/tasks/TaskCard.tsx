@@ -11,6 +11,7 @@ import {
 import { TaskActions } from '@/features/tasks/TaskActions'
 import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
 import { consumeScrollRequest } from '@/features/tasks/scroll-request'
+import { useToday } from '@/features/tasks/use-today'
 import type { ApiTask } from '@/features/tasks/types'
 
 const toneChip: Record<DueTone, string> = {
@@ -22,7 +23,10 @@ const toneChip: Record<DueTone, string> = {
 // Memoized: the task query shares unchanged task objects between refetches,
 // so only cards whose task actually changed re-render.
 export const TaskCard = memo(function TaskCard({ task }: { task: ApiTask }) {
-  const due = taskDueInfo(task)
+  // Read through the shared day clock so a card left open past midnight
+  // updates its label even though memo skips its other re-renders.
+  const today = useToday()
+  const due = taskDueInfo(task, new Date(today))
   const hint = dueHint(due)
   const cardRef = useRef<HTMLElement>(null)
 
