@@ -154,6 +154,31 @@ describe('TaskActions menu keyboard', () => {
     expect(trigger).toHaveFocus()
   })
 
+  it('leaves keys pressed with Ctrl to the browser', async () => {
+    const { user, trigger } = renderActions()
+    await user.click(trigger)
+    const handled: boolean[] = []
+    const onKeyDown = (event: KeyboardEvent) => {
+      handled.push(event.defaultPrevented)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    try {
+      await user.keyboard('{Control>}d{/Control}')
+    } finally {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+    // Control itself, then Ctrl+D: neither is type-ahead.
+    expect(handled).toEqual([false, false])
+    expect(menuItem('Edit')).toHaveFocus()
+  })
+
+  it('activates the focused item with Space', async () => {
+    const { user, trigger } = renderActions()
+    await user.click(trigger)
+    await user.keyboard('{ArrowDown}[Space]')
+    expect(screen.getByRole('alertdialog', { name: 'Delete Slack' })).toBeInTheDocument()
+  })
+
   it('marks the Escape that closes it as handled', async () => {
     const { user, trigger } = renderActions()
     await user.click(trigger)
