@@ -1,3 +1,4 @@
+import { formatDueDay, parseIsoDay } from '@/lib/date'
 import type { PointEstimate, Status, TaskTag } from '@/graphql/generated/graphql'
 
 /** Largest value a GraphQL Int (signed 32-bit) can carry. */
@@ -63,15 +64,13 @@ export function validateTaskForm(
   return issues
 }
 
-/** A YYYY-MM-DD day as the due date trigger shows it, e.g. "Jan. 5 2026" or "May 5 2026". */
+/**
+ * A YYYY-MM-DD day as the due date trigger shows it, e.g. "Jan. 5 2026" or
+ * "May 5 2026". A malformed day is returned unchanged rather than as "Invalid Date".
+ */
 export function formatDue(iso: string): string {
-  // Noon keeps the day stable in every time zone.
-  const date = new Date(`${iso}T12:00:00`)
-  const short = date.toLocaleDateString('en-US', { month: 'short' })
-  const long = date.toLocaleDateString('en-US', { month: 'long' })
-  // Only truncated names take a period: "Jan." but "May", not "May.".
-  const month = short === long ? short : `${short}.`
-  return `${month} ${String(date.getDate())} ${String(date.getFullYear())}`
+  const date = parseIsoDay(iso)
+  return date === null ? iso : formatDueDay(date)
 }
 
 /**

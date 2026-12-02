@@ -67,6 +67,10 @@ describe('formatDue', () => {
   it('leaves short month names without a period', () => {
     expect(formatDue('2026-05-31')).toBe('May 31 2026')
   })
+
+  it('returns a malformed day unchanged', () => {
+    expect(formatDue('2026-02-31')).toBe('2026-02-31')
+  })
 })
 
 describe('hasUnsavedChanges', () => {
