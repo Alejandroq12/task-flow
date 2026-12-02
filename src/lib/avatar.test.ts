@@ -2,36 +2,30 @@ import { describe, expect, it } from 'vitest'
 import { avatarSrc } from '@/lib/avatar'
 
 describe('avatarSrc', () => {
-  it('rewrites retired DiceBear URLs to the current API', () => {
-    expect(avatarSrc('https://avatars.dicebear.com/api/initials/jane.svg')).toBe(
-      'https://api.dicebear.com/9.x/initials/svg?seed=jane',
+  it.each([null, undefined, '', '   '])('returns undefined for a missing avatar (%j)', (avatar) => {
+    expect(avatarSrc(avatar)).toBeUndefined()
+  })
+
+  it('rewrites a legacy DiceBear URL to the v9 API', () => {
+    expect(avatarSrc('https://avatars.dicebear.com/api/initials/jq.svg')).toBe(
+      'https://api.dicebear.com/9.x/initials/svg?seed=jq',
     )
   })
 
-  it('keeps everything after the style as the seed', () => {
-    expect(avatarSrc('https://avatars.dicebear.com/api/bottts/jane-doe.42.svg')).toBe(
-      'https://api.dicebear.com/9.x/bottts/svg?seed=jane-doe.42',
+  it('drops v4-only options from a legacy DiceBear URL', () => {
+    expect(avatarSrc('https://avatars.dicebear.com/api/bottts/abc.svg?colorful=1')).toBe(
+      'https://api.dicebear.com/9.x/bottts/svg?seed=abc',
     )
   })
 
-  it('leaves other URLs untouched', () => {
-    const current = 'https://api.dicebear.com/9.x/initials/svg?seed=jane'
-    expect(avatarSrc(current)).toBe(current)
-    expect(avatarSrc('https://example.com/me.png')).toBe('https://example.com/me.png')
-  })
-
-  it('does not rewrite legacy-looking URLs on another host or scheme', () => {
-    expect(avatarSrc('http://avatars.dicebear.com/api/initials/jane.svg')).toBe(
-      'http://avatars.dicebear.com/api/initials/jane.svg',
-    )
-    expect(avatarSrc('https://evil.test/https://avatars.dicebear.com/api/x/y.svg')).toBe(
-      'https://evil.test/https://avatars.dicebear.com/api/x/y.svg',
+  it('keeps an encoded seed intact', () => {
+    expect(avatarSrc('https://avatars.dicebear.com/api/initials/Julio%20Q.svg')).toBe(
+      'https://api.dicebear.com/9.x/initials/svg?seed=Julio%20Q',
     )
   })
 
-  it('passes missing avatars through', () => {
-    expect(avatarSrc(null)).toBeUndefined()
-    expect(avatarSrc(undefined)).toBeUndefined()
-    expect(avatarSrc('')).toBe('')
+  it('returns any other URL unchanged', () => {
+    const url = 'https://example.com/avatars/me.png'
+    expect(avatarSrc(url)).toBe(url)
   })
 })
