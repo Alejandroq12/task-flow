@@ -22,6 +22,11 @@ describe('NotFound', () => {
     expect(screen.getByText('/no/such/page')).toBeInTheDocument()
   })
 
+  it('names the page in the tab title', () => {
+    renderAt('/missing')
+    expect(document.title).toMatch(/^Page not found/)
+  })
+
   it('links back to the dashboard', async () => {
     const user = userEvent.setup()
     renderAt('/missing')

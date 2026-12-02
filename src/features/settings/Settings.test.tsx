@@ -40,6 +40,12 @@ describe('Settings', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/loading your profile/i)
   })
 
+  it('names the page in the tab title', () => {
+    tasksRequestMock().mockImplementation(() => new Promise(() => undefined))
+    renderSettings()
+    expect(document.title).toMatch(/^Settings/)
+  })
+
   it('renders every profile field', async () => {
     mockProfile()
     renderSettings()
