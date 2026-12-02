@@ -12,12 +12,14 @@ export const toIsoDay = (date: Date) =>
 
 /**
  * Parses a YYYY-MM-DD string as local noon, so the calendar day never shifts
- * with the time zone. Returns null for empty or malformed values.
+ * with the time zone. Returns null for empty or malformed values, including
+ * days a month does not have: engines roll "2026-02-31" over to March 3, so
+ * the parsed date must format back to the same string.
  */
 export const parseIsoDay = (iso: string): Date | null => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null
   const date = new Date(`${iso}T12:00:00`)
-  return Number.isNaN(date.getTime()) ? null : date
+  return toIsoDay(date) === iso ? date : null
 }
 
 /** The day `days` after `date` (negative goes back), at local midnight. */
