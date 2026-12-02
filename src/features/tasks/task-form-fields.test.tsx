@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { AssigneeField, DueDateField, EstimateField } from '@/features/tasks/task-form-fields'
+import {
+  AssigneeField,
+  DueDateField,
+  EstimateField,
+  LabelField,
+  StatusField,
+} from '@/features/tasks/task-form-fields'
 import { usersQueryOptions } from '@/features/tasks/queries'
 import { makeFixtureUsers, tasksRequestMock } from '@/test/fixtures'
 import { createQueryWrapper } from '@/test/query'
@@ -65,6 +71,72 @@ describe('EstimateField', () => {
     const trigger = screen.getByRole('button', { name: 'Estimate' })
     expect(trigger).toHaveAttribute('id', 'estimate')
     expect(trigger).toHaveAccessibleDescription('An estimate is required.')
+  })
+})
+
+describe('LabelField', () => {
+  it('keeps picked tags in menu order, whatever order they were clicked in', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<LabelField {...menuProps()} value={['RAILS']} onChange={onChange} />)
+
+    await user.click(screen.getByRole('button', { name: 'IOS' }))
+
+    expect(onChange).toHaveBeenCalledWith(['IOS', 'RAILS'])
+  })
+
+  it('removes a tag that is picked again, staying open', async () => {
+    const user = userEvent.setup()
+    const props = menuProps()
+    const onChange = vi.fn()
+    render(<LabelField {...props} value={['IOS', 'REACT']} onChange={onChange} />)
+
+    const ios = screen.getByRole('button', { name: 'IOS', pressed: true })
+    await user.click(ios)
+
+    expect(onChange).toHaveBeenCalledWith(['REACT'])
+    expect(props.onClose).not.toHaveBeenCalled()
+  })
+
+  it('names the trigger after the tags it shows', () => {
+    render(
+      <LabelField {...menuProps()} isOpen={false} value={['IOS', 'NODE_JS']} onChange={vi.fn()} />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Labels: IOS, NODE JS' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+  })
+})
+
+describe('StatusField', () => {
+  it('offers every status, marking the current one', () => {
+    render(<StatusField {...menuProps()} value="IN_PROGRESS" onChange={vi.fn()} />)
+
+    const menu = screen.getByRole('group', { name: 'Status' })
+    expect(
+      within(menu)
+        .getAllByRole('button')
+        .map((option) => option.textContent),
+    ).toEqual(['Backlog', 'To Do', 'In Progress', 'Done', 'Cancelled'])
+    expect(within(menu).getByRole('button', { name: 'In Progress' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+    expect(screen.getByRole('button', { name: 'Status: In Progress' })).toBeInTheDocument()
+  })
+
+  it('reports the picked status and closes', async () => {
+    const user = userEvent.setup()
+    const props = menuProps()
+    const onChange = vi.fn()
+    render(<StatusField {...props} value="TODO" onChange={onChange} />)
+
+    await user.click(screen.getByRole('button', { name: 'Cancelled' }))
+
+    expect(onChange).toHaveBeenCalledWith('CANCELLED')
+    expect(props.onClose).toHaveBeenCalledTimes(1)
   })
 })
 
