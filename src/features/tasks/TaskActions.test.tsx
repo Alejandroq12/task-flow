@@ -128,6 +128,23 @@ describe('TaskActions menu keyboard', () => {
     expect(menuItem('Edit')).toHaveFocus()
   })
 
+  it('keeps typed characters from reaching page shortcuts, even without a match', async () => {
+    const { user, trigger } = renderActions()
+    await user.click(trigger)
+    const handled: boolean[] = []
+    const onKeyDown = (event: KeyboardEvent) => {
+      handled.push(event.defaultPrevented)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    try {
+      await user.keyboard('n/')
+    } finally {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+    expect(handled).toEqual([true, true])
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+  })
+
   it('closes on Escape and returns focus to the trigger', async () => {
     const { user, trigger } = renderActions()
     await user.click(trigger)

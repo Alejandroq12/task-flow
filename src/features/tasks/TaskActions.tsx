@@ -35,6 +35,10 @@ const MENU_ITEMS: MenuItem[] = [
  */
 let focusHandoff: string | null = null
 
+/** A single visible character typed without Ctrl, Meta or Alt (Space excluded). */
+const isPrintableKey = (event: KeyboardEvent) =>
+  !event.ctrlKey && !event.metaKey && !event.altKey && /^\S$/u.test(event.key)
+
 /**
  * Type-ahead: index of the next item after `current` whose label starts with
  * the typed character, wrapping around, or -1 when the key is not a letter or
@@ -131,9 +135,12 @@ export function TaskActions({ task }: { task: ApiTask }) {
       End: last,
     }
     const target = items[next[event.key] ?? typeAheadIndex(event, items, current)]
-    if (target === undefined) return
+    // Typed characters belong to type-ahead even when no item matches, so they
+    // never reach page shortcuts ("n" creates a task, "/" searches) that skip
+    // handled keys and would otherwise act behind the open menu.
+    if (target === undefined && !isPrintableKey(event)) return
     event.preventDefault()
-    target.focus()
+    target?.focus()
   }
 
   const openDialog = (which: DialogName) => {
