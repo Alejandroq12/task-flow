@@ -7,26 +7,32 @@ import { PopoverField } from '@/features/tasks/PopoverField'
 function Field({ haspopup }: { haspopup?: 'dialog' }) {
   const [open, setOpen] = useState(false)
   return (
-    <PopoverField
-      className=""
-      triggerClassName=""
-      haspopup={haspopup}
-      isOpen={open}
-      onToggle={() => {
-        setOpen((current) => !current)
-      }}
-      trigger="Estimate"
-      triggerLabel="Estimate: 2 Points"
-    >
-      <button
-        type="button"
-        onClick={() => {
+    <>
+      <PopoverField
+        className=""
+        triggerClassName=""
+        haspopup={haspopup}
+        isOpen={open}
+        onToggle={() => {
+          setOpen((current) => !current)
+        }}
+        onFocusLeave={() => {
           setOpen(false)
         }}
+        trigger="Estimate"
+        triggerLabel="Estimate: 2 Points"
       >
-        Pick
-      </button>
-    </PopoverField>
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false)
+          }}
+        >
+          Pick
+        </button>
+      </PopoverField>
+      <button type="button">Next field</button>
+    </>
   )
 }
 
@@ -55,6 +61,18 @@ describe('PopoverField', () => {
       'aria-haspopup',
       'dialog',
     )
+  })
+
+  it('closes when focus moves to a control outside the field', async () => {
+    const user = userEvent.setup()
+    render(<Field />)
+
+    await user.click(screen.getByRole('button', { name: 'Estimate: 2 Points' }))
+    screen.getByRole('button', { name: 'Pick' }).focus()
+    await user.tab()
+
+    expect(screen.getByRole('button', { name: 'Next field' })).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Pick' })).not.toBeInTheDocument()
   })
 
   it('returns focus to the trigger after an option closes the popover', async () => {
