@@ -254,7 +254,7 @@ export function FilterBar() {
           }}
           className={chipClasses(owner !== null)}
         >
-          {ownerName ?? (owner !== null ? 'Owner' : 'Owner')}
+          {ownerName ?? 'Owner'}
         </button>
         {openMenu === 'owner' && (
           <MenuPanel title="Owner" className="max-h-80 w-60 overflow-y-auto">
