@@ -18,6 +18,21 @@ function withSearchQuery(params: URLSearchParams, query: string): URLSearchParam
   return next
 }
 
+/** Avatar image that falls back to the bundled placeholder if `src` fails to load. */
+function UserAvatar({ src, className }: { src: string; className: string }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  return (
+    <img
+      className={className}
+      src={failedSrc === src ? avatarUrl : src}
+      alt=""
+      onError={() => {
+        if (src !== avatarUrl) setFailedSrc(src)
+      }}
+    />
+  )
+}
+
 interface HeaderProps {
   sidebarOpen: boolean
   onOpenSidebar: () => void
@@ -88,7 +103,7 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
         onClick={onOpenSidebar}
         className="shrink-0 rounded-full lg:hidden"
       >
-        <img className="size-8 rounded-full" src={userAvatarUrl} alt="" />
+        <UserAvatar className="size-8 rounded-full" src={userAvatarUrl} />
       </button>
       <form
         role="search"
@@ -158,7 +173,7 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
         </button>
         <NotificationsBell />
         <Link to="/settings" aria-label="Settings" className="hidden rounded-full lg:block">
-          <img className="size-10 rounded-full" src={userAvatarUrl} alt="" />
+          <UserAvatar className="size-10 rounded-full" src={userAvatarUrl} />
         </Link>
       </div>
     </header>
