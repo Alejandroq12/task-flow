@@ -3,7 +3,12 @@ import {
   dueDateToIso,
   dueInfo,
   groupTasksByStatus,
+  POINT_ESTIMATES,
+  POINTS,
   pointsLabel,
+  TAG_META,
+  tagToneClasses,
+  TASK_TAGS,
   taskCountLabel,
   twoDigits,
 } from '@/features/tasks/task-display'
@@ -52,6 +57,26 @@ describe('pointsLabel', () => {
     expect(pointsLabel('ZERO')).toBe('0 Points')
     expect(pointsLabel('ONE')).toBe('1 Point')
     expect(pointsLabel('EIGHT')).toBe('8 Points')
+  })
+})
+
+describe('picker options', () => {
+  it('lists point estimates in ascending order', () => {
+    const points = POINT_ESTIMATES.map((estimate) => POINTS[estimate])
+    expect(points).toEqual(points.toSorted((a, b) => a - b))
+    expect(POINT_ESTIMATES).toHaveLength(5)
+  })
+
+  it('lists every tag once, each with a label and a styled tone', () => {
+    expect(TASK_TAGS).toEqual(['IOS', 'ANDROID', 'REACT', 'NODE_JS', 'RAILS'])
+    for (const tag of TASK_TAGS) {
+      expect(TAG_META[tag].label).not.toBe('')
+      expect(tagToneClasses[TAG_META[tag].tone]).toBeTruthy()
+    }
+  })
+
+  it('spells NODE_JS with a space for display', () => {
+    expect(TAG_META.NODE_JS.label).toBe('NODE JS')
   })
 })
 
