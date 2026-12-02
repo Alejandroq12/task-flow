@@ -35,11 +35,14 @@ const fetchMock = vi.fn<typeof fetch>()
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
+  // Upstream failures are logged on purpose; keep the test output clean.
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
   fetchMock.mockResolvedValue(Response.json({ data: { users: [] } }))
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   fetchMock.mockReset()
 })
 

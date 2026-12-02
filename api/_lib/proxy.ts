@@ -116,6 +116,8 @@ export async function proxyGraphqlRequest(
     // Network, DNS, TLS, or timeout failure: there is no upstream response to
     // relay, so answer in GraphQL shape for the client to surface the message.
     const timedOut = error instanceof DOMException && error.name === 'TimeoutError'
+    // The client only sees a generic message; keep the cause in the server logs.
+    console.error('[graphql-proxy] upstream request failed:', error)
     return graphqlError(
       timedOut
         ? 'The task API did not respond in time. Please try again.'
