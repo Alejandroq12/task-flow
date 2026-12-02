@@ -1,8 +1,7 @@
 import { useId, useState } from 'react'
-import { CaretDownIcon } from '@/features/tasks/icons'
+import { SectionToggle } from '@/features/tasks/SectionToggle'
 import { TaskCard } from '@/features/tasks/TaskCard'
 import { pendingScrollTarget } from '@/features/tasks/scroll-request'
-import { taskCountLabel, twoDigits } from '@/features/tasks/task-display'
 import type { BoardColumn } from '@/features/tasks/types'
 
 function BoardLane({ column: { title, tasks } }: { column: BoardColumn }) {
@@ -16,23 +15,15 @@ function BoardLane({ column: { title, tasks } }: { column: BoardColumn }) {
   }
   return (
     <section aria-label={title} className="flex w-85 shrink-0 snap-start flex-col gap-4 lg:w-87">
-      <h2 className="text-body-l font-semibold text-neutral-1">
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-controls={expanded ? contentId : undefined}
-          onClick={() => {
-            setExpanded((current) => !current)
-          }}
-          className="flex items-center gap-2 rounded text-left"
-        >
-          <CaretDownIcon
-            className={`size-6 text-neutral-2 transition-transform ${expanded ? '' : '-rotate-90'}`}
-          />
-          {title} <span aria-hidden="true">({twoDigits(tasks.length)})</span>
-          <span className="sr-only">, {taskCountLabel(tasks.length)}</span>
-        </button>
-      </h2>
+      <SectionToggle
+        title={title}
+        count={tasks.length}
+        expanded={expanded}
+        controls={contentId}
+        onToggle={() => {
+          setExpanded((current) => !current)
+        }}
+      />
       {expanded &&
         (tasks.length === 0 ? (
           <p

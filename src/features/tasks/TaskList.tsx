@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CaretDownIcon } from '@/features/tasks/icons'
+import { SectionToggle } from '@/features/tasks/SectionToggle'
 import { TaskActions } from '@/features/tasks/TaskActions'
 import { consumeScrollRequest, pendingScrollTarget } from '@/features/tasks/scroll-request'
 import { AssigneeAvatar } from '@/features/tasks/AssigneeAvatar'
@@ -9,7 +9,6 @@ import {
   pointsLabel,
   TAG_META,
   tagToneClasses,
-  taskCountLabel,
   taskDueInfo,
   twoDigits,
   type DueTone,
@@ -133,25 +132,15 @@ function TaskGroup({ column, now }: { column: BoardColumn; now: Date }) {
           aria-colspan={HEADERS.length}
           className="flex h-14 flex-1 items-center gap-2 rounded-t border border-neutral-3 bg-neutral-4 px-4 py-1"
         >
-          <h2 className="text-body-l font-semibold text-neutral-1">
-            <button
-              type="button"
-              aria-expanded={expanded}
-              onClick={() => {
-                setExpanded((current) => !current)
-              }}
-              className="flex items-center gap-2 rounded text-left"
-            >
-              <CaretDownIcon
-                className={`size-6 text-neutral-2 transition-transform ${expanded ? '' : '-rotate-90'}`}
-              />
-              {column.title}
-              <span aria-hidden="true" className="text-neutral-2">
-                ({twoDigits(column.tasks.length)})
-              </span>
-              <span className="sr-only">, {taskCountLabel(column.tasks.length)}</span>
-            </button>
-          </h2>
+          <SectionToggle
+            title={column.title}
+            count={column.tasks.length}
+            expanded={expanded}
+            countClassName="text-neutral-2"
+            onToggle={() => {
+              setExpanded((current) => !current)
+            }}
+          />
         </div>
       </div>
       {expanded &&
