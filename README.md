@@ -4,7 +4,7 @@
 
 Task Flow is a complete task management app built on a GraphQL API. You can browse, create, update, and organize tasks on a kanban-style dashboard.
 
-**Contents:** [Live Demo](#live-demo) · [Tech Stack](#tech-stack) · [Setup](#setup--running-locally) · [Project Structure](#project-structure) · [Rationale](#rationale--decisions) · [What's Implemented](#whats-implemented) · [Bonus Points](#bonus-points) · [Accessibility](#accessibility) · [Keyboard Shortcuts](#keyboard-shortcuts) · [Additional Notes](#additional-notes)
+**Contents:** [Live Demo](#live-demo) · [Tech Stack](#tech-stack) · [Setup](#setup--running-locally) · [Project Structure](#project-structure) · [Testing](#testing) · [Rationale](#rationale--decisions) · [What's Implemented](#whats-implemented) · [Bonus Points](#bonus-points) · [Accessibility](#accessibility) · [Keyboard Shortcuts](#keyboard-shortcuts) · [Additional Notes](#additional-notes)
 
 ## Live Demo
 
@@ -90,6 +90,18 @@ src/
   lib/          # cross-cutting setup (GraphQL client, QueryClient, profile query, avatars)
   test/         # test setup (jest-dom matchers) and shared fixtures
 ```
+
+## Testing
+
+Vitest runs every `*.test.ts(x)` file, each one sitting next to the module it covers. Component tests use React Testing Library with `user-event` and query by role and accessible name, the way a keyboard or screen reader user finds things, so a passing test also says the markup is accessible. They run in jsdom; the proxy tests under `api/` opt into Vitest's Node environment instead.
+
+No test talks to the network. Tests replace the GraphQL client with `vi.mock('@/lib/graphql-client', …)` and answer it with the shared helpers in `src/test/`:
+
+- `fixtures.ts`: `mockApiResponses()` answers the profile, users and tasks queries with fixture data (dated relative to today, so due-date colors stay meaningful), and `requestVariables(document)` returns what each request for a document was sent, e.g. the filter input of every tasks query.
+- `render.ts`: `renderWithProviders(ui, options)` mounts a page inside the same providers as `main.tsx` (a fresh QueryClient, notifications and an in-memory router, plus the grid/list context when asked for) and returns a `user-event` instance with the router and client.
+- `query.ts`: `createTestQueryClient()` and `createQueryWrapper()` for hook tests, with retries off so failure cases settle at once.
+
+`npm run test:coverage` prints V8 coverage per file. CI runs the suite that way, adds the totals to the run summary and uploads the browsable HTML report as the `coverage-report` artifact.
 
 ## Rationale & Decisions
 
