@@ -45,7 +45,7 @@ const formatDay = (day: string) => {
 }
 
 /** Sets a filter or sort param, removing it entirely when the value is empty. */
-const writeParam = (params: URLSearchParams, key: MenuName | 'q', value: string | null) => {
+const writeParam = (params: URLSearchParams, key: MenuName, value: string | null) => {
   if (value === null || value === '') params.delete(key)
   else params.set(key, value)
 }
