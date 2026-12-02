@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Link, useSearchParams } from 'react-router'
+import { NavLink, useSearchParams } from 'react-router'
 import avatarUrl from '@/assets/avatar.png'
 import { SearchIcon } from '@/components/ui/icons'
 import { NotificationsBell } from '@/components/layout/NotificationsBell'
@@ -172,9 +172,16 @@ export function Header({ sidebarOpen, onOpenSidebar }: HeaderProps) {
           )}
         </button>
         <NotificationsBell />
-        <Link to="/settings" aria-label="Settings" className="hidden rounded-full lg:block">
+        {/* NavLink so the avatar reports aria-current and gets a ring on /settings. */}
+        <NavLink
+          to="/settings"
+          aria-label="Settings"
+          className={({ isActive }) =>
+            `hidden rounded-full lg:block ${isActive ? 'ring-2 ring-primary-4' : ''}`
+          }
+        >
           <UserAvatar className="size-10 rounded-full" src={userAvatarUrl} />
-        </Link>
+        </NavLink>
       </div>
     </header>
   )
