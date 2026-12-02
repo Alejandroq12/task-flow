@@ -1,0 +1,92 @@
+import { describe, expect, it, vi } from 'vitest'
+import { screen } from '@testing-library/react'
+import { useLocation, useParams } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { useNotify } from '@/components/ui/notifications-context'
+import { useViewLayout } from '@/components/layout/view-layout'
+import { renderWithProviders } from '@/test/render'
+import { createTestQueryClient } from '@/test/query'
+
+function Location() {
+  const { pathname, search } = useLocation()
+  return <p>{pathname + search}</p>
+}
+
+function TaskId() {
+  const { id } = useParams()
+  return <p>Task {id}</p>
+}
+
+function LayoutSwitch() {
+  const { layout, setLayout } = useViewLayout()
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setLayout('list')
+      }}
+    >
+      Showing {layout}
+    </button>
+  )
+}
+
+function SaveButton() {
+  const notify = useNotify()
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        notify('Task saved', 'success')
+      }}
+    >
+      Save
+    </button>
+  )
+}
+
+function CachedGreeting() {
+  const greeting = useQueryClient().getQueryData<string>(['greeting'])
+  return <p>{greeting}</p>
+}
+
+describe('renderWithProviders', () => {
+  it('starts the router at the given URL', () => {
+    renderWithProviders(<Location />, { route: '/my-task?q=Slack' })
+    expect(screen.getByText('/my-task?q=Slack')).toBeInTheDocument()
+  })
+
+  it('starts at the root by default', () => {
+    const { router } = renderWithProviders(<Location />)
+    expect(screen.getByText('/')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('mounts the view at a route pattern so it can read params', () => {
+    renderWithProviders(<TaskId />, { route: '/tasks/42', path: '/tasks/:id' })
+    expect(screen.getByText('Task 42')).toBeInTheDocument()
+  })
+
+  it('provides the grid/list choice like Layout does', async () => {
+    const setLayout = vi.fn()
+    const { user } = renderWithProviders(<LayoutSwitch />, {
+      viewLayout: { layout: 'grid', setLayout },
+    })
+    await user.click(screen.getByRole('button', { name: 'Showing grid' }))
+    expect(setLayout).toHaveBeenCalledExactlyOnceWith('list')
+  })
+
+  it('mounts the notifications provider with its toasts', async () => {
+    const { user } = renderWithProviders(<SaveButton />)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByText('Task saved')).toBeInTheDocument()
+  })
+
+  it('renders with the query client it was given and returns it', () => {
+    const queryClient = createTestQueryClient()
+    queryClient.setQueryData(['greeting'], 'Hello from the cache')
+    const result = renderWithProviders(<CachedGreeting />, { queryClient })
+    expect(screen.getByText('Hello from the cache')).toBeInTheDocument()
+    expect(result.queryClient).toBe(queryClient)
+  })
+})
