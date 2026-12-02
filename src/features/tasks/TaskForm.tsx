@@ -24,30 +24,17 @@ import {
   EstimateIcon,
   LabelIcon,
 } from '@/features/tasks/icons'
-import type { PointEstimate, Status, TaskTag } from '@/graphql/generated/graphql'
-
-/** Largest value a GraphQL Int (signed 32-bit) can carry. */
-const MAX_POSITION = 2_147_483_647
-const POSITION_RANGE = `0 to ${MAX_POSITION.toLocaleString('en-US')}`
+import {
+  MAX_POSITION,
+  formatDue,
+  validateTaskForm,
+  type TaskFormField,
+  type TaskFormSubmitValues,
+  type TaskFormValues,
+} from '@/features/tasks/task-form-values'
+import type { TaskTag } from '@/graphql/generated/graphql'
 
 type MenuName = 'estimate' | 'assignee' | 'label' | 'status' | 'date' | null
-
-interface TaskFormValues {
-  name: string
-  estimate: PointEstimate | null
-  assigneeId: string | null
-  tags: TaskTag[]
-  /** Calendar day as YYYY-MM-DD, or '' when not chosen yet. */
-  dueDate: string
-  status: Status
-  /** Raw text of the position input; only validated when `showPosition` is set. */
-  position: string
-}
-
-/** Values handed to `onSubmit`: validated, with the title trimmed. */
-interface TaskFormSubmitValues extends Omit<TaskFormValues, 'estimate'> {
-  estimate: PointEstimate
-}
 
 interface TaskFormProps {
   /** Accessible name of the dialog, e.g. "Create task". */
@@ -72,15 +59,6 @@ interface TaskFormProps {
 
 /** Background that marks the option matching the field's current value. */
 const selectedTone = (selected: boolean) => (selected ? 'bg-neutral-2/10' : '')
-
-const formatDue = (iso: string) => {
-  const date = new Date(`${iso}T12:00:00`)
-  const short = date.toLocaleDateString('en-US', { month: 'short' })
-  const long = date.toLocaleDateString('en-US', { month: 'long' })
-  // Only truncated names take a period: "Jan." but "May", not "May.".
-  const month = short === long ? short : `${short}.`
-  return `${month} ${String(date.getDate())} ${String(date.getFullYear())}`
-}
 
 /**
  * Modal form shared by the create and edit task dialogs. It owns the draft
@@ -137,21 +115,11 @@ export function TaskForm({
       : users.isPending
         ? 'Loading assignee…'
         : 'Unknown assignee'
-  const positionNumber = Number(position)
-  const positionValid =
-    !showPosition ||
-    (position !== '' &&
-      Number.isInteger(positionNumber) &&
-      positionNumber >= 0 &&
-      positionNumber <= MAX_POSITION)
-  const nameMissing = name.trim().length === 0
-  const missing = [
-    nameMissing ? 'A task title is required.' : null,
-    estimate === null ? 'An estimate is required.' : null,
-    dueDate === '' ? 'A due date is required.' : null,
-    positionValid ? null : `Position must be a whole number from ${POSITION_RANGE}.`,
-  ].filter((message): message is string => message !== null)
-  const canSubmit = missing.length === 0
+  const values = { name, estimate, assigneeId, tags, dueDate, status, position }
+  const issues = validateTaskForm(values, { checkPosition: showPosition })
+  const isInvalid = (field: TaskFormField) =>
+    issues.some((issue) => issue.field === field)
+  const canSubmit = issues.length === 0
   // Problems are listed only once a submit has asked for them, so a title
   // cleared after a failed save keeps showing the save error, not the checklist.
   const showMissing = showValidation && !canSubmit
@@ -166,10 +134,10 @@ export function TaskForm({
     if (isPending) return
     if (!canSubmit || estimate === null) {
       setShowValidation(true)
-      if (nameMissing) nameRef.current?.focus()
+      if (isInvalid('name')) nameRef.current?.focus()
       return
     }
-    onSubmit({ name: name.trim(), estimate, assigneeId, tags, dueDate, status, position })
+    onSubmit({ ...values, name: name.trim(), estimate })
   }
 
   const closeMenu = () => {
@@ -240,7 +208,7 @@ export function TaskForm({
           autoFocus
           aria-label="Task name"
           aria-required="true"
-          {...invalidProps(nameMissing)}
+          {...invalidProps(isInvalid('name'))}
           placeholder="Task Title"
           value={name}
           onChange={(event) => {
@@ -518,7 +486,7 @@ export function TaskForm({
                 step="1"
                 aria-label="Position"
                 aria-required="true"
-                {...invalidProps(!positionValid)}
+                {...invalidProps(isInvalid('position'))}
                 value={position}
                 onChange={(event) => {
                   setPosition(event.target.value)
@@ -536,8 +504,8 @@ export function TaskForm({
           >
             {showMissing ? (
               <ul className="space-y-1">
-                {missing.map((message) => (
-                  <li key={message}>{message}</li>
+                {issues.map((issue) => (
+                  <li key={issue.field}>{issue.message}</li>
                 ))}
               </ul>
             ) : (
