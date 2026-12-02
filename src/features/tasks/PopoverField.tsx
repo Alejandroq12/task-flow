@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type FocusEvent, type ReactNode } from 'react'
 
 /**
  * Initial focus candidates in priority order: the current choice, then today
@@ -35,6 +35,8 @@ interface PopoverFieldProps {
   haspopup?: 'dialog'
   isOpen: boolean
   onToggle: () => void
+  /** Called while open when focus moves to a control outside the field, e.g. on Tab. */
+  onFocusLeave?: () => void
   /** Content rendered inside the trigger button. */
   trigger: ReactNode
   /**
@@ -56,6 +58,7 @@ export function PopoverField({
   haspopup,
   isOpen,
   onToggle,
+  onFocusLeave,
   trigger,
   triggerLabel,
   children,
@@ -74,8 +77,15 @@ export function PopoverField({
     wasOpen.current = isOpen
   }, [isOpen])
 
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    // A null relatedTarget means focus went nowhere (e.g. a click on the
+    // panel's title or an option unmounting), which must not close it.
+    const next = event.relatedTarget
+    if (isOpen && next !== null && !event.currentTarget.contains(next)) onFocusLeave?.()
+  }
+
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative ${className}`} onBlur={handleBlur}>
       <button
         ref={triggerRef}
         type="button"

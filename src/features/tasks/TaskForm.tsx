@@ -152,6 +152,10 @@ export function TaskForm({
     onSubmit({ name: name.trim(), estimate, assigneeId, tags, dueDate, status, position })
   }
 
+  const closeMenu = () => {
+    setOpenMenu(null)
+  }
+
   const toggleMenu = (menu: MenuName) => {
     setOpenMenu((current) => (current === menu ? null : menu))
   }
@@ -234,6 +238,7 @@ export function TaskForm({
             className="order-1"
             triggerLabel={estimate === null ? undefined : `Estimate: ${pointsLabel(estimate)}`}
             isOpen={openMenu === 'estimate'}
+            onFocusLeave={closeMenu}
             onToggle={() => {
               toggleMenu('estimate')
             }}
@@ -275,6 +280,7 @@ export function TaskForm({
                 : `Labels: ${tags.map((tag) => TAG_META[tag].label).join(', ')}`
             }
             isOpen={openMenu === 'label'}
+            onFocusLeave={closeMenu}
             onToggle={() => {
               toggleMenu('label')
             }}
@@ -328,6 +334,7 @@ export function TaskForm({
               selectedAssignee === undefined ? undefined : `Assignee: ${selectedAssignee.fullName}`
             }
             isOpen={openMenu === 'assignee'}
+            onFocusLeave={closeMenu}
             onToggle={() => {
               toggleMenu('assignee')
             }}
@@ -418,6 +425,7 @@ export function TaskForm({
               className="order-5"
               triggerLabel={`Status: ${statusTitle}`}
               isOpen={openMenu === 'status'}
+              onFocusLeave={closeMenu}
               onToggle={() => {
                 toggleMenu('status')
               }}
@@ -468,6 +476,7 @@ export function TaskForm({
             haspopup="dialog"
             triggerLabel={dueDate === '' ? undefined : `Due date: ${formatDue(dueDate)}`}
             isOpen={openMenu === 'date'}
+            onFocusLeave={closeMenu}
             onToggle={() => {
               toggleMenu('date')
             }}
