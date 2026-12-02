@@ -79,4 +79,53 @@ describe('stubMatchMedia', () => {
     expect(media.listenerCount()).toBe(1)
     expect(listener).not.toHaveBeenCalled()
   })
+
+  it('stops counting a once listener after it has run', () => {
+    const media = stubMatchMedia(false)
+    const listener = vi.fn()
+    window.matchMedia(DARK).addEventListener('change', listener, { once: true })
+    expect(media.listenerCount()).toBe(1)
+
+    media.setMatches(true)
+    media.setMatches(false)
+
+    expect(listener).toHaveBeenCalledOnce()
+    expect(media.listenerCount()).toBe(0)
+  })
+
+  it('stops counting a listener when its abort signal fires', () => {
+    const media = stubMatchMedia(false)
+    const controller = new AbortController()
+    const listener = vi.fn()
+    window.matchMedia(DARK).addEventListener('change', listener, { signal: controller.signal })
+    expect(media.listenerCount()).toBe(1)
+
+    controller.abort()
+    media.setMatches(true)
+
+    expect(media.listenerCount()).toBe(0)
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('ignores a listener added with an already aborted signal', () => {
+    const media = stubMatchMedia(false)
+    window.matchMedia(DARK).addEventListener('change', vi.fn(), { signal: AbortSignal.abort() })
+    expect(media.listenerCount()).toBe(0)
+  })
+
+  it('keeps a listener re-added after an earlier signal registration was removed', () => {
+    const media = stubMatchMedia(false)
+    const list = window.matchMedia(DARK)
+    const controller = new AbortController()
+    const listener = vi.fn()
+    list.addEventListener('change', listener, { signal: controller.signal })
+    list.removeEventListener('change', listener)
+    list.addEventListener('change', listener)
+
+    controller.abort()
+    media.setMatches(true)
+
+    expect(media.listenerCount()).toBe(1)
+    expect(listener).toHaveBeenCalledOnce()
+  })
 })

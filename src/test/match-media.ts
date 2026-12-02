@@ -12,7 +12,8 @@ class FakeMediaQueryList extends EventTarget {
   readonly media: string
   onchange: ((event: Event) => unknown) | null = null
   #matches: boolean
-  readonly #listeners = new Set<EventListenerOrEventListenerObject>()
+  /** Each attached change listener and the `once` flag it was added with. */
+  readonly #listeners = new Map<EventListenerOrEventListenerObject, { once: boolean }>()
 
   constructor(media: string, matches: boolean) {
     super()
@@ -34,7 +35,22 @@ class FakeMediaQueryList extends EventTarget {
     listener: EventListenerOrEventListenerObject | null,
     options?: AddEventListenerOptions | boolean,
   ) {
-    if (type === 'change' && listener) this.#listeners.add(listener)
+    const { once = false, signal }: AddEventListenerOptions =
+      typeof options === 'object' ? options : {}
+    // An aborted signal adds nothing; a duplicate keeps its first options.
+    if (type === 'change' && listener && !signal?.aborted && !this.#listeners.has(listener)) {
+      const registration = { once }
+      this.#listeners.set(listener, registration)
+      // Aborting removes the listener without a removeEventListener call. It
+      // must not drop a later registration of the same listener, though.
+      signal?.addEventListener(
+        'abort',
+        () => {
+          if (this.#listeners.get(listener) === registration) this.#listeners.delete(listener)
+        },
+        { once: true },
+      )
+    }
     super.addEventListener(type, listener, options)
   }
 
@@ -62,6 +78,10 @@ class FakeMediaQueryList extends EventTarget {
     this.#matches = matches
     const event = Object.assign(new Event('change'), { matches, media: this.media })
     this.dispatchEvent(event)
+    // A `once` listener has just run and been dropped by EventTarget.
+    for (const [listener, { once }] of this.#listeners) {
+      if (once) this.#listeners.delete(listener)
+    }
     this.onchange?.(event)
   }
 }
