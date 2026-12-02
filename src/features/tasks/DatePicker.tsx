@@ -34,8 +34,12 @@ const DAY_HOVER = 'enabled:hover:bg-neutral-2/10'
 
 // Every day carries a 1px border (in place of 1px padding), transparent unless
 // it marks today, so the today outline no longer makes its week 2px taller.
+// Selected, today keeps an outline in the text colour so the fill does not
+// hide which day is today.
 const dayTone = (selected: boolean, isToday: boolean, inMonth: boolean) => {
-  if (selected) return 'border-transparent bg-primary-4 text-neutral-1'
+  if (selected) {
+    return `${isToday ? 'border-neutral-1' : 'border-transparent'} bg-primary-4 text-neutral-1`
+  }
   if (isToday) return `border-primary-4 text-neutral-1 ${DAY_HOVER}`
   return `border-transparent ${inMonth ? 'text-neutral-1' : 'text-neutral-2'} ${DAY_HOVER}`
 }
@@ -269,7 +273,7 @@ export function DatePicker({ value, onSelect, min, max }: DatePickerProps) {
 }
 
 const dialogDayTone = (selected: boolean, isToday: boolean) => {
-  if (selected) return 'bg-primary-4'
+  if (selected) return isToday ? 'border-2 border-neutral-1 bg-primary-4' : 'bg-primary-4'
   if (isToday) return `border-2 border-primary-3 ${DAY_HOVER}`
   return DAY_HOVER
 }
