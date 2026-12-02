@@ -3,7 +3,7 @@ import type { ApiTask, BoardColumn } from '@/features/tasks/types'
 
 type TagTone = 'secondary' | 'tertiary' | 'neutral'
 
-export const STATUS_COLUMNS: { status: Status; title: string }[] = [
+export const STATUS_COLUMNS: readonly { status: Status; title: string }[] = [
   { status: 'BACKLOG', title: 'Backlog' },
   { status: 'TODO', title: 'To Do' },
   { status: 'IN_PROGRESS', title: 'In Progress' },
@@ -48,7 +48,7 @@ export const POINTS: Record<PointEstimate, number> = {
 }
 
 /** Point estimates in ascending order, for pickers and URL validation. */
-export const POINT_ESTIMATES = Object.keys(POINTS) as PointEstimate[]
+export const POINT_ESTIMATES = Object.keys(POINTS) as readonly PointEstimate[]
 
 export function pointsLabel(estimate: PointEstimate): string {
   const points = POINTS[estimate]
@@ -64,7 +64,7 @@ export const TAG_META: Record<TaskTag, { label: string; tone: TagTone }> = {
 }
 
 /** Every task tag in display order, for pickers and URL validation. */
-export const TASK_TAGS = Object.keys(TAG_META) as TaskTag[]
+export const TASK_TAGS = Object.keys(TAG_META) as readonly TaskTag[]
 
 export type DueTone = 'primary' | 'tertiary' | 'secondary'
 
