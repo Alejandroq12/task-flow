@@ -35,4 +35,32 @@ describe('isSameOriginRequest', () => {
     const req = request({ origin: 'null', host: 'taskflow.example' })
     expect(isSameOriginRequest(req)).toBe(false)
   })
+
+  it('ignores letter case in the Host header', () => {
+    const req = request({ origin: 'https://taskflow.example', host: 'TaskFlow.Example' })
+    expect(isSameOriginRequest(req)).toBe(true)
+  })
+
+  it('treats an explicit default port in Host like the port-less Origin', () => {
+    const req = request({ origin: 'https://taskflow.example', host: 'taskflow.example:443' })
+    expect(isSameOriginRequest(req)).toBe(true)
+  })
+
+  it('still tells a non-default port apart from the default one', () => {
+    const req = request({ origin: 'https://taskflow.example', host: 'taskflow.example:8443' })
+    expect(isSameOriginRequest(req)).toBe(false)
+  })
+
+  it.each(['taskflow.example/graphql', 'user@taskflow.example', 'taskflow.example?x=1'])(
+    'rejects a Host header that is not a plain authority (%s)',
+    (host) => {
+      const req = request({ origin: 'https://taskflow.example', host })
+      expect(isSameOriginRequest(req)).toBe(false)
+    },
+  )
+
+  it('rejects origins with a scheme the app is never served over', () => {
+    const req = request({ origin: 'ftp://taskflow.example', host: 'taskflow.example' })
+    expect(isSameOriginRequest(req)).toBe(false)
+  })
 })

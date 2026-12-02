@@ -9,8 +9,20 @@
  */
 export function isSameOriginRequest(request: Request): boolean {
   const origin = request.headers.get('origin')
+  if (origin === null || !URL.canParse(origin)) return false
+  const { protocol, host: originHost } = new URL(origin)
+  // The app is only ever served over http(s); other schemes are not a page of ours.
+  if (protocol !== 'https:' && protocol !== 'http:') return false
   // Request.url is always absolute; prefer the raw Host header when present.
   const host = request.headers.get('host') ?? new URL(request.url).host
-  if (origin === null || !URL.canParse(origin)) return false
-  return new URL(origin).host === host
+  // Parse Host with the Origin's scheme so both sides are normalized alike:
+  // `TaskFlow.example` matches `taskflow.example`, and an explicit default
+  // port (`taskflow.example:443`) matches the port-less Origin browsers send.
+  const hostUrl = `${protocol}//${host}`
+  if (!URL.canParse(hostUrl)) return false
+  const parsedHost = new URL(hostUrl)
+  // A Host that smuggles a path, credentials, query or fragment is not a plain authority.
+  const { pathname, username, search, hash } = parsedHost
+  if (pathname !== '/' || username || search || hash) return false
+  return parsedHost.host === originHost
 }
