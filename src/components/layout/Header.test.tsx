@@ -40,7 +40,7 @@ function renderHeader(path = '/', onOpenSidebar = vi.fn()) {
             <Outlet />
           </>
         ),
-        children: [{ index: true }, { path: 'other' }, { path: 'settings' }],
+        children: [{ index: true }, { path: 'my-task' }, { path: 'other' }, { path: 'settings' }],
       },
     ],
     { initialEntries: [path] },
@@ -172,6 +172,16 @@ describe('Header search', () => {
       await router.navigate(-1)
     })
     expect(router.state.location.pathname).toBe('/settings')
+  })
+
+  it('filters a board page in place however its path is spelled', async () => {
+    const user = userEvent.setup()
+    const router = renderHeader('/My-Task/')
+    await user.type(searchField(), 'slack')
+    await waitFor(() => {
+      expect(urlSearch()).toBe('?q=slack')
+    })
+    expect(router.state.location.pathname).toBe('/My-Task/')
   })
 
   it('opens the Dashboard at once on Enter from a page without a board', async () => {

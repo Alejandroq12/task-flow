@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
+  matchPath,
   NavLink,
   useLocation,
   useNavigate,
@@ -22,8 +23,16 @@ const SEARCH_DEBOUNCE_MS = 300
 /** Key that jumps to the search field from anywhere on the page. */
 const SEARCH_SHORTCUT_KEY = '/'
 
-/** Pages whose task board filters by `?q=`. */
-const SEARCHABLE_PATHS: ReadonlySet<string> = new Set(['/', '/my-task'])
+/** Route patterns of the pages whose task board filters by `?q=`. */
+const SEARCHABLE_PATHS: readonly string[] = ['/', '/my-task']
+
+/**
+ * Whether `pathname` is one of {@link SEARCHABLE_PATHS}, matched the way the
+ * router matches it, so `/my-task/` or `/My-Task` still count.
+ */
+function isSearchablePath(pathname: string): boolean {
+  return SEARCHABLE_PATHS.some((path) => matchPath(path, pathname) !== null)
+}
 
 /** Returns a copy of `params` with `q` set to `query`, or removed when empty. */
 function withSearchQuery(params: URLSearchParams, query: string): URLSearchParams {
@@ -44,7 +53,7 @@ function commitSearch(
   setSearchParams: SetURLSearchParams,
   navigate: NavigateFunction,
 ): void {
-  if (query === '' || SEARCHABLE_PATHS.has(pathname)) {
+  if (query === '' || isSearchablePath(pathname)) {
     setSearchParams((current) => withSearchQuery(current, query), { replace: true })
   } else {
     const search = withSearchQuery(new URLSearchParams(), query).toString()
