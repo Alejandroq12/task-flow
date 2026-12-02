@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useDialogFocus } from '@/components/ui/use-dialog-focus'
 import { CloseIcon } from '@/features/tasks/icons'
 import {
@@ -70,6 +70,8 @@ export function TaskForm({
   const [openMenu, setOpenMenu] = useState<MenuName | null>(null)
   const [showValidation, setShowValidation] = useState(false)
   const [confirmingDiscard, setConfirmingDiscard] = useState(false)
+  /** The control focused when the discard prompt opened. */
+  const promptOpenerRef = useRef<HTMLElement | null>(null)
   const fieldIdPrefix = useId()
   const discardPromptId = useId()
   const fieldId = (field: TaskFormField) => `${fieldIdPrefix}-${field}`
@@ -103,14 +105,26 @@ export function TaskForm({
   // throw away a half-written task.
   const dismiss = () => {
     if (isPending) return
-    if (isDirty) setConfirmingDiscard(true)
-    else onClose()
+    if (!isDirty) {
+      onClose()
+      return
+    }
+    if (!confirmingDiscard) {
+      const active = document.activeElement
+      promptOpenerRef.current = active instanceof HTMLElement ? active : null
+    }
+    setConfirmingDiscard(true)
   }
 
   const keepEditing = () => {
     setConfirmingDiscard(false)
-    // The prompt is about to unmount with focus inside it; land on the title.
-    document.getElementById(fieldId('name'))?.focus()
+    // The prompt is about to unmount with focus inside it. Go back to where the
+    // user was, unless that control is gone or outside the Tab order (the
+    // desktop Cancel button the prompt replaced, the backdrop); then the title.
+    const opener = promptOpenerRef.current
+    promptOpenerRef.current = null
+    const canReturn = opener !== null && opener.isConnected && opener.tabIndex >= 0
+    ;(canReturn ? opener : document.getElementById(fieldId('name')))?.focus()
   }
 
   // Escape peels back one layer at a time: an open menu, then the discard

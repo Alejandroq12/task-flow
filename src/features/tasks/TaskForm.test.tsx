@@ -304,6 +304,30 @@ describe('TaskForm', () => {
       expect(onClose).not.toHaveBeenCalled()
     })
 
+    it('returns to the control that was focused when the prompt opened', async () => {
+      const { user } = renderForm()
+
+      await user.type(screen.getByRole('textbox', { name: 'Task name' }), 'Draft')
+      const label = screen.getByRole('button', { name: 'Label' })
+      label.focus()
+      await user.keyboard('{Escape}')
+      await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+
+      expect(label).toHaveFocus()
+    })
+
+    it('falls back to the title when the prompt replaced the focused control', async () => {
+      const { user } = renderForm()
+      const name = screen.getByRole('textbox', { name: 'Task name' })
+
+      await user.type(name, 'Draft')
+      await user.click(screen.getByRole('button', { name: 'Cancel' }))
+      await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+
+      expect(name).toHaveFocus()
+      expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    })
+
     it('dismisses the prompt with Escape instead of closing', async () => {
       const { onClose, user } = renderForm()
 
