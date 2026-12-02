@@ -522,4 +522,19 @@ describe('DatePickerDialog navigation', () => {
     expect(tabStops()).toHaveLength(1)
     expect(tabStops()[0]).toBe(day('Wednesday, August 12, 2026'))
   })
+
+  it('hands the tab stop to a quick pick over the day moved to last', async () => {
+    const user = userEvent.setup()
+    const { container } = render(
+      <DatePickerDialog value="2026-08-10" onCancel={vi.fn()} onConfirm={vi.fn()} />,
+    )
+    const tabStops = () => container.querySelectorAll('[data-iso][tabindex="0"]')
+    day('Monday, August 10, 2026').focus()
+    await user.keyboard('{ArrowRight}')
+    expect(tabStops()[0]).toBe(day('Tuesday, August 11, 2026'))
+
+    await user.click(screen.getByRole('button', { name: 'Tomorrow' }))
+    expect(tabStops()).toHaveLength(1)
+    expect(tabStops()[0]).toBe(day('Friday, August 7, 2026'))
+  })
 })

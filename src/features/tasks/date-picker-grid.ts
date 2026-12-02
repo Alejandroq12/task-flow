@@ -112,7 +112,11 @@ export function useDayGrid({
 }: DayGridOptions) {
   const gridRef = useRef<HTMLDivElement>(null)
   const pendingFocus = useRef<string | null>(null)
-  const [focusedIso, setFocusedIso] = useState<string | null>(null)
+  // The day focused last, with the selection it was focused under: once the
+  // selection changes (e.g. a quick pick), the newly selected day takes over
+  // as the tab stop instead of a day the user has merely moved past.
+  const [lastFocus, setLastFocus] = useState<{ iso: string; selected: string } | null>(null)
+  const focusedIso = lastFocus?.selected === selected ? lastFocus.iso : null
 
   // Roving tab stop: only one selectable day of the visible month is in the
   // Tab order, preferring the last focused day, then the selected day, then
@@ -150,7 +154,7 @@ export function useDayGrid({
 
   const onFocus = (event: FocusEvent<HTMLDivElement>) => {
     if (event.target instanceof HTMLElement && event.target.dataset.iso !== undefined) {
-      setFocusedIso(event.target.dataset.iso)
+      setLastFocus({ iso: event.target.dataset.iso, selected })
     }
   }
 
